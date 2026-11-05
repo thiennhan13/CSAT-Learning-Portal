@@ -1,4 +1,4 @@
-# Hướng dẫn Codex và thành viên phát triển CSAT Portal
+# Hướng dẫn công cụ tự động cho CSAT Learning Portal
 
 ## Trước khi làm
 
@@ -7,7 +7,7 @@
 3. Phân biệt mã nguồn, kiểm thử local, staging và production. Mốc production trong tài liệu có ngày; phải xác minh lại khi nhiệm vụ cần trạng thái hiện tại.
 4. Không mặc định skill trên máy tác giả tồn tại ở máy khác. Quy tắc trong repo này đủ để bắt đầu; `.agents/` là công cụ local, không phải dependency runtime. Nếu được yêu cầu một skill nhưng không có, báo rõ và tìm nguồn phù hợp.
 
-Tiếp nhận cuộc hội thoại mới: đọc `docs/HANDOFF.md`, `docs/DECISIONS.md`, rồi `docs/FRONTEND_WORKFLOW.md` hoặc `docs/BACKEND_WORKFLOW.md` theo phạm vi. Chỉ nạp mã và tài liệu liên quan; không dùng toàn bộ nhật ký/prototype làm context mặc định. Frontend dùng `design`, `ui-styling`, `ui-ux-pro-max` từ catalog skill của máy hiện tại, không yêu cầu thư mục skill riêng trong project.
+Tiếp nhận cuộc hội thoại mới: đọc `docs/HANDOFF.md`, `docs/DECISIONS.md`, rồi `docs/FRONTEND_WORKFLOW.md` hoặc `docs/BACKEND_WORKFLOW.md` theo phạm vi. Chỉ nạp mã và tài liệu liên quan; không dùng toàn bộ nhật ký/prototype làm context mặc định. Công cụ thiết kế/trợ lý là tùy chọn; không yêu cầu skill hoặc cấu hình riêng của máy tác giả để phát triển. Nếu dùng, đọc catalog máy hiện tại và giữ quyết định nghiệp vụ/nhận diện của repo.
 
 Dùng **Node.js 24** cho local, CI và deploy theo quyết định của chủ trung tâm. `.nvmrc` và `engines` là nguồn cấu hình; kiểm tra runtime thật trước khi chạy và xác minh deployment riêng, không suy từ kết quả local.
 

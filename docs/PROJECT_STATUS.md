@@ -1,5 +1,16 @@
 # Tiến độ và việc tiếp theo
 
+## CSAT Learning Portal — repo độc lập và sửa CI
+
+Bản sao độc lập từ `main` tại `44a1a9e32e5c4c3b881f9b5d7266ec186670f0e7`; repo đích private `thiennhan13/CSAT-Learning-Portal`. Repo cũ giữ nguyên, không chuyển issues/PR/secrets/tích hợp và không viết lại lịch sử. Chủ hệ thống tự kết nối/triển khai Vercel; đợt này không đổi Vercel, domain, môi trường hoặc dữ liệu production. [Bàn giao và đề xuất quản trị](REPOSITORY_HANDOFF.md).
+
+Đã sửa runner/fixture gây5 lỗi CI: kiểm định danh/tên chặng thay nhãn trang trí cũ, kiểm số buổi qua nhãn truy cập của thanh pixel, phân biệt0 và thiếu aggregate, thao tác native không đóng nhầm nội dung đã mở, bổ sung `oj_account_context` đúng quyền service và scope giả. Preflight xác nhận SSR tới fixture; build lệch cổng dừng trước kiểm thử UI. Không đổi API, schema, giao diện hoặc nghiệp vụ production. README/CONTRIBUTING/SECURITY/workflow hướng tới nhà phát triển, bổ sung mẫu issue/PR và báo cáo JSON fixture khi CI lỗi.
+
+**Kiểm local05/11/2026:** Node24.22.1; repo45/45, database/API291/291 không skip (gồm PostgreSQL native), guard không finding, typecheck/lint strict/build placeholder đạt. Nhóm tái hiện6/146 assertions đạt; bộ chuyên đề đầy đủ39 nhóm/4.114 assertions,54 bài, không browser error/request ngoài dự kiến. CAPTCHA75 assertions; public41 nhóm/32 layout/658 assertions và HTTP SEO đạt; cây kiến thức lazy-loading/43 link đạt, design320 assertions/20 layout sáng-tối đạt; sơ đồ tái sinh không đổi. Portal/OJ production build fixture đạt30 nhóm kiểm tra tại320/375/390/768/1440px. Lệch cổng fixture bị chặn đúng ở preflight. Đã xem ảnh bản đồ mobile dark; chỉ dùng dữ liệu giả. Bằng chứng trong `scratch/verification-20261105/`, ngoài Git/runtime.
+
+**GitHub CI:** xem [run theo commit trên repo mới](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/workflows/ci.yml); kết quả local ở trên không thay trạng thái hai job hosted. Không coi CI xanh là nghiệm thu hoặc phát hành production. Các mục production phía dưới là bằng chứng lịch sử của hệ thống hiện hành, không xác nhận repo mới đã được deploy.
+
+
 ## Phụ huynh — palette mới, chỉ số đầu trang và tiến độ pixel
 
 Đã cập nhật mã theo yêu cầu05/11: palette phụ huynh `#1F06AC #0F42C0 #5882E8 #E3EF4F #E3F2FD`, Archivo, menu trái và neo brutalism; nền trang mặc định trắng, bỏ nền trang trí phía sau. Sách thay chữ đầu tên; ô **CSAT cùng con luyện tập** có số ngày nộp trong12 tháng gần nhất, chữ ngày dưới số, không hiện chú thích kỳ và không đổi khi lọc năm. Nhịp luyện tập trọn ngang/ô vuông, ba ô tách riêng: lượt nộp trong kỳ nền xanh, bài đã thử tích lũy nền xanh nhạt và bài giải đúng tích lũy nền vàng; bộ chọn năm cùng hàng tiêu đề. Bỏ chú thích lặp; chi tiết thi đấu mở sẵn, lịch sử60px có màu. **Định hướng phát triển của lớp** xuống cuối Đồng hành cùng con. Điện thoại mở sẵn nội dung lớp, dùng nút sang trang bản đồ riêng; desktop giữ bản đồ tại chỗ. Không đổi palette public/staff.

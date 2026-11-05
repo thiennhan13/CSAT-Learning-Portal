@@ -1,6 +1,6 @@
 {
-  "name": "csat-tutor-portal",
-  "description": "Hệ thống Quản lý Gia sư CSAT TUTOR",
+  "name": "csat-learning-portal",
+  "description": "CSAT Learning Portal — Tuyển sinh và quản lý việc học",
   "version": "1.0.0",
   "private": true,
   "scripts": {
