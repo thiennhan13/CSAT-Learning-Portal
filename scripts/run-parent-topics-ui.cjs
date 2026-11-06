@@ -12,6 +12,8 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawn, execFileSync } = require('node:child_process');
 const { gzipSync } = require('node:zlib');
+const { ojContextFixture } = require('./tests/parent-topics-transport.cjs');
+const serviceKey = 'local-qa-service-placeholder';
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const root = path.resolve(__dirname, '..');
@@ -113,6 +115,20 @@ async function main() {
       if (!entry || mode === 'expired') { res.writeHead(401); res.end(JSON.stringify({ message: 'Unknown or expired synthetic Auth token.' })); return; }
       res.end(JSON.stringify(entry[1].user)); return;
     }
+    if (req.url === '/rest/v1/rpc/oj_account_context') {
+      try {
+        let body = ''; for await (const chunk of req) body += chunk;
+        const result = ojContextFixture({ path: req.url, method: req.method, headers: req.headers, args: body ? JSON.parse(body) : null },
+          { student: ids.student, actor: ids.parent, serviceKey });
+        if (result.status !== 200) report.unexpectedRequests.push({ surface: 'mock', path: req.url, method: req.method });
+        else report.ojContextReads = (report.ojContextReads || 0) + 1;
+        res.writeHead(result.status); res.end(JSON.stringify(result.body));
+      } catch {
+        report.unexpectedRequests.push({ surface: 'mock', path: req.url, method: req.method });
+        res.writeHead(400); res.end(JSON.stringify({ message: 'Invalid synthetic OJ request.' }));
+      }
+      return;
+    }
     if (!['/rest/v1/rpc/parent_portal', '/rest/v1/rpc/parent_access'].includes(req.url) || req.method !== 'POST') {
       report.unexpectedRequests.push({ surface: 'mock', path: req.url, method: req.method });
       res.writeHead(404); res.end(JSON.stringify({ message: 'Only the read-only parent RPC fixture exists.' })); return;
@@ -145,7 +161,7 @@ async function main() {
     report.origin = origin;
     log = (await fs.open(path.join(output, 'server.log'), 'w')).createWriteStream();
     const env = { ...process.env, NEXT_PUBLIC_SUPABASE_URL: mockOrigin, NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-qa-anon-placeholder',
-      SUPABASE_SERVICE_ROLE_KEY: 'local-qa-service-placeholder', APP_ORIGIN: origin,
+      SUPABASE_SERVICE_ROLE_KEY: serviceKey, APP_ORIGIN: origin,
       CONSULTATIONS_ENABLED: 'false', CONSULTATIONS_EMAIL_ENABLED: 'false', TURNSTILE_LOGIN_ENABLED: 'false', NEXT_TELEMETRY_DISABLED: '1' };
     preview = spawn(process.execPath, [path.join(root, 'node_modules/next/dist/bin/next'), 'start', '--hostname', '127.0.0.1', '--port', String(port)],
       { cwd: root, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -157,6 +173,20 @@ async function main() {
       await new Promise(resolve => setTimeout(resolve, 500));
     }
     check(ready, 'Isolated preview started.');
+    // NEXT_PUBLIC values are build-time inputs. A different fixture port must fail before UI assertions.
+    const beforeProbe = report.mockRequests.length;
+    try {
+      const cookie = authCookie();
+      const response = await fetch(origin + '/parents?student=' + ids.student, {
+        headers: { Cookie: cookie.name + '=' + cookie.value }, signal: AbortSignal.timeout(10000),
+      });
+      await response.text();
+      check(response.ok && new URL(response.url).pathname === '/parents' &&
+        report.mockRequests.slice(beforeProbe).some(request => request.mode === 'valid'),
+        'Authenticated SSR must reach this fixture. Rebuild with NEXT_PUBLIC_SUPABASE_URL=' + mockOrigin + ' and placeholder keys.');
+    } catch (error) {
+      throw Error('Parent fixture preflight failed: ' + error.message + ' Expected build-time Supabase URL: ' + mockOrigin);
+    }
     browser = await chromium.launch({ headless: !demo, channel: process.env.CSAT_BROWSER_CHANNEL || 'msedge' });
     report.runtime = process.version;
     report.browser = { channel: process.env.CSAT_BROWSER_CHANNEL || 'msedge', version: browser.version() };
@@ -370,9 +400,12 @@ async function main() {
       const basic = page.locator('#roadmap > article').first();
       const current = await basic.locator('.pkm-session-card').innerText();
       const highlighted = (await basic.locator('.group-current .group-label').allTextContents()).join(' ');
-      check(highlighted.includes('Chặng 2') && highlighted.includes(standards[0].stages[1].title), 'Five completed class sessions highlight the entire second basic stage.');
-      check(current.includes(standards[0].stages[1].title), 'Current stage remains visible outside the paper.');
-      check(await basic.getByRole('progressbar').getAttribute('aria-valuetext') === '5 buổi đã hoàn thành trên 24 buổi dự kiến', 'Progress retains the completed and planned counts for assistive technology.');
+      check((await basic.locator('.group-current').getAttribute('id')).endsWith('group-' + standards[0].stages[1].id) && highlighted.includes(standards[0].stages[1].title), 'Five completed class sessions highlight the entire second basic stage.');
+      check(current.includes(standards[0].stages[1].title), 'Current class stage is visible outside the paper.');
+      const progress = basic.getByRole('progressbar', { name: 'Tiến độ lộ trình lớp', exact: true });
+      check(await progress.getAttribute('aria-valuenow') === '20' && await progress.getAttribute('aria-valuemax') === '100', 'Five of 24 planned sessions show 20 percent after rounding down.');
+      check(await progress.getAttribute('aria-valuetext') === '5 buổi đã hoàn thành trên 24 buổi dự kiến', 'Accessible progress retains completed and planned session counts.');
+
       check(await basic.locator('.pkm-paper .pkm-session-card').count() === 0, 'Session card is outside the paper.');
       check(await basic.locator('.roadmap-stage-nav').count() === 0, 'No internal stage table of contents.');
       check(await page.locator('#roadmap .node').count() === 43, 'All effective topics are visible in the two class maps.');
@@ -458,10 +491,16 @@ async function main() {
       await visit(p, origin + '/parents?student=' + ids.student);
       const basic = p.locator('#roadmap > article').first();
       const selected = (await basic.locator('.group-current .group-label').allTextContents()).join(' ');
-      check(selected.includes(mode === 'zero' ? 'Chặng 1' : 'Chặng 3'), 'Zero/fallback select expected stage.');
+      const expectedStage = standards[0].stages[mode === 'zero' ? 0 : 2];
+      check((await basic.locator('.group-current').getAttribute('id')).endsWith('group-' + expectedStage.id) && selected.includes(expectedStage.title), 'Zero/fallback select the expected curriculum stage independently of label formatting.');
       const card = await basic.locator('.pkm-session-card').innerText();
-      const progress = basic.getByRole('progressbar');
-      check(mode === 'zero' ? await progress.getAttribute('aria-valuenow') === '0' : await progress.count() === 0 && (await basic.locator('.pkm-progress').innerText()).includes('Chưa đủ dữ liệu'), 'Zero sessions remain distinct from missing aggregate.');
+      const progress = basic.getByRole('progressbar', { name: 'Tiến độ lộ trình lớp', exact: true });
+      if (mode === 'zero') {
+        check(await progress.getAttribute('aria-valuenow') === '0' && await progress.getAttribute('aria-valuetext') === '0 buổi đã hoàn thành trên 24 buổi dự kiến', 'Zero sessions have a real zero-percent progress indicator.');
+      } else {
+        check(await progress.count() === 0 && (await basic.locator('.pkm-progress').innerText()).includes('Chưa đủ dữ liệu'), 'Missing aggregate is not presented as zero percent.');
+      }
+
       check(card.toLocaleLowerCase('vi-VN').includes(mode === 'zero' ? 'chặng chuẩn bị' : 'chặng đang tập trung'), 'Preparation or published tutor fallback is displayed.');
       await scope.close();
     });
@@ -601,22 +640,33 @@ async function main() {
       await p.pdf({ path: path.join(output, 'article-a4.pdf'), format: 'A4', printBackground: true });
       check(await p.locator('.parent-codeblock pre').first().evaluate(node => ['pre-wrap', 'break-spaces'].includes(getComputedStyle(node).whiteSpace)), 'Printed code wraps.');
       await p.emulateMedia({ media: 'screen' });
-      await visit(p, origin + '/parents?student=' + ids.student);
-      const all = p.locator('.pkm-readable').first();
-      if (await all.getAttribute('open') === null) await all.locator(':scope > summary').click();
-      await all.locator('section details').first().locator('summary').click();
-      check(await all.locator('.parent-practice-link').first().isVisible(), 'No-JS full roadmap exposes practice links.');
-      check(await all.locator('.parent-read-topic').first().isVisible(), 'No-JS full roadmap exposes articles.');
-      await p.emulateMedia({ media: 'print' });
-      check(await all.locator('section').last().isVisible(), 'Print includes every effective stage.');
-      check(!await p.locator('.pkm-paper').first().isVisible(), 'Print uses readable curriculum instead of a clipped scroll canvas.');
+      for (const width of [375, 1440]) {
+        await p.setViewportSize({ width, height: 900 });
+        await visit(p, origin + '/parents?student=' + ids.student);
+        const all = p.locator('.pkm-readable').first(), summary = all.locator(':scope > summary');
+        if (width === 375) check(await all.getAttribute('open') !== null, 'No-JS phone curriculum is already open in the server HTML.');
+        if (await all.getAttribute('open') === null) await summary.click();
+        await summary.focus(); await p.keyboard.press('Enter');
+        check(await all.getAttribute('open') === null && !await all.locator('section').first().isVisible(), 'Native keyboard interaction closes the no-JS curriculum at ' + width);
+        await p.keyboard.press('Enter');
+        check(await all.getAttribute('open') !== null, 'Native keyboard interaction reopens the no-JS curriculum at ' + width);
+        await all.locator('section details').first().locator(':scope > summary').click();
+        check(await all.locator('.parent-practice-link').first().isVisible(), 'No-JS full roadmap exposes practice links at ' + width);
+        check(await all.locator('.parent-read-topic').first().isVisible(), 'No-JS full roadmap exposes articles at ' + width);
+        await summary.click();
+        await p.emulateMedia({ media: 'print' });
+        check(await all.locator('section').last().isVisible(), 'Print includes every effective stage even when the outer disclosure was closed at ' + width);
+        check(!await p.locator('.pkm-paper').first().isVisible(), 'Print uses readable curriculum instead of a clipped scroll canvas.');
+        await p.emulateMedia({ media: 'screen' });
+      }
+
       await nojs.close();
     });
     await c.close();
     await require('./tests/backend-ui.browser.cjs')({ context, origin, run, check, output });
     await run('no browser errors or unexpected backend operations', async () => {
       check(report.browserErrors.length === 0, 'No browser errors: ' + report.browserErrors.join('; '));
-      check(report.unexpectedRequests.length === 0, 'No unexpected API requests.');
+      check(report.unexpectedRequests.length === 0, 'No unexpected API requests: ' + JSON.stringify(report.unexpectedRequests));
       if (!filter || report.mockRequests.length) check(report.mockRequests.some(request => request.mode === 'valid'), 'Real SSR made a validated fixture RPC request.');
     });
   } finally {
@@ -629,6 +679,7 @@ async function main() {
     if (mock.listening) await new Promise(resolve => mock.close(resolve));
     await fs.writeFile(path.join(output, demo ? 'report-demo.json' : filter ? 'report-targeted.json' : 'report.json'), JSON.stringify(report, null, 2));
   }
+  if (!report.checks.length && !report.failures.length) throw Error('Parent topic QA filter selected no checks.');
   if (report.failures.length) throw Error(`${report.failures.length} parent topic QA checks failed; see scratch/parent-topics-qa/report.json.`);
   console.log(`Parent topic QA passed: ${report.checks.length} checks, ${report.assertions} assertions. Synthetic data only.`);
 }

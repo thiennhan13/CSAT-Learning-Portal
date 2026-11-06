@@ -107,6 +107,15 @@ jobs:
           CSAT_UI_PRODUCTION: '1'
         run: node scripts/run-oj-ui.cjs
 
+      - name: Preserve synthetic parent-topic failure report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, verified 2026-11-05
+        with:
+          name: parent-topic-diagnostics-${{ github.run_id }}
+          path: scratch/parent-topics-qa/report*.json
+          if-no-files-found: ignore
+          retention-days: 7
+
   postgres:
     name: PostgreSQL 17 (Windows, Node 24)
     runs-on: windows-latest

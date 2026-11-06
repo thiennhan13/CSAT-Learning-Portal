@@ -17,7 +17,7 @@ CAPTCHA fixture kiểm vòng đời widget/API, không gọi Cloudflare thật. 
 
 Ca PostgreSQL native trong bộ test bị skip trên Linux theo code; job Windows tránh việc báo xanh nhưng thiếu ca này. CI chạy smoke browser với Playwright khóa version trong lockfile và Chromium cài trong job: trang public ở 375/1440 px, no-JS, điều hướng/bàn phím, selector và giáo trình. Smoke kiểm thêm tag của 13 chặng, không còn dòng Kỹ năng rèn luyện và CTA Tự học đúng lớp. Hai runner `knowledge-map.browser.cjs`/`self-study-design.browser.cjs` dùng cùng preview loopback: 43 chủ đề/link/detail, cache/history/zoom, 20 bố cục sáng/tối, hộp chữ SVG, kéo không chọn chữ, no-JS/in/remount. Đây chưa phải toàn bộ QA responsive/motion/Storage thật. Lint CI dùng `lint:strict`, không cho warnings.
 
-Preview browser chỉ lắng nghe loopback và dừng khi bước kết thúc. Runner chặn mạng ngoài và request ghi; `PUBLIC_QA_FILTER` chọn nhóm kiểm tra, không chọn được ca nào thì thất bại. Không upload ảnh/chụp dữ liệu thật làm artifact. Chạy đầy đủ bộ public ở local trước thay đổi giao diện lớn; smoke CI không thay nghiệm thu production.
+Preview browser chỉ lắng nghe loopback và dừng khi bước kết thúc. Runner chặn mạng ngoài và request ghi; `PUBLIC_QA_FILTER` chọn nhóm kiểm tra, không chọn được ca nào thì thất bại. Không upload ảnh/chụp dữ liệu thật làm artifact. Runner private topics kiểm preflight SSR phải tới đúng mock; build bằng URL loopback cố định của CI. Local build khác cổng phải đặt `PARENT_TOPICS_QA_RPC_PORT` khớp hoặc build lại bằng `http://127.0.0.1:54329`, không thay Origin/RLS để vượt lỗi. Chạy đầy đủ bộ public ở local trước thay đổi giao diện lớn; smoke CI không thay nghiệm thu production.
 
 ## Ranh giới bảo mật
 
@@ -25,7 +25,7 @@ Preview browser chỉ lắng nghe loopback và dừng khi bước kết thúc. R
 - Checkout/setup-node được khóa bằng SHA đã đối chiếu tag upstream; khi nâng cần kiểm tra nguồn và cập nhật có review.
 - Không tham chiếu GitHub secrets, không nạp `.env` của tác giả, không có job deploy/migration/gửi thư.
 - Build chỉ dùng Supabase localhost/placeholder; các cờ tư vấn/gửi thư tắt. Không cài production key vào GitHub chỉ để build.
-- Không dùng `pull_request_target` để chạy code từ PR; không upload backup, `.env`, scratch hoặc dữ liệu thật làm artifact.
+- Không dùng `pull_request_target` để chạy code từ PR; không upload backup, `.env`, toàn bộ scratch hoặc dữ liệu thật làm artifact. Khi job lỗi, chỉ giữ `report*.json` của fixture chuyên đề phụ huynh trong7 ngày; report không chứa cookie/token hoặc hồ sơ thật.
 - Guard là lớp chặn bổ sung, không thay review code/PII. Workflow sửa được trong PR nên quy tắc review của chủ repo vẫn cần thiết.
 
 Quy tắc quyền tối thiểu và khóa SHA dựa trên [GitHub secure use](https://docs.github.com/en/actions/reference/security/secure-use). Chủ trung tâm đã chọn **Node.js 24 cho local, CI và deploy**, khớp `.nvmrc`/engines. Kiểm chứng runtime deployment riêng; bằng chứng QA cũ trên Node 26 không thay kiểm tra Node 24.

@@ -1,60 +1,42 @@
-# An toàn mã nguồn và dữ liệu
+# Chính sách bảo mật
 
-## Phạm vi được chia sẻ
+## Phạm vi hỗ trợ
 
-Được đưa vào Git: mã ứng dụng, migration không chứa dữ liệu thật, fixture giả, lockfile, nội dung đào tạo đã duyệt, tài liệu đã lược thông tin cá nhân. Media công khai chỉ giữ bản được chọn/tối ưu; avatar upload nằm trong Storage.
-
-Không đưa vào GitHub, PR, CI artifact hoặc prompt:
-
-- `.env*` trừ `.env.example` có placeholder; service role, URL chứa mật khẩu, API/hash/cron secrets, private key, JWT/cookie/session.
-- Dump/backup, export học sinh–phụ huynh–gia sư, liên hệ, học phí/chứng từ và audit chứa dữ liệu thật.
-- Prototype, Excel nguồn, tài liệu nội bộ, ảnh QA chứa người học/số điện thoại.
-- `scratch/`, `internal/`, `docs/internal/`, `private-data/` và cấu hình công cụ/tài khoản local như `.agents/`.
-
-Repository chính thức được công khai; các ranh giới này áp dụng cho cả cây hiện tại, lịch sử, release và artifact. `.gitignore` chỉ ngăn commit vô ý, không mã hóa hoặc kiểm soát quyền truy cập máy.
-
-Video được duyệt `public/media/writing-960.webm` là ngoại lệ media có guard riêng cho đường dẫn, header, giới hạn 2 MB và checksum. Nguồn 4K và video chưa duyệt nằm ngoài Git/gói deploy; không mở rộng allowlist để bỏ qua review.
-
-## Quyền và môi trường
-
-- API/RPC kiểm phiên, vai trò, liên kết, bản công bố và phạm vi dữ liệu. Service role chỉ server; `server-only` không thay kiểm quyền.
-- Test/Preview dùng fixture hoặc Supabase thử riêng. Không đọc production để tạo fixture, không tắt RLS/TLS/Origin hoặc giả môi trường để vượt chặn.
-- Đọc production khi nhiệm vụ cần, chỉ đọc và báo cáo tổng hợp. Migration, ghi dữ liệu, Storage policy, gửi thư, deploy và xóa dữ liệu cần ủy quyền đúng phạm vi.
-- Schema30 đã áp Supabase hiện tại03/11; mã Google + nhập số khớp để tự liên kết đã deploy04/11, nghiệm thu phiên/claim thật còn chờ. Phiên/quyền lookup cũ bị thu hồi, không cấp lại. Không OTP/admin duyệt/mã mời. Google chỉ xác thực tài khoản Google; Turnstile/rate limit không chứng minh sở hữu số hoặc quan hệ với học sinh. SEC-02 vẫn mở; không ghi số tự khai thành số đã xác minh. Giữ Auth lịch sử, không phục hồi provisioning mật khẩu cũ. [Hướng dẫn chuyển đổi](docs/PORTAL_GOOGLE_GRANTS_ROLLOUT.md).
-- Gia sư/admin giữ Auth; mật khẩu khởi tạo gia sư cần cơ chế cải thiện đã duyệt. Email giữ tắt đến khi nghiệm thu.
-- Đích liên kết một Google/một phone/một phụ huynh/một con, cưỡng chế tại DB; số đã có chủ không được Google khác nhận, lỗi không lộ Gmail/hồ sơ chủ. Phạm vi reset04/11 thay03/11: giữ toàn bộ Auth/tutors/hồ sơ/avatar/Storage/intake/catalog/registry/audit, xóa lớp/học sinh/phụ huynh/liên kết/phát sinh rồi nhập bộ mẫu. Đã backup/phục hồi/diễn tập và kiểm fingerprint bảo toàn; không chạy lại, không tự xóa user/reset mật khẩu. Công cụ mới có manifest/hash riêng, CLI reset rộng cũ vẫn bị chặn. [Bằng chứng](docs/DATABASE_REINITIALIZATION_20261104.md).
-
-[Quyết định](docs/DECISIONS.md) · [Ranh giới kỹ thuật](docs/ARCHITECTURE.md) · [Bảo vệ HTTP/bot](docs/PUBLIC_SECURITY.md) · [Backlog](docs/PROJECT_STATUS.md).
-
-## Bàn giao dữ liệu riêng
-
-| Gói | Nơi lưu / cách bàn giao |
-|---|---|
-| Mã, migration, fixture, docs đã lược | Git sau kiểm tra diff và guard |
-| Nguồn thiết kế/đào tạo chưa công bố | Kho nội bộ phân quyền |
-| Backup, đối soát, hồ sơ, ảnh QA thật | Kho mã hóa, người phụ trách và thời hạn lưu rõ; không dùng Actions artifact/Releases |
-| Secret | Kho quản lý secret riêng; không gộp cùng zip dữ liệu |
-
-Bản nội bộ đã tách khỏi Git trên máy tác giả không đồng nghĩa đã có kho chia sẻ an toàn. Backup/checksum không chứng minh khả năng phục hồi; phải thử restore ở môi trường được phép. Xem [vận hành](docs/FREE_TIER_OPERATIONS.md).
-
-## Kiểm tra trước khi chia sẻ
-
-```sh
-npm run check:repo
-node scripts/check-repository.cjs --staged
-```
-
-Guard kiểm đường dẫn, mẫu secret/credential/JWT và liên kết Markdown tương đối; chế độ staged đọc index. Output chỉ file/dòng/loại lỗi. Review diff vẫn bắt buộc vì guard không nhận ra mọi mật khẩu/PII; không mở allowlist rộng cho tests.
-
-Việc lược dữ liệu khỏi bản hiện tại không xóa lịch sử Git, clone, fork hoặc CI artifact. Không coi kết quả quét local là chứng nhận toàn hệ thống an toàn; xử lý lịch sử cần phạm vi được duyệt riêng.
+Chính sách áp dụng cho mã hiện hành trên `main` và các thay đổi đang được review của CSAT Learning Portal. Báo cáo liên quan phiên bản đã phát hành cần kèm commit và môi trường; không tự nâng cấp hoặc sửa production khi chưa thống nhất phạm vi. Repo private không thay thế kiểm soát truy cập và bảo vệ dữ liệu.
 
 ## Báo cáo riêng
 
-Liên hệ phantranthiennhan1310@gmail.com, contact@csatoj.vn hoặc csattutor@gmail.com; dùng private vulnerability reporting của GitHub nếu đã bật. Không đăng secret/hồ sơ trong Issue công khai. Chỉ gửi mô tả, phạm vi và cách liên lạc ban đầu, không gửi mật khẩu hoặc token.
+Liên hệ chủ repo **thiennhan13** qua kênh nội bộ được cung cấp khi cấp quyền phát triển. Có thể liên hệ phantranthiennhan1310@gmail.com hoặc contact@csatoj.vn. Nếu chưa có kênh riêng, yêu cầu người quản trị cấp kênh trước khi gửi bằng chứng. Không đăng lỗ hổng, secret, dữ liệu người học hoặc bản khai thác lên issue/PR thông thường.
 
-## Khi phát hiện lộ secret hoặc dữ liệu
+Báo cáo gồm: commit/môi trường bị ảnh hưởng, mô tả tác động, bước tái hiện tối thiểu bằng dữ liệu giả và hướng khắc phục nếu có. Chỉ chia sẻ bằng chứng cần thiết cho người xử lý; không gửi mật khẩu, token hoặc hồ sơ thật. Người quản trị xác nhận tiếp nhận, phân loại và thống nhất cách khắc phục/công bố; không cam kết thời hạn chưa được phê duyệt.
 
-1. Báo riêng chủ hệ thống; không mở issue công khai kèm giá trị hoặc ảnh.
-2. Xác định phạm vi. Với secret thật, thu hồi/rotate ở nhà cung cấp và cập nhật môi trường được phép; xóa commit không làm secret hết hiệu lực.
-3. Giữ bằng chứng tối thiểu đúng quyền, loại khỏi bản mới; xử lý history/cache/artifact theo kế hoạch, không tự force-push hoặc xóa repo.
-4. Kiểm phiên/key cũ và deployment; ghi biên bản nội bộ, chỉ đưa tổng kết đã lược vào Git.
+Repo mới là private; không mặc định có chức năng **Report a vulnerability** dành cho repo public. Không chuyển repo thành public để bật chức năng này.
+
+## Dữ liệu và secret
+
+| Được lưu trong Git | Lưu ngoài Git, theo quyền truy cập |
+|---|---|
+| Mã, lockfile, migration không chứa dữ liệu thật, fixture giả và nội dung đã duyệt | Secret, `.env` thật, phiên/token, private key, backup/dump và hồ sơ cá nhân |
+| Media đã chọn/tối ưu; tài liệu đã lược thông tin riêng | Excel nguồn, prototype, chứng từ, export/audit và ảnh QA có dữ liệu thật |
+
+Chỉ `.env.example` chứa placeholder được theo dõi. Không đưa service role vào biến `NEXT_PUBLIC`, trình duyệt, log, PR hoặc CI artifact. `scratch/`, `internal/`, `private-data/` và cấu hình tài khoản/công cụ local không thuộc Git/runtime. Giữ ngoại lệ media được phê duyệt cùng kiểm tra đường dẫn, kích thước và checksum; không mở allowlist để vượt guard.
+
+Secret dùng kho quản lý riêng. Backup và dữ liệu nghiệp vụ dùng nơi lưu được phân quyền/mã hóa, có người phụ trách và thời hạn lưu; không dùng Actions artifact hoặc Releases làm kho dữ liệu thật.
+
+## Quyền và môi trường
+
+- API/RPC kiểm phiên, vai trò, liên kết, trạng thái công bố và phạm vi dữ liệu. `server-only`, UUID hoặc giao diện ẩn không thay kiểm quyền.
+- Local/CI/Preview dùng dữ liệu giả hoặc Supabase thử riêng; không tắt RLS/TLS/Origin hoặc giả môi trường để vượt chặn.
+- Ghi production, migration, Storage policy, gửi thư và phát hành cần ủy quyền đúng phạm vi. Không chạy lại các đợt reset lịch sử.
+- Google xác thực tài khoản Google, không chứng minh sở hữu số tự khai hoặc quan hệ phụ huynh. Giữ kiểm tra một–một và thu hồi ở database; không phục hồi lookup hoặc provisioning mật khẩu đã ngừng.
+
+Các rủi ro **SEC-01** (mật khẩu khởi tạo gia sư) và **SEC-02** (không xác minh sở hữu số điện thoại) tiếp tục mở. Chi tiết và bằng chứng môi trường ở [PROJECT_STATUS](docs/PROJECT_STATUS.md), [quyết định](docs/DECISIONS.md) và [kiến trúc](docs/ARCHITECTURE.md); chỉnh tài liệu không đồng nghĩa đã khắc phục.
+
+## Khi phát hiện sự cố
+
+1. Báo riêng người quản trị; giữ bằng chứng tối thiểu, tránh lan truyền dữ liệu.
+2. Xác định phạm vi. Secret thật phải được thu hồi/rotate tại nhà cung cấp trong môi trường được phép; xóa tệp hoặc commit không làm secret hết hiệu lực.
+3. Sửa bản hiện hành, kiểm tra phiên/key cũ và các bên bị ảnh hưởng. Xử lý history, cache và artifact theo kế hoạch riêng; không tự force-push hoặc xóa repo.
+4. Kiểm chứng khắc phục và ghi tổng kết đã lược thông tin nhạy cảm. Giữ lịch sử/audit nghiệp vụ.
+
+Trước khi chia sẻ: chạy `npm run check:repo`, kiểm staged diff và `node scripts/check-repository.cjs --staged`. Guard hỗ trợ phát hiện lỗi, không chứng nhận toàn bộ lịch sử hoặc hệ thống không có dữ liệu nhạy cảm.

@@ -1,5 +1,9 @@
 # Tiến độ và việc tiếp theo
 
+## Repository hiện hành
+
+Từ 06/11/2026, mọi phát triển và phát hành dùng `thiennhan13/CSAT-Learning-Portal`, nhánh `main`. Đã hợp nhất hai lịch sử từ mốc chung `44a1a9e`, gồm bảy commit cập nhật Portal và commit riêng `67065a1` của repo đích. Giữ phiên bản package 2.1.0 và các bản vá dependency. Repo đích hiện private, nhánh mặc định main đã kiểm qua GitHub API. Kiểm bản hợp nhất trên Node 24 đạt repo 50/50, database/API 294/294 không skip, typecheck, lint strict, build và 39 nhóm/4.114 kiểm tra chuyên đề trên Edge.
+
 ## Tách ba cổng và chuyển URL sang tiếng Anh
 
 Bản làm việc đã tách quyền trang, API và RPC, sửa CAPTCHA dựng lại sau đăng nhập, cập nhật footer và danh mục công khai 10 gia sư. Supabase production đã áp 33–34 ngày 06/11/2026 sau sao lưu và diễn tập rollback. Registry đạt 20261105_34, quyền gọi helper nội bộ và quy tắc URL đăng ký đã kiểm lại sau commit SQL. Nghiệm thu phiên thật của ba vai trò và CSATOJ còn chờ. [Ma trận quyền, bản đồ URL và quy trình nghiệm thu](PORTAL_ACCESS_AND_ROUTES.md).
@@ -8,11 +12,11 @@ Bản làm việc đã tách quyền trang, API và RPC, sửa CAPTCHA dựng l�
 
 ## Repository chính thức và phát hành2.1.0
 
-Repository GitHub đã public khi kiểm05/11/2026; đã đồng bộ About/homepage/topics; bật secret scanning/push protection, dependency alerts và private vulnerability reporting. Giữ cài đặt nhánh hiện có, chưa bật ruleset. Chuẩn hóa README, giấy phép nội bộ CSAT, metadata package/lock cùng phiên bản2.1.0, liên hệ ba email và công cụ gói nguồn từ commit có manifest/SHA-256. [Release/runbook](RELEASES.md), [SEO hiện hành](PUBLIC_SEO.md). Release mã nguồn không thay nghiệm thu production.
+Cài đặt visibility, quyền và cảnh báo bảo mật của repo đích cần kiểm riêng khi chuyển repo. Chuẩn hóa README, giấy phép nội bộ CSAT, metadata package/lock cùng phiên bản2.1.0, liên hệ ba email và công cụ gói nguồn từ commit có manifest/SHA-256. [Release/runbook](RELEASES.md), [SEO hiện hành](PUBLIC_SEO.md). Release mã nguồn không thay nghiệm thu production.
 
 Chuẩn hóa fixture theo nhãn/chú thích và danh sách no-JS hiện hành, mock request OJ trong suite chuyên đề; chuyển vai trò CAPTCHA chờ radio/URL đồng bộ; Tự học bảo toàn history.state hiện có khi ghi hash và kiểm back/forward sau khi hộp chi tiết/bộ lọc khôi phục xong. Local Node24.22.1/Edge:39 nhóm/4.103 assertions chuyên đề,75 assertions CAPTCHA; bản đồ43 liên kết/back-forward và320 assertions/20 bố cục sáng tối đạt. Repo44/44, database/API291/291 không skip, HTTP SEO17 trang và ba email320/1440px đã kiểm.
 
-Vá6 cảnh báo Dependabot bằng Next.js/eslint-config-next16.4.1, Zod4.6.6, minimatch11.0.1 và postcss-selector-parser6.1.5. npm audit báo0 vulnerability (runtime/dev); repo44/44, typecheck/lint strict và build trên Node24.22.1/Next16.4.1 đạt. Không có migration mới. Công bố stable yêu cầu cả hai job CI của đúng commit đạt; bằng chứng cuối và gói/checksum tra [GitHub Releases](https://github.com/thiennhan13/CtyGiaDinhCSAT/releases).
+Vá6 cảnh báo Dependabot bằng Next.js/eslint-config-next16.4.1, Zod4.6.6, minimatch11.0.1 và postcss-selector-parser6.1.5. npm audit báo0 vulnerability (runtime/dev); repo44/44, typecheck/lint strict và build trên Node24.22.1/Next16.4.1 đạt. Không có migration mới. Công bố stable yêu cầu cả hai job CI của đúng commit đạt; bằng chứng cuối và gói/checksum tra [GitHub Releases](https://github.com/thiennhan13/CSAT-Learning-Portal/releases).
 
 Quét106 commit/2.157 blob không khớp mẫu secret của guard; GitHub secret scanning hiện0 cảnh báo mở khi đọc05/11. Lịch sử vẫn có đường dẫn nội bộ/prototype/media đã xóa, chưa kiểm chứng toàn bộ trace/ảnh. Chưa làm sạch lịch sử; gói nguồn chỉ lấy cây commit hiện tại và không có lịch sử Git. Không coi các phép quét này là chứng nhận sạch dữ liệu.
 

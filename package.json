@@ -1,5 +1,5 @@
 {
-  "name": "csat-tutor-portal",
+  "name": "csat-learning-portal",
   "description": "Website và cổng quản lý học tập chính thức của nhóm gia sư CSAT",
   "version": "2.1.0",
   "private": true,
@@ -64,10 +64,10 @@
   "homepage": "https://portal.csatoj.vn/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/thiennhan13/CtyGiaDinhCSAT.git"
+    "url": "git+https://github.com/thiennhan13/CSAT-Learning-Portal.git"
   },
   "bugs": {
-    "url": "https://github.com/thiennhan13/CtyGiaDinhCSAT/issues",
+    "url": "https://github.com/thiennhan13/CSAT-Learning-Portal/issues",
     "email": "phantranthiennhan1310@gmail.com"
   },
   "author": {

@@ -1,6 +1,6 @@
 # Phiên bản và gói phát hành CSAT Portal
 
-Repository chính thức: [thiennhan13/CtyGiaDinhCSAT](https://github.com/thiennhan13/CtyGiaDinhCSAT). Website: [portal.csatoj.vn](https://portal.csatoj.vn/). Mã nguồn công khai, quyền sử dụng nội bộ theo [LICENSE](../LICENSE.md). `private:true` trong package.json ngăn phát hành nhầm lên npm; không điều khiển visibility GitHub.
+Repository chính thức: [thiennhan13/CSAT-Learning-Portal](https://github.com/thiennhan13/CSAT-Learning-Portal). Website: [portal.csatoj.vn](https://portal.csatoj.vn/). Repo private, quyền sử dụng nội bộ theo [LICENSE](../LICENSE.md). `private:true` trong package.json ngăn phát hành nhầm lên npm; không điều khiển visibility GitHub.
 
 ## Quy ước
 

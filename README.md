@@ -1,44 +1,39 @@
-# CSAT Portal
+# CSAT Learning Portal
 
-[![CI](https://github.com/thiennhan13/CtyGiaDinhCSAT/actions/workflows/ci.yml/badge.svg)](https://github.com/thiennhan13/CtyGiaDinhCSAT/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/thiennhan13/CtyGiaDinhCSAT)](https://github.com/thiennhan13/CtyGiaDinhCSAT/releases)
+[![CI](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/workflows/ci.yml)
+![Node.js 24](https://img.shields.io/badge/Node.js-24-43853D?logo=nodedotjs&logoColor=white)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-111111?logo=nextdotjs)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-181818?logo=supabase)
 
-Repository chính thức để phát triển, bảo trì và phát hành website **CSAT Tutor** cùng cổng quản lý học tập của nhóm gia sư CSAT.
+Nền tảng tuyển sinh và quản lý việc học của CSAT, kết nối quản trị viên, gia sư và phụ huynh trong cùng hệ thống.
 
-**Website:** [portal.csatoj.vn](https://portal.csatoj.vn/) · **Phiên bản và gói nguồn:** [GitHub Releases](https://github.com/thiennhan13/CtyGiaDinhCSAT/releases) · **Node.js:** 24.x
+**Website hiện hành:** [portal.csatoj.vn](https://portal.csatoj.vn) · **Công nghệ:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, Supabase · **Môi trường:** Node.js 24.x.
 
 ## Chức năng
 
-| Khu vực | Nội dung |
+| Khu vực | Phạm vi |
 |---|---|
-| Website công khai | Giới thiệu, chương trình A/B/C/E/K, đội ngũ, thành tích, bài viết, Tự học và đăng ký/tư vấn |
-| Phụ huynh | Google, liên kết một số điện thoại/một học sinh, nhận xét và lộ trình công bố, buổi học, kết quả CSATOJ, gia sư và học phí |
-| Gia sư | Lớp phụ trách, buổi học, điểm danh, giáo án, nhận xét, hồ sơ và ghi nhận thu theo quyền |
-| Quản trị | Học sinh/phụ huynh, gia sư, lớp, liên kết CSATOJ, chương trình, tiếp nhận đơn và chốt sổ có audit |
+| Công khai | Chương trình đào tạo, đăng ký/tư vấn, đội ngũ, thành tích và học liệu |
+| Quản trị | Hồ sơ, lớp học, đơn tiếp nhận, chương trình, học phí và lịch sử điều chỉnh |
+| Gia sư | Buổi học, điểm danh, giáo án, nhận xét, hồ sơ và nghiệp vụ được phân quyền |
+| Phụ huynh | Liên kết hồ sơ, kết quả luyện tập CSATOJ, lộ trình, chuyên đề và học phí |
 
-**Stack:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, Supabase và Vercel. Giữ Archivo và phong cách neobrutalism của CSAT. Website công khai và dữ liệu nghiệp vụ có ranh giới quyền riêng.
+Tính năng trong mã không đồng nghĩa đã nghiệm thu production. Xem [hiện trạng và việc còn lại](docs/PROJECT_STATUS.md), [quyết định nghiệp vụ](docs/DECISIONS.md) và [kiến trúc](docs/ARCHITECTURE.md).
 
-## Chạy tại máy
+## Chạy local
 
 ```sh
+git clone https://github.com/thiennhan13/CSAT-Learning-Portal.git
+cd CSAT-Learning-Portal
 node --version
 npm ci
 node scripts/preview-public-site.cjs
 ```
 
-Dùng Node.js 24 theo [.nvmrc](.nvmrc). Bản xem tại [127.0.0.1:3100](http://127.0.0.1:3100) dùng dữ liệu giả, không cần database thật. Phát triển Portal theo [.env.example](.env.example) và [hướng dẫn cấu hình](docs/SETUP_VERCEL_SUPABASE.md), với Supabase thử riêng. Không dùng secret hoặc dữ liệu production trong fixture/CI.
+Dùng Node.js **24.x** theo `.nvmrc`. Preview công khai tại `http://127.0.0.1:3100` dùng dữ liệu giả, không cần database thật. Để phát triển Portal, dùng Supabase thử riêng và cấu hình theo `.env.example`; không ghi đè môi trường đang có. Xem [hướng dẫn môi trường](docs/SETUP_VERCEL_SUPABASE.md).
 
-## Tài liệu và trạng thái
-
-- [Bắt đầu đóng góp](CONTRIBUTING.md), [bàn giao](docs/HANDOFF.md), [quyết định](docs/DECISIONS.md).
-- [Kiến trúc và bản đồ website](docs/ARCHITECTURE.md), [danh mục tài liệu](docs/README.md).
-- [Tiến độ thực tế và việc còn chờ](docs/PROJECT_STATUS.md): phân biệt mã nguồn, CI và nghiệm thu production.
-- [Release và đóng gói](docs/RELEASES.md), [CI/CD](docs/CICD_SETUP.md), [database/migration](database/README.md).
-- [SEO/Search Console](docs/PUBLIC_SEO.md), [bảo mật](SECURITY.md).
-
-Google/claim, grants CSATOJ, hồ sơ gia sư và ledger đã có trong mã. Nghiệm thu OJ/activity thật, dữ liệu sau khởi tạo lại và pilot lớp/học phí vẫn theo PROJECT_STATUS. Release mã nguồn không tự xác nhận các tích hợp production đã nghiệm thu. Email báo cáo và thanh toán ngân hàng chưa thuộc phạm vi.
-
-## Kiểm tra chất lượng
+## Phát triển và kiểm thử
 
 ```sh
 npm ci --prefix database/tests
@@ -50,12 +45,27 @@ npm run lint:strict
 npm run build
 ```
 
-Local dùng Edge, CI dùng Chromium; PostgreSQL native kiểm concurrency trên Windows. UI/quyền có fixture riêng trong CI. Không chạy lại migration hoặc reset dữ liệu khi chỉ cập nhật ứng dụng.
+Build và kiểm thử dùng môi trường thử/placeholder. UI cần thêm kiểm thử trình duyệt theo [CI](docs/CICD_SETUP.md): Edge ở local, Chromium trên GitHub Actions. [CONTRIBUTING](CONTRIBUTING.md) quy định cách mở rộng tính năng, kiểm thử và gửi PR; [SECURITY](SECURITY.md) quy định quyền truy cập và bảo vệ dữ liệu.
 
-## Quyền sử dụng và liên hệ
+## Cấu trúc
 
-Mã nguồn được công khai để minh bạch và phối hợp bảo trì. **Quyền sử dụng, chỉnh sửa và triển khai chỉ cấp cho thành viên được ủy quyền trong nhóm gia sư CSAT**, theo [LICENSE.md](LICENSE.md); không phát hành theo giấy phép mã nguồn mở. Các quyền xem/fork theo điều khoản GitHub và giấy phép của thành phần bên thứ ba được giữ nguyên.
+```text
+app/          Route, layout và API
+components/   Giao diện dùng chung và theo nghiệp vụ
+features/     Các module chức năng
+lib/          Hợp đồng dữ liệu, quyền, catalog và tích hợp
+content/      Chuyên đề học tập
+database/     Migration và kiểm thử database/API
+scripts/      Kiểm tra, preview và công cụ vận hành
+docs/         Kiến trúc, nghiệp vụ và hướng dẫn phát triển
+```
 
-- Trung tâm: [contact@csatoj.vn](mailto:contact@csatoj.vn), [csattutor@gmail.com](mailto:csattutor@gmail.com).
-- Bảo trì mã nguồn và yêu cầu sử dụng: [phantranthiennhan1310@gmail.com](mailto:phantranthiennhan1310@gmail.com).
-- Báo lỗi bảo mật qua kênh riêng trong [SECURITY.md](SECURITY.md); không đăng hồ sơ học sinh/phụ huynh, token hoặc mật khẩu trong Issues.
+[Danh mục tài liệu](docs/README.md) · [Tiếp nhận công việc](docs/HANDOFF.md) · [Frontend](docs/FRONTEND_WORKFLOW.md) · [Backend](docs/BACKEND_WORKFLOW.md).
+
+## Quyền sử dụng và phát hành
+
+Repo dành cho thành viên được cấp quyền; chưa cấp giấy phép nguồn mở. Giữ thông báo bản quyền và giấy phép của các thành phần bên thứ ba. Công cụ biên tập hoặc trợ lý lập trình là lựa chọn cá nhân, không phải điều kiện để phát triển ứng dụng.
+
+Repository chính thức duy nhất cho phát triển và phát hành là `thiennhan13/CSAT-Learning-Portal`, nhánh `main`. [Quy trình release](docs/RELEASES.md), [CI và triển khai](docs/CICD_SETUP.md).
+
+Liên hệ trung tâm qua contact@csatoj.vn hoặc csattutor@gmail.com. Bảo trì mã nguồn qua phantranthiennhan1310@gmail.com. Quyền sử dụng nội bộ trong nhóm gia sư CSAT theo [LICENSE.md](LICENSE.md).

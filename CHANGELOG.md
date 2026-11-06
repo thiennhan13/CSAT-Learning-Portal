@@ -1,6 +1,6 @@
 # Thay đổi và phiên bản
 
-Gói nguồn, checksum và trạng thái phát hành nằm tại [GitHub Releases](https://github.com/thiennhan13/CtyGiaDinhCSAT/releases). Quy trình đóng gói ở [RELEASES](docs/RELEASES.md); nghiệm thu môi trường ở [PROJECT_STATUS](docs/PROJECT_STATUS.md).
+Gói nguồn, checksum và trạng thái phát hành nằm tại [GitHub Releases](https://github.com/thiennhan13/CSAT-Learning-Portal/releases). Quy trình đóng gói ở [RELEASES](docs/RELEASES.md); nghiệm thu môi trường ở [PROJECT_STATUS](docs/PROJECT_STATUS.md).
 
 ## 2.1.0
 
