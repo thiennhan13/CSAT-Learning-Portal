@@ -32,7 +32,7 @@ Zalo trung tâm dùng số **0917791599**, khai báo tại `lib/public-contact.t
 
 | Nguồn | Sở hữu |
 |---|---|
-| lib/public-courses.ts | Mã A/B/C/E/K, tên, đối tượng, giá, thời lượng/sĩ số, ảnh, hashtag, bước giới thiệu |
+| lib/public-courses.ts | Mã A/B/C/E/K, tên, đối tượng, giá, thời lượng/sĩ số, ảnh, hashtag, bước giới thiệu. Trang chi tiết dùng cùng danh mục cho metadata, bộ chuyển lớp và thông tin tuyển sinh. |
 | lib/learning-curriculum-20260922.json | Mã/tên/thứ tự/phạm vi chủ đề chuẩn; A9/B15/C19 |
 | lib/public-roadmap-content.ts | Diễn giải lớp/chặng/chủ đề; phần chủ trung tâm sửa E.overview và E.development |
 | lib/public-course-outcomes.ts | Mục tiêu tư duy/dạng bài/mức độ thuật toán/hướng tiếp nối, không đánh giá thành thạo |
@@ -62,7 +62,7 @@ Chi tiết/đăng ký cho mở poster với nút đóng/Escape/trả focus; khô
 ## Điều hướng và ngữ cảnh đăng ký
 
 - Menu: Giới thiệu, dropdown Lộ trình, Đăng ký học, Thành tích, Đội ngũ, Bài đăng, Trang liên lạc, CSATOJ, theme. Disclosure native dùng hover/click/bàn phím, Escape trả focus; no-JS vẫn mở.
-- CTA từ lớp X tới /enroll?course=X#thong-tin; server chỉ nhận A/B/C/E/K. Trang chi tiết xác định khóa bằng route, query khác không thay khóa mặc định. Người dùng vẫn đổi lựa chọn form được.
+- CTA từ lớp X dùng `enrollmentHref` để tới `/enroll?course=X#details`. Server chỉ nhận A/B/C/E/K. Trang chi tiết xác định khóa bằng route, còn form cho phép người dùng đổi lựa chọn.
 - /roadmap/basic và /roadmap/co-ban về tổng quan; /roadmap/hsgqg, /voi, /prevoi về đăng ký chung, không tự chọn E. Đối chiếu alias thực trong route trước sửa.
 - /tutor kiểm tra phiên qua proxy; người chưa đăng nhập về /login?role=tutor. Đổi switch không gộp phiên/quyền.
 - Dock/lời mời học liệu không render tại login/tutor entry. Lời mời học liệu ẩn tại trang đích, đăng ký và Thành tích để tránh che nội dung. Không popup tự mở hoặc số tin giả.

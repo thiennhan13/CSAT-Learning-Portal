@@ -30,7 +30,52 @@ URL chuẩn tiếng Anh; URL cũ và `/parent/**` có alias 308 tại `lib/route
 
 Đọc caller và RPC thực tế trước khi thay đổi. Không di chuyển đồng loạt module hoặc tách nhiều dịch vụ nếu chưa được giao.
 
+### Vị trí tệp và phụ thuộc đường dẫn
+
+Tại commit `8967248`, Git theo dõi 20 tệp ngay ở gốc: sáu tài liệu dự án, mười ba tệp cấu hình/manifest (gồm lockfile và mẫu môi trường), cùng `proxy.ts`. Proxy nằm cùng cấp với `app/` theo quy ước Next.js của dự án. README, hướng dẫn đóng góp, bảo mật và giấy phép là điểm vào cho người đọc; công cụ đóng gói còn kiểm tra đích danh `LICENSE.md`. Nên giữ nhóm này ở gốc. Khi kiểm kê, dùng `git ls-files` để phân biệt nguồn với kết quả build, dependency, cấu hình máy và dữ liệu nội bộ.
+
+| Khu vực | Phụ thuộc cần kiểm trước khi dời tệp |
+|---|---|
+| `app/`, `features/`, `components/` | Route và layout quyết định URL và ranh giới client/server. Năm miền hiện có trong `features/` là lớp, điểm danh, học phí, học sinh và gia sư. UI riêng của một miền có thể đặt cạnh action/query như `features/billing/components/`; giữ các thành phần UI dùng chung tại `components/ui/`. |
+| `lib/`, `types/` | Có 65 tệp trực tiếp trong `lib/` tại commit trên, gồm cả catalog tĩnh, mã dùng trong trình duyệt và adapter máy chủ. Nhóm theo caller và quyền dùng. Kiểm alias `@/*` trong `tsconfig.json`, cấu hình `components.json`, import từ route, script và test trước khi chuyển. |
+| `content/`, `public/` | Markdown phụ huynh đi qua reader có kiểm quyền và được đóng gói bằng `outputFileTracingIncludes` trong `next.config.ts`. Media ở `public/` có URL trực tiếp và quy tắc riêng trong repo guard. Đổi đường dẫn phải kiểm bản build, reader, URL và các tham chiếu nội dung. |
+| `scripts/`, `database/`, `docs/` | Đối chiếu lệnh trong `package.json`, đường dẫn gọi trực tiếp trong CI và runbook, kể cả cách script tìm gốc từ `__dirname`. Giữ migration, fixture nâng cấp và SQL lịch sử theo [database README](../database/README.md). Tra tài liệu qua [danh mục](README.md) trước khi đổi tên hoặc gom thư mục. |
+
+### Tổ chức module lớp, điểm danh và học phí
+
+Trang chi tiết lớp admin ở `app/admin/classes/[id]/page.tsx` có 1.041 dòng tại commit trên. Cùng một trang đang đọc dữ liệu, quản lý học sinh/lịch học, sửa giá theo ngày hiệu lực và xuất báo cáo. Danh sách lớp lại dùng `features/classes/queries.ts` để đọc `class_current_state`. Có hai đường ghi cần phân biệt khi tách module:
+
+| Thao tác từ giao diện | Điểm vào và quyền | Kiểm thử liên quan trong `database/tests/` |
+|---|---|---|
+| Đổi trạng thái từ `ClassesClient` | Server Action `updateClassStatus` trong `features/classes/actions.ts` gọi `manage_class` bằng phiên hiện hành, sau đó làm mới đường dẫn danh sách và chi tiết. SQL nghiệp vụ bắt đầu ở migration 07, hàm công khai được bọc lại ở 25. | `class-workflows.test.cjs` kiểm chuyển trạng thái, enrollment và giới hạn quyền gia sư. |
+| Đổi phân loại từ `ClassProgramEditor` trong trang chi tiết | POST `/api/admin/classes` với `set_program` kiểm phiên admin, mã, lý do và revision rồi gọi `admin_set_class_program` (25). Component tải lại dữ liệu trang sau khi lưu thành công. | `backend-completion.test.cjs` kiểm revision, audit, bảo toàn giáo án và dữ liệu kế toán. |
+
+Hai luồng ngoài miền lớp là mốc đối chiếu cho các đợt sau. `PublicConsultation` gửi `/api/consultations` rồi API gọi `submit_registration` (24/34); `consultation-api.test.cjs` kiểm Origin, lỗi, ID trả về và việc lưu đơn độc lập với email. `ParentLinkForm` gửi `/api/parents/link`; API kiểm phiên và budget rồi gọi `claim_parent_phone` bằng phiên phụ huynh (30/33). `parent-api.test.cjs`, `portal-identity.test.cjs` và `portal-concurrency.test.cjs` lần lượt kiểm phản hồi API, liên kết một–một và hai tài khoản cùng nhận một số.
+
+Module lớp gom `ClassesClient`, `ClassProgramEditor` và `RenameClassDialog` trong `features/classes/components/`. Hộp thoại đổi tên sở hữu bản nhập, trạng thái mở/lưu và tương tác bàn phím; trang chi tiết xử lý API, thông báo lỗi và refresh nền để giữ đích trả focus. `queries.ts` đọc danh sách và `actions.ts` giữ thao tác đổi trạng thái đang được danh sách sử dụng.
+
+Trang chi tiết hiện điều phối ba cụm `ClassScheduleSection`, `ClassStudentsSection`, `ClassTermsSection`. Mỗi cụm sở hữu form/dialog/busy/draft của mình; enrollment và composer lịch giữ hai cột, danh sách học sinh/buổi giữ toàn ngang qua các phần giao diện truyền về trang. `use-class-detail.ts` tải sáu nguồn song song bằng phiên hiện hành, chỉ nhận snapshot đầy đủ, hủy phản hồi cũ khi đổi lớp và refresh nền không tháo form. Lỗi refresh giữ snapshot trước và hiện nút thử lại. Ngày hiệu lực dùng ngày Việt Nam; học phí áp theo ngày học, không theo lúc bấm điểm danh.
+
+| Module | Điểm vào được dùng |
+|---|---|
+| `features/classes/client.ts` | `changeClass` cho admin, `changeTutorSessions` cho thêm/hủy buổi ở cổng gia sư; cả hai tái dùng request ID từ `lib/business-client.ts`. |
+| `features/attendance/form.ts` | Dựng trạng thái điểm danh và payload cho trang buổi học cùng `SessionReconciliation`; giữ học sinh có lịch sử và trạng thái chưa được chọn. |
+| `features/billing/report.ts` | Kiểu dữ liệu và cách trình bày báo cáo dùng chung trong API admin, API lương gia sư và UI học phí. |
+| `features/billing/components/` | Màn hình chốt sổ, điều khiển, bảng học phí/lương và thao tác ledger; route `app/admin/billing/page.tsx` nối màn hình. |
+
+Gia sư thêm/hủy lịch qua `/api/tutor/classes`, kiểm Origin, phiên hoạt động và schema chỉ gồm `add_sessions` hoặc `cancel_sessions`. RPC `manage_class` kiểm phân công, lịch trùng, giá theo ngày và trạng thái buổi trong transaction. API truyền request ID của caller để retry cùng thao tác. Các Server Action điểm danh/thu tiền cũ đã được gỡ sau khi đối chiếu caller với API đang dùng.
+
+Tệp dùng riêng cho miền đặt trong module đó; hạ tầng Supabase, truyền yêu cầu và tiện ích phổ dụng ở `lib/`, thành phần UI phổ dụng ở `components/ui/`. Catalog chương trình lớp dùng chung với giáo án và phụ huynh tiếp tục có một nguồn tại `lib/class-programs.ts`. Chỉ tách component khi có cụm trạng thái/tương tác riêng; nhóm các phần nhỏ cùng trách nhiệm trong cùng tệp. Các module hiện có dùng import trực tiếp để thấy rõ ranh giới client/server và tránh thêm tầng re-export.
+
 ## Danh tính và phiên
+
+### Lưu trữ và xóa tài khoản
+
+`AccountRemovalActions` dùng chung ở danh sách học sinh/gia sư/phụ huynh. Học sinh/gia sư có `archive` và `hard_delete`, phụ huynh chỉ `delete`; không preview xét phát sinh/liên kết. API kiểm Origin/phiên rồi `lib/account-removal.ts` gọi `admin_start_account_removal` bằng phiên admin. Migration 35 lưu operation, dọn dữ liệu có giới hạn target và giữ audit; state pending khóa claim UID cũ. Học sinh cả hai mode đều xóa phụ huynh/Auth đi kèm. Gia sư gỡ phân công, hủy buổi tương lai; hard-delete gỡ danh tính khỏi dữ liệu lớp dùng chung. Ngoại lệ xóa lịch sử/tài chính riêng ở [DECISIONS](DECISIONS.md#lưu-trữ-và-xóa-hoàn-toàn--quyết-định-06112026).
+
+Database và Auth/Storage là hai pha: module server dọn đường dẫn avatar đã lưu, xóa/khóa đúng Auth UID rồi service-only `finish_account_removal` xác nhận. Retry dùng operation/request ID, không tìm lại theo email/số hoặc cấp UID thay thế. `AccountRemovalRecovery` giữ ID thao tác để tiếp tục sau khi row biến mất hoặc trang tải lại. [Cách đối soát](PARENT_IDENTITY_DATABASE_DESIGN.md#lưu-trữ-xóa-hoàn-toàn-và-đối-soát). Migration mới chưa đồng nghĩa đã áp hosted; trạng thái ở PROJECT_STATUS.
+
+Buổi dùng chung giữ `tutor_removed`/`attendance_removed` và chứng cứ roster gắn operation khi dữ liệu riêng bị xóa, để có thể tiếp tục chốt sổ mà không giả giá hoặc điểm danh. Marker chỉ do RPC có scope đặt; NULL/roster thiếu căn cứ ngoài luồng xóa vẫn chặn chốt. Snapshot tác giả giữ UUID lịch sử độc lập Auth. Xuất báo cáo phân biệt “Gia sư đã xóa” với “Chưa xác minh”.
 
 `lib/auth-routing.ts` dùng chung trong proxy, callback và login. Admin/tutor ưu tiên trước Google; user không có vai trò hợp lệ về `/access-denied`. `current_tutor_id` kiểm hồ sơ tutor hoạt động. API và RPC kiểm lại quyền hiện hành theo thao tác.
 
@@ -65,6 +110,20 @@ flowchart LR
 | Nội bộ | csat_internal schema_migrations, budgets/operation results | Không mở bảng nội bộ trực tiếp cho client |
 
 SQL là nguồn schema/chữ ký hàm; type trong ứng dụng không chứng minh DB môi trường đã đúng. [Database workflow](BACKEND_WORKFLOW.md), [học phí](BILLING_LOGIC.md).
+
+### Từ màn hình đến dữ liệu
+
+Đường đọc và đường ghi có thể khác nhau ngay trên cùng một màn hình. Dashboard admin gọi `admin_finance_summary` và đọc view `class_current_state`. Dashboard gia sư dùng Supabase theo phiên để đọc lớp, lịch và gọi `tutor_month_summary`. Cổng phụ huynh gọi `parent_portal` trên server để lấy phần dữ liệu được phép cho một con, sau đó tải CSATOJ riêng. Khi dời component, cần giữ cả nơi lấy phiên lẫn RLS của view/bảng hoặc quyền thực thi RPC.
+
+| Người dùng và thao tác | Đường đi trong mã | Điều kiện quyết định kết quả |
+|---|---|---|
+| Khách đăng ký, admin xử lý đơn | `PublicConsultation` → `/api/consultations` → `submit_registration`. Admin đọc đơn tại `/admin/consultations`, đổi trạng thái qua `/api/admin/consultations` → `update_consultation_status`. | API xác nhận ID đã lưu. Thử lại cùng đơn dùng cùng ID. Admin gửi revision để hai phiên xử lý cùng một đơn không ghi đè nhau. Tạo hồ sơ và xếp lớp là thao tác riêng. |
+| Admin quản lý hồ sơ và quyền phụ huynh | `/api/admin/students` và `/api/admin/parents` dùng `admin_save_student` và `admin_save_parent`. Chuyển hoặc khóa liên kết đi qua `/api/admin/parents/identity` → `admin_transfer_parent`. | Phân biệt hồ sơ liên hệ, quan hệ với học sinh và danh tính Google đang được quyền xem. Route admin `/admin/parents/provisioning` hiện chỉ đọc danh sách đối soát qua `parent_contact_candidates`. |
+| Gia sư điểm danh buổi đã dạy | Trang buổi học `/tutor/classes/[class_id]/session/[session_id]` → `/api/attendance` → `take_attendance_safe` (07). | RPC khóa buổi, kiểm giờ kết thúc, phân công hiện tại và gia sư đã ghi trên buổi. Học sinh mới điểm danh phải thuộc danh sách tại ngày học. RPC lưu giá tại ngày học và đánh dấu buổi hoàn thành trong cùng giao dịch. |
+| Admin chốt kỳ, gia sư ghi nhận đã thu | Báo cáo gọi `billing_report`. `BillingPageClient` gửi token của bản xem trước qua `/api/admin/billing/generate` → `close_billing_period`. Trang `/tutor/payments` gọi `tutor_record_receipt` qua `/api/tutor/payments`. | Chốt kiểm token, ID yêu cầu và giá snapshot. Thu xét lớp đang phụ trách tại thời điểm thu, khóa chứng từ và đối chiếu toàn bộ dư nợ dương. Cả hai vai trò ghi cùng sổ giao dịch. Admin sửa kỳ đã chốt qua khoản điều chỉnh. |
+| Gia sư soạn giáo án và nhận xét | `LearningWorkspace` → `/api/learning` → `save_learning_record`; `TutorReviewWorkspace` → `/api/tutor/reviews` → `save_student_review`. | Giáo án gửi revision dự kiến và lựa chọn lưu nháp/công bố. Nhận xét kiểm lớp phụ trách và học sinh đang học, đối chiếu thời điểm sửa bản trước. Hai luồng có quy tắc xung đột riêng. |
+
+Ba mốc thời gian dễ nhầm khi sửa giao diện lớp là **ngày học** để xác định danh sách và đơn giá, **lúc chốt kỳ** để cố định chứng từ, và **lúc thu tiền** để xác định ai đang phụ trách. Có thể lần lại bằng `class-workflows.test.cjs`, `accounting.test.cjs` và `portal-grants.test.cjs` trong `database/tests/`. Với nội dung học, `learning-portal.test.cjs` kiểm nháp/công bố và bản cũ khi revision xung đột; `student-review-api.test.cjs` kiểm quyền nhận xét tại API.
 
 ### CSATOJ
 

@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import type { Class } from '@/types/database';
+import { CLASS_PROGRAMS } from '@/lib/class-programs';
 
 export async function getClasses(params: {
   page?: number;
@@ -19,7 +19,9 @@ export async function getClasses(params: {
   }
   
   if (params.classType && params.classType !== 'Tất cả') {
-    query = ['A','B','AB','C','E','PREVOI','K'].includes(params.classType) ? query.eq('program_code', params.classType) : query.eq('class_type', params.classType);
+    query = Object.hasOwn(CLASS_PROGRAMS, params.classType)
+      ? query.eq('program_code', params.classType)
+      : query.eq('class_type', params.classType);
   }
   
   if (params.search) {

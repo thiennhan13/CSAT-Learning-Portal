@@ -1,4 +1,4 @@
-import BillingPageClient from './BillingPageClient';
+import BillingPageClient from '@/features/billing/components/BillingPageClient';
 import { getVietnamMonthRange } from '@/lib/calendar';
 
 export const dynamic = 'force-dynamic';

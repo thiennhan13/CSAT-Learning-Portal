@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { getClasses } from '@/features/classes/queries';
-import { ClassesClient } from './ClassesClient';
+import { ClassesClient } from '@/features/classes/components/ClassesClient';
 
 export const dynamic = 'force-dynamic';
 

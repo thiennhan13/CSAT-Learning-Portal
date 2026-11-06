@@ -114,6 +114,7 @@ Chỉ chạy các file còn thiếu, từng file và kiểm chứng ngay sau đ�
 | 32 | `20261031_32_oj_account_grants.sql` | OJ grants/accounts; cần31 |
 | 33 | `20261105_33_portal_roles.sql` | Tách ba cổng/RPC/RLS; cần32 |
 | 34 | `20261105_34_registration_routes.sql` | URL đăng ký tiếng Anh; cần24 |
+| 35 (đã áp production 07/11/2026; không chạy lại) | `20261106_35_account_removal.sql` | Lưu trữ/xóa hoàn toàn; cần34, backup/phục hồi/diễn tập và đối soát dữ liệu/quyền. Auth/Storage thật nghiệm thu riêng theo PROJECT_STATUS |
 
 Registry/SQL là nguồn dependency thực. Dựng môi trường hiện hành cần Google30 và quyền33, không dừng ở lookup27. Schema hồ sơ/thu tiền/OJ còn phụ thuộc19/21/22/31/32; đọc [database README](../database/README.md). Các verification lookup/provisioning kiểm hợp đồng lịch sử, không dùng để kết luận Google hiện hành lỗi.
 

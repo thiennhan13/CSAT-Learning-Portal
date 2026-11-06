@@ -5,7 +5,7 @@ import { TutorsClient } from './TutorsClient';
 export const dynamic = 'force-dynamic';
 
 interface PageProps {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; view?: string }>;
 }
 
 export default async function TutorsPage({ searchParams }: PageProps) {
@@ -16,6 +16,7 @@ export default async function TutorsPage({ searchParams }: PageProps) {
   const { data, count } = await getTutors({
     page: currentPage,
     limit: 20,
+    archived: params.view === 'archived',
   });
 
   const totalPages = Math.ceil(count / 20) || 1;
@@ -27,6 +28,7 @@ export default async function TutorsPage({ searchParams }: PageProps) {
         totalTutors={count}
         totalPages={totalPages}
         currentPage={currentPage}
+        archivedView={params.view === 'archived'}
       />
     </Suspense>
   );

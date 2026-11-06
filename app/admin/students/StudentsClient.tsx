@@ -8,11 +8,12 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Search, Plus, UserX, ExternalLink, PencilLine, FileText, Phone } from 'lucide-react';
+import { Search, Plus, ExternalLink, PencilLine, FileText, Phone } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Combobox } from '@/components/ui/combobox';
 import { useAlert } from '@/components/ui/use-dialog';
-import { createStudent, updateStudent, deleteStudent } from '@/features/students/actions';
+import { createStudent, updateStudent } from '@/features/students/actions';
+import { AccountRemovalActions, AccountRemovalRecovery } from '@/components/admin/AccountRemovalActions';
 import type { Student } from '@/types/database';
 
 // ─── Sub-Components ────────────────────────────────────────────────────────────
@@ -189,7 +190,7 @@ export function StudentsClient({
   const [localSearch, setLocalSearch] = useState(initialSearch);
 
   // Modal state
-  const [modal, setModal] = useState<'add' | 'edit' | 'delete' | null>(null);
+  const [modal, setModal] = useState<'add' | 'edit' | null>(null);
   const [formData, setFormData] = useState<FormData>(EMPTY_FORM);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -258,11 +259,6 @@ export function StudentsClient({
     setModal('edit');
   };
 
-  const openDelete = (student: Student) => {
-    setSelectedStudent(student);
-    setModal('delete');
-  };
-
   // ─── Server Action handlers ───────────────────────────────────────────────────
 
   async function handleAddSubmit(e: React.FormEvent) {
@@ -319,26 +315,16 @@ export function StudentsClient({
     }
   }
 
-  async function handleDeleteConfirm() {
-    if (!selectedStudent) return;
-    setSubmitting(true);
-    try {
-      const result = await deleteStudent(selectedStudent.student_id, selectedStudent.revision ?? 0);
-      if (!result.success) throw new Error(result.error);
-      setModal(null);
-      startTransition(() => router.refresh());
-    } catch (err) {
-      await showAlert({ title: 'Lỗi', description: err instanceof Error ? err.message : 'Lỗi không xác định', variant: 'error' });
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
   // ─── Render ───────────────────────────────────────────────────────────────────
 
   return (
     <div className="space-y-6">
       <AlertDialog />
+      <AccountRemovalRecovery kind="student" onComplete={() => router.refresh()} />
+      <Button variant="outline" onClick={() => navigate({ view: searchParams.get('view') === 'archived' ? '' : 'archived',
+        status: searchParams.get('view') === 'archived' ? 'Đang học' : 'Tất cả' })}>
+        {searchParams.get('view') === 'archived' ? 'Xem học sinh hoạt động' : 'Xem học sinh đã lưu trữ'}
+      </Button>
 
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -439,7 +425,7 @@ export function StudentsClient({
                           {s.parent_link && <ContactDisplay value={s.parent_link} label="Link PH" />}
                         </TableCell>
                         <TableCell>
-                          <Badge variant="secondary" className={statusBadgeClass(s.status)}>{s.status}</Badge>
+                          <Badge variant="secondary" className={s.is_deleted ? 'bg-secondary text-muted-foreground' : statusBadgeClass(s.status)}>{s.is_deleted ? 'Đã lưu trữ' : s.status}</Badge>
                         </TableCell>
                         <TableCell className="text-right space-x-1" onClick={e => e.stopPropagation()}>
                           <Button variant="ghost" size="icon" onClick={e => { e.stopPropagation(); router.push(`/admin/students/${s.student_id}`); }} title="Chi tiết">
@@ -448,9 +434,7 @@ export function StudentsClient({
                           <Button variant="ghost" size="icon" onClick={e => { e.stopPropagation(); openEdit(s); }} title="Chỉnh sửa">
                             <PencilLine className="h-4 w-4 text-primary" />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={e => { e.stopPropagation(); openDelete(s); }} title="Xóa">
-                            <UserX className="h-4 w-4 text-destructive" />
-                          </Button>
+                          <AccountRemovalActions kind="student" id={s.student_id} name={s.name} revision={s.revision} archived={s.is_deleted} onComplete={() => router.refresh()} />
                         </TableCell>
                       </TableRow>
                     );
@@ -507,25 +491,6 @@ export function StudentsClient({
         </DialogContent>
       </Dialog>
 
-      {/* Delete Modal */}
-      <Dialog open={modal === 'delete'} onOpenChange={open => !open && setModal(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="text-destructive">CẢNH BÁO: XÓA HOÀN TOÀN (HARD DELETE)</DialogTitle>
-            <DialogDescription className="space-y-2 mt-2 text-foreground">
-              <p>Đây là hành động <strong>XÓA CỨNG</strong> và <strong>KHÔNG PHẢI TẠM DỪNG (SOFT DELETE)</strong>.</p>
-              <p>Hành động này sẽ xóa <strong>VĨNH VIỄN</strong> học sinh <strong className="text-foreground">{selectedStudent?.name}</strong> cùng toàn bộ dữ liệu lịch sử điểm danh và học phí. Không thể khôi phục.</p>
-              <p className="text-destructive font-medium">Lưu ý: Chỉ sử dụng khi tạo sai dữ liệu. Nếu học sinh nghỉ học, hãy đổi trạng thái thay vì Xóa cứng.</p>
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="mt-4">
-            <Button variant="outline" onClick={() => setModal(null)}>Hủy</Button>
-            <Button variant="destructive" onClick={handleDeleteConfirm} disabled={submitting}>
-              {submitting ? 'Đang xóa...' : 'Xác nhận Xóa Hoàn Toàn'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

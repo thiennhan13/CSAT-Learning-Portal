@@ -1,11 +1,9 @@
 'use server';
-import { recordOutstandingPayment } from '@/lib/payment-actions';
 
 /**
  * features/students/actions.ts
  * Server Actions cho module Học sinh.
- * Đây là tầng duy nhất được phép ghi dữ liệu vào Supabase.
- * Mọi form/button CRUD phải gọi các hàm này — không gọi Supabase trực tiếp từ client.
+ * Danh sách học sinh dùng các action này để cập nhật hồ sơ qua admin_save_student.
  */
 
 import { createClient } from '@/lib/supabase/server';
@@ -64,39 +62,6 @@ export async function updateStudent(
     if (error) throw error;
     revalidatePath('/admin/students');
     revalidatePath(`/admin/students/${studentId}`);
-    return { success: true, data: null };
-  } catch (err) {
-    const message = err && typeof err === 'object' && 'message' in err ? String(err.message) : 'Lỗi không xác định';
-    return { success: false, error: message };
-  }
-}
-
-/**
- * Xóa học sinh
- */
-export async function deleteStudent(studentId: string, revision: number): Promise<ActionResult> {
-  try {
-    const { supabase } = await requireAdmin();
-    const { error } = await supabase.rpc('admin_save_student', { p_student_id: studentId, p_data: { is_deleted: true }, p_revision: revision });
-
-    if (error) throw error;
-    revalidatePath('/admin/students');
-    return { success: true, data: null };
-  } catch (err) {
-    const message = err && typeof err === 'object' && 'message' in err ? String(err.message) : 'Lỗi không xác định';
-    return { success: false, error: message };
-  }
-}
-
-/**
- * Đánh dấu thanh toán là Đã thu
- */
-export async function markPaymentAsPaid(paymentId: string): Promise<ActionResult> {
-  try {
-    await requireAdmin();
-    await recordOutstandingPayment(paymentId);
-    revalidatePath('/admin/students');
-    revalidatePath('/admin/billing');
     return { success: true, data: null };
   } catch (err) {
     const message = err && typeof err === 'object' && 'message' in err ? String(err.message) : 'Lỗi không xác định';

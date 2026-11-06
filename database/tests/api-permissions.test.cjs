@@ -69,6 +69,81 @@ test('tutor makeup delegates authorization, schedule checks and snapshots to one
  assert.equal(s.calls[0].name,'manage_class');assert.equal(s.calls[0].params.p_action,'add_sessions');
 });
 
+const tutorSchedule = {
+  action: 'add_sessions',
+  class_id: id(10),
+  requestId: id(50),
+  sessions: [{ date: '2026-10-01', start_time: '18:00', end_time: '19:00' }],
+};
+test('tutor class scheduling preserves request identity and delegates add/cancel to the user-scoped RPC', async () => {
+  const s = state('tutor');
+  s.rpcData = { message: 'Saved', affected_sessions: 1 };
+  const api = load('app/api/tutor/classes/route.ts', s);
+  const cancelled = { action: 'cancel_sessions', class_id: id(10), requestId: id(51), session_ids: [id(60)] };
+  for (const input of [tutorSchedule, cancelled]) {
+    const response = await api.POST(req(input));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), s.rpcData);
+    const { action, class_id, requestId, ...details } = input;
+    assert.deepEqual(s.calls.at(-1), {
+      name: 'manage_class',
+      params: { p_action: action, p_class_id: class_id, p_request_id: requestId, p_data: details },
+    });
+  }
+  await api.POST(req(tutorSchedule));
+  assert.equal(s.calls.at(-1).params.p_request_id, tutorSchedule.requestId);
+});
+test('tutor class scheduling rejects guests, other roles, inactive tutors and foreign origins before mutation', async () => {
+  for (const role of ['parent', 'admin', 'guest', 'inactive', 'tutor']) {
+    const s = state(role === 'inactive' ? 'tutor' : role);
+    if (role === 'parent') s.user.app_metadata.provider = 'google';
+    if (role === 'guest') s.user = null;
+    if (role === 'inactive') s.inactive = true;
+    const response = await load('app/api/tutor/classes/route.ts', s).POST(
+      req(tutorSchedule, role === 'tutor' ? 'https://foreign.test' : 'https://portal.test'),
+    );
+    assert.equal(response.status, role === 'guest' ? 401 : 403);
+    assert.equal(s.calls.length, 0);
+  }
+  const s = state('tutor');
+  assert.equal((await load('app/api/admin/classes/route.ts', s).POST(req(tutorSchedule))).status, 403);
+  assert.equal(s.calls.length, 0);
+});
+test('tutor class scheduling accepts only schedule fields and rejects invalid requests before mutation', async () => {
+  const { requestId, ...withoutRequestId } = tutorSchedule;
+  const cases = [
+    withoutRequestId,
+    { ...tutorSchedule, class_id: 'invalid' },
+    { ...tutorSchedule, action: 'set_program', code: 'B', revision: 1 },
+    { ...tutorSchedule, action: 'update_csat_fee', fee: 100 },
+    { ...tutorSchedule, tuition_fee_per_session: 100 },
+    { ...tutorSchedule, sessions: [] },
+    { ...tutorSchedule, sessions: [{ ...tutorSchedule.sessions[0], date: '2026-02-30' }] },
+    { ...tutorSchedule, sessions: [{ ...tutorSchedule.sessions[0], start_time: '25:00' }] },
+    { ...tutorSchedule, sessions: [{ ...tutorSchedule.sessions[0], tutor_id: id(99) }] },
+    { action: 'cancel_sessions', class_id: id(10), requestId, session_ids: [] },
+    { action: 'cancel_sessions', class_id: id(10), requestId, session_ids: ['invalid'] },
+  ];
+  const s = state('tutor');
+  const api = load('app/api/tutor/classes/route.ts', s);
+  for (const input of cases) assert.equal((await api.POST(req(input))).status, 422);
+  const malformed = new Request('https://portal.test/api/tutor/classes', {
+    method: 'POST', headers: { Origin: 'https://portal.test', 'Content-Type': 'application/json' }, body: '{',
+  });
+  assert.equal((await api.POST(malformed)).status, 422);
+  assert.equal(s.calls.length, 0);
+});
+test('tutor class scheduling propagates current ownership and closed-session failures from the database', async () => {
+  for (const [code, status] of [['42501', 403], ['23514', 409], ['40001', 409], ['22023', 422]]) {
+    const s = state('tutor');
+    s.rpcError = { code, message: 'Database rejected the schedule' };
+    const response = await load('app/api/tutor/classes/route.ts', s).POST(req(tutorSchedule));
+    assert.equal(response.status, status);
+    assert.equal((await response.json()).code, code);
+    assert.equal(s.calls.length, 1);
+  }
+});
+
 test('create returns the class identity expected by the existing new-class form',async()=>{
  const s=state();s.rpcData={class_id:id(42),message:'Created',affected_sessions:2};
  const response=await load('app/api/admin/classes/route.ts',s).POST(req({action:'create',requestId:id(70)}));

@@ -1,5 +1,5 @@
 'use client';
-import { changeClass } from '@/lib/business-client';
+import { changeTutorSessions } from '@/features/classes/client';
 
 import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { createClient } from '@/lib/supabase/client';
 import { useParams, useRouter } from 'next/navigation';
 import { useAlert, useConfirm } from '@/components/ui/use-dialog';
-import { buildAttendanceForm, buildAttendancePayload, type AttendanceForm, type AttendanceStudent } from '@/lib/attendance-form';
+import { buildAttendanceForm, buildAttendancePayload, type AttendanceForm, type AttendanceStudent } from '@/features/attendance/form';
 
 export default function SessionAttendancePage() {
   const params = useParams() as { class_id: string, session_id: string };
@@ -97,7 +97,7 @@ export default function SessionAttendancePage() {
     isSubmittingRef.current = true;
     setSubmitting(true);
     try {
-      await changeClass('cancel_sessions',classId,{session_ids:[sessionId]});
+      await changeTutorSessions(classId,{action:'cancel_sessions',session_ids:[sessionId]});
       await showAlert({ title: 'Thành công', description: 'Đã hủy buổi học.', variant: 'success' });
       router.push('/tutor/dashboard');
     } catch (error) {

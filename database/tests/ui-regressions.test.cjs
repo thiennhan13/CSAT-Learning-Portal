@@ -12,7 +12,7 @@ function load(file){
   return mod.exports;
 }
 const {getVietnamMonthRange}=load('lib/calendar.ts');
-const {buildAttendanceForm,buildAttendancePayload}=load('lib/attendance-form.ts');
+const {buildAttendanceForm,buildAttendancePayload}=load('features/attendance/form.ts');
 const A={student_id:'A',name:'Student A'},B={student_id:'B',name:'Student B'},C={student_id:'C',name:'Former student'};
 const enrolled=[{students:A},{students:[B]}];
 const existing=[{student_id:'A',status:'attended',notes:'Original note',students:A},{student_id:'C',status:'absent',notes:null,students:C}];

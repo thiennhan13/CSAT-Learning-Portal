@@ -9,14 +9,15 @@ export const dynamic = 'force-dynamic';
 const ITEMS_PER_PAGE = 20;
 
 interface PageProps {
-  searchParams: Promise<{ page?: string; search?: string; status?: string; fee?: string }>;
+  searchParams: Promise<{ page?: string; search?: string; status?: string; fee?: string; view?: string }>;
 }
 
 export default async function StudentsPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const currentPage = Math.max(1, parseInt(params.page || '1', 10));
   const searchTerm = params.search || '';
-  const statusFilter = params.status || 'Đang học';
+  const archived = params.view === 'archived';
+  const statusFilter = params.status || (archived ? 'Tất cả' : 'Đang học');
   const feeFilter = params.fee || 'Tất cả';
 
   const supabase = await createClient();
@@ -27,13 +28,13 @@ export default async function StudentsPage({ searchParams }: PageProps) {
     query = supabase
       .from('students')
       .select('*, payments!inner(status)', { count: 'exact' })
-      .neq('is_deleted', true)
+      .eq('is_deleted', archived)
       .eq('payments.status', 'unpaid');
   } else {
     query = supabase
       .from('students')
       .select('*', { count: 'exact' })
-      .neq('is_deleted', true);
+      .eq('is_deleted', archived);
   }
 
   if (statusFilter !== 'Tất cả') {

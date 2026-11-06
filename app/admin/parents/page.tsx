@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { AccountRemovalActions, AccountRemovalRecovery } from '@/components/admin/AccountRemovalActions';
 import { ParentIdentityEditor } from '@/components/auth/ParentIdentityEditor';
 import type { ParentStudent } from '@/lib/parents';
 
@@ -97,6 +98,7 @@ export default function ParentAccountsPage() {
         <p className="text-sm text-muted-foreground mt-1">Quản lý liên hệ và liên kết một học sinh. Phụ huynh tự đăng nhập Google và nhập số đã đăng ký.</p></div>
       <Button disabled={busy} onClick={() => openEditor()}>Đăng ký phụ huynh</Button>
     </div>
+    <AccountRemovalRecovery kind="parent" onComplete={() => setVersion(v => v + 1)} />
     {error && <p role="alert" className="rounded-lg border border-destructive p-4 text-destructive">{error}</p>}
     {notice && <p role="status" className="rounded-lg border p-4">{notice}</p>}
     {editor && <form onSubmit={save} className="csat-card p-5 space-y-5">
@@ -137,6 +139,7 @@ export default function ParentAccountsPage() {
         <p className="break-all text-sm">Google: {account.link_details?.email || 'Chưa liên kết'}</p>
         <p className="break-words text-sm">CSATOJ: {account.link_details?.oj ? `${account.link_details.oj.username} · #${account.link_details.oj.profile_id} · ${account.link_details.oj.state === 'active' ? 'Đang liên kết' : account.link_details.oj.state === 'pending' ? 'Đang đối soát' : 'Không còn quyền đọc'}` : 'Chưa liên kết'} · <a className="underline" href="/admin/oj">Quản lý OJ</a></p>
         <ParentIdentityEditor parentId={account.parent_id} identity={account.parent_identity_links} onSaved={() => setVersion(v => v + 1)}/><div className="flex flex-wrap gap-3"><Button variant="outline" disabled={busy} onClick={() => openEditor(account)}>Chỉnh sửa</Button>
+          <AccountRemovalActions kind="parent" id={account.parent_id} name={account.display_name} revision={account.revision} onComplete={() => { setEditor(null); setVersion(v => v + 1); }} />
         </div>
       </section>)}
       {!parents.length && <p>Chưa có hồ sơ phù hợp.</p>}

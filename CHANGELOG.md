@@ -4,6 +4,8 @@ Gói nguồn và checksum khi công bố sẽ nằm tại [GitHub Releases](http
 
 ## Chưa phát hành
 
+- Tách **Lưu trữ** và **Xóa hoàn toàn** cho học sinh/gia sư; phụ huynh xóa cứng. Thao tác học sinh xóa phụ huynh/Auth đi kèm và giải phóng số. Migration 35 bổ sung operation thử lại Auth/Storage và ngoại lệ dọn lịch sử riêng có audit; đã áp production ngày 07/11/2026, nghiệm thu Auth/Storage thật còn chờ.
+- Gom lịch học, học sinh/học phí và điều kiện lớp vào module lớp; tải snapshot có xử lý lỗi/phản hồi cũ, giá theo ngày hiệu lực và lệnh ghi có request ID. Dùng chung catalog công khai, gỡ action không còn caller và sửa gia sư tạo/hủy buổi gọi nhầm API admin.
 - Tách quyền admin/gia sư/phụ huynh tại điều hướng, API và RPC; Google nhân sự trở về đúng cổng. Giữ phiên và sửa CAPTCHA khởi tạo lại sau đăng nhập thành công.
 - Thêm migration 33 siết quyền Portal và 34 hỗ trợ URL tiếp nhận tiếng Anh. Đã áp trên Supabase production ngày 06/11/2026; không chạy lại hoặc reset dữ liệu khi cập nhật ứng dụng.
 - URL chuẩn tiếng Anh và bí danh 308; footer bốn nhóm, danh mục công khai 10 gia sư đã đối chiếu, trạng thái chờ theo vùng.

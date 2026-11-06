@@ -1,5 +1,5 @@
 'use client';
-import { changeClass } from '@/lib/business-client';
+import { changeTutorSessions } from '@/features/classes/client';
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -118,7 +118,7 @@ export default function TutorClassDetailPage() {
     if (!newSessionDate || !newSessionStart || !newSessionEnd) return;
     
     try {
-      await changeClass('add_sessions',classId,{sessions:[{date:newSessionDate,start_time:newSessionStart,end_time:newSessionEnd}]});
+      await changeTutorSessions(classId,{action:'add_sessions',sessions:[{date:newSessionDate,start_time:newSessionStart,end_time:newSessionEnd}]});
       setIsAddSessionModalOpen(false);
       fetchClassDetails();
     } catch (error: any) {
@@ -142,7 +142,7 @@ export default function TutorClassDetailPage() {
     });
     if (!ok) return;
     try {
-      await changeClass('cancel_sessions',classId,{session_ids:[sessionId]});
+      await changeTutorSessions(classId,{action:'cancel_sessions',session_ids:[sessionId]});
       fetchClassDetails();
     } catch (error: any) {
       await showAlert({ title: 'Lỗi', description: "Lỗi xóa buổi học: " + error.message, variant: 'error' });
@@ -197,7 +197,7 @@ export default function TutorClassDetailPage() {
     if (!ok) return;
 
     const sessionIds = filteredToDelete.map(s => s.session_id);
-    try {await changeClass('cancel_sessions',classId,{session_ids:sessionIds});}
+    try {await changeTutorSessions(classId,{action:'cancel_sessions',session_ids:sessionIds});}
     catch(error){await showAlert({title:'Lỗi',description:(error as Error).message,variant:'error'});return;}
     await showAlert({ title: 'Thành công', description: 'Đã hủy loạt buổi học.', variant: 'success' });
     
@@ -237,7 +237,7 @@ export default function TutorClassDetailPage() {
     }
 
     try {
-      await changeClass('add_sessions',classId,{sessions:generatedSessions.map(s=>({date:s.date,start_time:s.start_time,end_time:s.end_time}))});
+      await changeTutorSessions(classId,{action:'add_sessions',sessions:generatedSessions.map(s=>({date:s.date,start_time:s.start_time,end_time:s.end_time}))});
       await showAlert({ title: 'Thành công', description: `Đã tạo thành công ${generatedSessions.length} buổi học.`, variant: 'success' });
       setIsBulkAddOpen(false);
       fetchClassDetails();

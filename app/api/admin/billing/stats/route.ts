@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { businessError, businessSession } from '@/lib/business-api';
-import { billingPresentation, type BillingReport } from '@/lib/billing-report';
+import { billingPresentation, type BillingReport } from '@/features/billing/report';
 export async function GET(request: Request) {
   const session = await businessSession(); if (session.response) return session.response;
   const params = new URL(request.url).searchParams;

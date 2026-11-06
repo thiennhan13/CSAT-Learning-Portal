@@ -55,7 +55,7 @@ Hashtag tổng quan:
 - C: #ThuậtToánNângCao · #HSGCấpTỉnh · #ChuyênTin.
 - E/K không hashtag. Đây là nhãn định hướng, không thêm giáo trình/cam kết.
 
-Đăng ký dùng mẫu 3 thẻ, facts ngay dưới tên và tag kiến thức; E/K chỉ tag định hướng đã duyệt. CTA lớp X → /dang-ky-hoc?course=X#thong-tin; server/form mặc định X, route lớp thắng query khác. Người dùng có thể đổi lựa chọn. PublicConsultation đăng ký có validation/consent và gửi API trực tiếp; chỉ thông báo đã tiếp nhận sau lưu thành công. Học liệu giữ sao chép/liên hệ.
+Đăng ký dùng mẫu 3 thẻ, facts ngay dưới tên và tag kiến thức; E/K chỉ tag định hướng đã duyệt. CTA lớp X dẫn tới `/enroll?course=X#details`, với X là lựa chọn mặc định trên form đăng ký. Form tư vấn ngay trên trang chi tiết lấy mặc định từ route của lớp. Người dùng có thể đổi lựa chọn. PublicConsultation đăng ký có validation/consent và gửi API trực tiếp; chỉ thông báo đã tiếp nhận sau lưu thành công. Học liệu giữ sao chép/liên hệ.
 
 ## Hợp đồng intake v2 trong mã
 

@@ -59,6 +59,22 @@ Lớp/roster, phân công/giá theo ngày và ledger nằm tại Portal, không 
 
 Hồ sơ gia sư dùng `tutor_public_profiles` với achievements/certificates nhiều dòng, university/introduction và avatar registry; đã có migration 22/31. [Hồ sơ](TUTOR_PROFILES_20260923.md). Không thêm cột trùng hoặc upload chứng chỉ.
 
+## Lưu trữ, xóa hoàn toàn và đối soát
+
+Theo [quyết định 06/11](DECISIONS.md#lưu-trữ-và-xóa-hoàn-toàn--quyết-định-06112026), học sinh/gia sư gửi action `archive` hoặc `hard_delete`; phụ huynh gửi `delete` và luôn xóa cứng. Không dùng action `delete` mơ hồ của học sinh/gia sư cũ. Cả hai thao tác học sinh xóa phụ huynh/Auth thuần phụ huynh đi kèm và giải phóng số; lưu trữ gia sư giữ hồ sơ/Auth nhưng khóa đăng nhập. Xóa hoàn toàn gia sư xóa Auth và avatar. Dữ liệu dùng chung của người khác được giữ. Số đã giải phóng có thể được đăng ký lại; không bỏ ràng buộc một–một hoặc cho nhận số vẫn đang có chủ.
+
+API admin kiểm Origin/phiên và gọi `admin_start_account_removal` bằng phiên admin với kind, ID, mode, request ID và revision hiện có. RPC lưu operation, thu hồi quyền và xử lý dữ liệu nghiệp vụ trong một transaction. Lệnh riêng dọn lịch sử được giới hạn theo operation và target; không tắt trigger toàn cục. Tài khoản nhân sự hoặc UID không thuộc riêng hồ sơ không bị xóa qua liên kết phụ huynh. Giá trị tác giả trong lịch sử dùng chung là UUID snapshot, không buộc Auth phải tồn tại.
+
+Module server-only `lib/account-removal.ts` tiếp tục dọn Storage theo đường dẫn đã lưu, khóa hoặc xóa Auth bằng UID đã cố định, rồi gọi `finish_account_removal`. Không tra email/số để chọn tài khoản xóa. Trong lúc pending, UID phụ huynh không được claim/transfer lại. Auth và database không cùng transaction: lỗi/timeout có thể để dữ liệu nghiệp vụ đã xử lý nhưng Auth/Storage chưa xong; không được báo hoàn tất hoặc đổi UID để thử mù.
+
+Trên web, thao tác chưa xác nhận xong nằm trong bảng **Thao tác tài khoản chưa hoàn tất**. **Thử lại** dùng cùng operation/request ID; mã thao tác được giữ trong trình duyệt, không lưu tên, số hoặc token. `removal_status` chỉ đọc trạng thái; `resume_removal` tiếp tục thao tác qua API có quyền admin. Nếu trình duyệt không còn mã, admin tra `csat_internal.account_removal_operations` trong môi trường được phép bằng truy vấn chỉ đọc rồi tiếp tục đúng request ID. Không dùng reset, provisioning hoặc ghi bảng trực tiếp để chữa.
+
+Đối soát: xác nhận operation complete; Auth mục tiêu đã vắng mặt hoặc bị khóa đúng mode; Storage đã dọn với tutor hard-delete; số có thể được đăng ký lại. Khi báo quyền tài khoản đã đổi, giữ pending để admin kiểm UID/vai trò, không bỏ kiểm quyền. Các phụ huynh còn gắn học sinh đã xóa trước migration được dọn riêng bằng cùng nút/API; migration không tự xóa các hồ sơ cũ.
+
+Danh sách học sinh/gia sư có nút xem hồ sơ đã lưu trữ (`?view=archived`); ở đó vẫn có **Xóa hoàn toàn**. Khi cần tiếp tục operation ngoài bảng recovery, admin đã đăng nhập gửi POST đến API quản lý đúng loại với `{ "action": "removal_status", "operationId": "UUID-thao-tac" }` để đọc trạng thái, hoặc `{ "action": "resume_removal", "operationId": "UUID-thao-tac" }` để tiếp tục. Dùng Origin của ứng dụng và UUID lấy từ operation; không kèm Auth UID hoặc sửa target.
+
+Migration 35 đã áp production ngày 07/11/2026 theo quyền người dùng, sau backup/phục hồi/diễn tập và đối soát dữ liệu/quyền. Không chạy lại 30–35 hoặc reset 04/11. Migration không xóa hồ sơ thật; phát hành ứng dụng tương thích và nghiệm thu Auth/Storage trên môi trường thử vẫn là các bước riêng. Với môi trường khác, kiểm registry và backup, diễn tập trước khi áp đúng migration còn thiếu.
+
 ## Kiểm chứng khi thay đổi
 
 Kiểm một–một, hai Google tranh số, request lặp, form revision cũ, chuyển/khóa giữa request, thay ID trên URL và Google trùng nhân sự. Với OJ kiểm receipt/revision/roster/429/cursor; với thu tiền kiểm phân công hiện tại, expected balance và request UUID.

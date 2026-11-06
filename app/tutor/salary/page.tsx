@@ -51,7 +51,7 @@ export default function TutorSalaryPage() {
   const response=await fetch('/api/tutor/salary?'+new URLSearchParams({billingPeriod:selectedPeriod}));
   const result=await response.json();if(!response.ok)throw new Error(result.error);
   if(!active)return;
-  const sessions=result.sessions as import('@/lib/billing-report').BillingSession[];
+  const sessions=result.sessions as import('@/features/billing/report').BillingSession[];
   const details=sessions.map(s=>({session_id:s.session_id,date:s.date,start_time:s.start_time,end_time:s.end_time,
    className:s.class_name,classId:s.class_id,attendedCount:s.attendance.filter(a=>a.status==='attended').length,
    totalStudents:s.attendance.length,tuition:s.tuition,csat:s.csat,net:s.net,

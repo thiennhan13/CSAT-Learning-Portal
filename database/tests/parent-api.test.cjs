@@ -54,6 +54,7 @@ function load(relative,s) {
   const mod = new Module(filename,module); mod.paths = module.paths;
   const baseRequire = mod.require.bind(mod);
   mod.require = name => {
+    if(name.startsWith('.')) name='@/'+path.relative(root,path.resolve(path.dirname(filename),name)).replaceAll('\\','/');
     if(name==='@supabase/supabase-js') return {createClient:()=>client(s)};
     if(name==='server-only') return {};
     if(name==='@/lib/login-security') return load('lib/login-security.ts',s);
@@ -69,6 +70,7 @@ function load(relative,s) {
     if(name==='@/lib/rate-limit') return {rateLimit:()=>({success:!s.limited}),getClientIp:()=> '127.0.0.1'};
     if(name==='@/lib/parents'||name==='./parents') return load('lib/parents.ts',s);
     if(name==='@/lib/parent-lookup') return load('lib/parent-lookup.ts',s);
+    if(name.startsWith('@/')) return load(name.slice(2)+'.ts',s);
     return baseRequire(name);
   };
   mod._compile(compiled,filename);return mod.exports;
@@ -296,19 +298,19 @@ test('missing Origin is rejected before authentication or mutations',async()=>{
  for(const route of [login,password,manage,'app/api/auth/login/route.ts']){const s=state();assert.equal((await post(route,s,{},'')).status,403);assert.equal(s.calls.length,0);}
 });
 
-test('tutor account partial failures preserve Auth and do not report a completed disable',async()=>{
+test('tutor create uncertainty preserves Auth and legacy ambiguous delete requires a reload',async()=>{
  const route='app/api/admin/tutors/route.ts';
  const failedCreate=state({mutationErrors:{tutors:{message:'timeout'}}});
  const created=await post(route,failedCreate,{action:'create',name:'Tutor fixture',email:'fixture@example.test',phone:'0912345678'});
  assert.equal(created.status,503);assert.equal(did(failedCreate,'create').length,1);assert.equal(did(failedCreate,'delete').length,0);
  const unreadable=state({queryErrors:{tutors:{message:'offline'}}});
- assert.equal((await post(route,unreadable,{action:'delete',tutor_id:id(21)})).status,503);
+ assert.equal((await post(route,unreadable,{action:'delete',tutor_id:id(21)})).status,422);
  assert.equal(did(unreadable,'update:tutors').length,0);assert.equal(did(unreadable,'reset').length,0);
  const disable=state({tutors:[{tutor_id:id(21),auth_uid:id(22)}],resetError:{message:'provider failed'}});
- assert.equal((await post(route,disable,{action:'delete',tutor_id:id(21)})).status,503);
- assert.equal(did(disable,'update:tutors').length,1);assert.equal(did(disable,'reset').length,1);assert.equal(did(disable,'delete').length,0);
+ assert.equal((await post(route,disable,{action:'delete',tutor_id:id(21)})).status,422);
+ assert.equal(did(disable,'update:tutors').length,0);assert.equal(did(disable,'reset').length,0);assert.equal(did(disable,'delete').length,0);
  for(const user of [null,{id:id(2),app_metadata:{role:'parent'}}]){
-  const denied=state({user});assert.equal((await post(route,denied,{action:'delete',tutor_id:id(21)})).status,403);assert.equal(did(denied,'service').length,0);
+  const denied=state({user});assert.ok([401,403].includes((await post(route,denied,{action:'delete',tutor_id:id(21)})).status));assert.equal(did(denied,'service').length,0);
  }
 });
 
@@ -344,14 +346,14 @@ test('legacy student API uses the atomic admin RPC, checks Origin/revision and n
   const s=state({user});assert.ok([401,403].includes((await post(route,s,{action:'create',name:'Fixture'})).status));assert.equal(did(s,'admin_save_student').length,0);
  }
  const foreign=state();assert.equal((await post(route,foreign,{action:'create',name:'Fixture'},'https://outside.test')).status,403);assert.equal(foreign.calls.length,0);
- for(const action of ['create','update','delete']){
+ for(const action of ['create','update']){
   const s=state();const body=action==='create'?{action,name:'Fixture',parent_name:'Parent',parent_number:'0912345678'}:{action,student_id:id(11),revision:3,...(action==='update'?{parent_number:'0987654321'}:{})};
   assert.equal((await post(route,s,body)).status,200);assert.equal(did(s,'service').length,0);assert.equal(did(s,'admin_save_student').length,1);
   const payload=did(s,'admin_save_student')[0].payload;assert.equal(payload.p_revision,action==='create'?null:3);
-  assert.deepEqual(payload.p_data,action==='delete'?{is_deleted:true}:action==='update'?{parent_number:'0987654321'}:{name:'Fixture',parent_name:'Parent',parent_number:'0912345678'});
+  assert.deepEqual(payload.p_data,action==='update'?{parent_number:'0987654321'}:{name:'Fixture',parent_name:'Parent',parent_number:'0912345678'});
   if(action!=='create'){delete body.revision;assert.equal((await post(route,state(),body)).status,422);}
  }
- assert.equal((await post(route,state({rpcError:{code:'40001',message:'Stale'}}),{action:'delete',student_id:id(11),revision:3})).status,409);
+ assert.equal((await post(route,state(),{action:'delete',student_id:id(11),revision:3})).status,422);
 });
 
 test('contact import marks shared normalized phone for review even when parent names match',()=>{

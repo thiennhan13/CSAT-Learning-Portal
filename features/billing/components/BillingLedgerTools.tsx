@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card,CardHeader,CardTitle,CardContent } from '@/components/ui/card';
 import { postBusiness } from '@/lib/business-client';
-import type { BillingReport,BillingPayment } from '@/lib/billing-report';
+import type { BillingReport,BillingPayment } from '../report';
 type Preview={previewToken:string;tuition_delta:number;csat_delta:number;net_delta:number};
 type Adjustment={adjustment_id:string;item_id:string;reason:string;tuition_delta:number;created_at:string;reversal_of:string|null};
 type Event={event_id:string;kind:string;amount:number;reason:string;occurred_at:string;reversal_of:string|null};

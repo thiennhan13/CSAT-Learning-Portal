@@ -2,7 +2,7 @@
  * types/database.ts
  * Centralized TypeScript interfaces cho toàn bộ hệ thống CSAT Tutor.
  * Kiểu dữ liệu ứng dụng; cấu trúc SQL chuẩn nằm trong database/CSAT_master_schema.sql.
- * Báo cáo sổ kế toán dùng các kiểu riêng trong lib/billing-report.ts.
+ * Báo cáo sổ kế toán dùng các kiểu riêng trong features/billing/report.ts.
  */
 
 // ─── Core Entities ─────────────────────────────────────────────────────────────
@@ -72,6 +72,8 @@ export interface Session {
   billing_period: string | null;
   csat_fee_snapshot: number | null;
   tutor_id_snapshot: string | null;
+  tutor_removed?: boolean;
+  attendance_removed?: boolean;
   notes: string | null;
   created_at?: string;
   // Relations

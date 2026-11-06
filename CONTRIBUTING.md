@@ -25,7 +25,7 @@ Dành cho thành viên được cấp quyền phát triển CSAT Learning Portal
 | Dữ liệu | Migration mới, giữ migration đã phát hành; kiểm nâng cấp, quyền và bảo toàn lịch sử. Theo [backend workflow](docs/BACKEND_WORKFLOW.md) và [database README](database/README.md) |
 | Nội dung | Dùng catalog/giáo trình đã duyệt; không tạo thành tích, số liệu hoặc cam kết đầu ra |
 
-Giữ nháp/công bố, snapshot và lịch sử tài chính. Một thao tác ghi đi qua luồng nghiệp vụ hiện có; không tạo helper bỏ qua quyền hoặc RPC. Thay đổi hợp đồng cần cập nhật caller và ca tương thích cùng thay đổi. Không suy năng lực học sinh từ ranking hoặc tự thay quyền liên kết phụ huynh.
+Giữ nháp/công bố, snapshot và lịch sử tài chính. Ngoại lệ Xóa hoàn toàn theo DECISIONS chỉ đi qua operation admin có audit, giữ dữ liệu dùng chung. Một thao tác ghi đi qua luồng nghiệp vụ hiện có; không tạo helper bỏ qua quyền hoặc RPC. Thay đổi hợp đồng cần cập nhật caller và ca tương thích cùng thay đổi. Không suy năng lực học sinh từ ranking hoặc tự thay quyền liên kết phụ huynh.
 
 ## Kiểm tra thay đổi
 

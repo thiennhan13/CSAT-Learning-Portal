@@ -20,7 +20,7 @@
 - Service role chỉ ở máy chủ. Không xuất secret, `.env`, token, số điện thoại hay hồ sơ thật vào chat/log/test/CI. Local/Preview/test dùng fixture hoặc project thử; không tắt RLS/TLS/Origin hay giả `VERCEL_ENV`.
 - Đọc production khi nhiệm vụ cần, dùng truy vấn chỉ đọc và báo tổng hợp. Ghi production, migration, Storage policy, deploy, gửi email thật hoặc xóa dữ liệu phải có ủy quyền đúng phạm vi; tiếp tục quyền đã được cấp, không suy từ việc CI xanh.
 - Giữ migration đã phát hành; thêm migration mới sau số cuối thực tế và kiểm dependency/registry. Không chạy master schema/gói upgrade lịch sử trên DB có dữ liệu. Xem [database README](database/README.md).
-- Đợt reset/nhập lại 04/11 đã xong; không chạy lại. Giữ lịch sử/audit, nháp/công bố, revision và snapshot; kỳ đã chốt dùng đính chính, không lấy giá hiện hành tính lại quá khứ.
+- Đợt reset/nhập lại 04/11 đã xong; không chạy lại. Giữ lịch sử/audit, nháp/công bố, revision và snapshot; kỳ đã chốt dùng đính chính, không lấy giá hiện hành tính lại quá khứ. Ngoại lệ đã chốt 06/11: nút Xóa hoàn toàn của admin xóa dữ liệu riêng theo operation có audit, kể cả lịch sử/tài chính; giữ dữ liệu dùng chung và tính lại tổng từ snapshot còn lại. Xem DECISIONS.
 
 ## Nghiệp vụ cần giữ
 

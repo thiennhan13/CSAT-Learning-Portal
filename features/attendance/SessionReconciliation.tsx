@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { createClient } from '@/lib/supabase/client';
-import { changeClass } from '@/lib/business-client';
-import { buildAttendanceForm, buildAttendancePayload, type AttendanceForm, type AttendanceStudent } from '@/lib/attendance-form';
+import { changeClass } from '@/features/classes/client';
+import { buildAttendanceForm, buildAttendancePayload, type AttendanceForm, type AttendanceStudent } from './form';
 
 type Row = AttendanceStudent & { fee: string; included: boolean };
 export function SessionReconciliation({ classId, sessionId, onSaved }: { classId: string; sessionId: string; onSaved: () => void }) {

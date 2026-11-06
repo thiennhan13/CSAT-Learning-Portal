@@ -10,7 +10,8 @@
 | CI | [Merge `7a0fcbf`](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/runs/42223733801) và [commit docs `fba27da`](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/runs/42225578759) đều đạt Quality Node 24 và PostgreSQL 17 Windows khi kiểm 06/11 |
 | Deploy 06/11 | GitHub ghi deployment Production `7600976401` của `7a0fcbf` success. Chưa đọc runtime/env trong Vercel; URL deployment trực tiếp yêu cầu SSO |
 | Domain 06/11 | `/team` 200, `/gia-su` 308 tới `/team`, `/parents` chưa phiên 307 tới `/login`, `/login` 200; sitemap 17 URL tiếng Anh |
-| Database | Supabase hiện tại đã áp 19/21/22/29–32 ngày 03/11 và 33–34 ngày 06/11 sau backup/diễn tập; registry đã kiểm đến `20261105_34`. Không chạy lại |
+| Database | Supabase hiện tại đã áp 19/21/22/29–32 ngày 03/11, 33–34 ngày 06/11 và 35 ngày 07/11 theo quyền người dùng; registry 30 phiên bản, mới nhất `20261106_35`. Không chạy lại |
+| Migration 35 | Đã áp production sau backup/phục hồi/diễn tập; đối soát dữ liệu 90 bảng, RLS và quyền RPC đạt, không có operation xóa mới. Nghiệm thu Auth/Storage thật và kiểm deployment ứng dụng tương thích còn riêng |
 | Staging | Chưa có Supabase/OJ thử riêng. Fixture, PGlite/PostgreSQL và CI không được ghi thành nghiệm thu hosted |
 | Release | Package/lockfile giữ nền 2.1.0; repo mới chưa có tag/Release khi kiểm 06/11. Tag lịch sử `v2.1.0` ở `4963d06` không chứa bản merge; phần mới ở [Chưa phát hành](../CHANGELOG.md#chưa-phát-hành) |
 
@@ -26,6 +27,8 @@
 | CSATOJ | Exchange/receipt/accounts, mapping/grant revision, quota; tải theo vùng, giữ nội dung/nối trang và chặn phản hồi cũ; không polling | Kết nối thật, activity, hai contest, hạng lớp/contest, cursor, 429 và thu hồi |
 | Gia sư | Hồ sơ/chứng chỉ nhiều mục, revision/audit, avatar registry; lưu hiển thị ngay | Upload/thay/gỡ bằng phiên thật, lỗi Storage/DB và quyền sửa |
 | Lớp/điểm danh/học phí | Enrollment/phân công/giá theo ngày, roster/snapshot, chốt atomic, ledger; gia sư thu đủ dư nợ chứng từ theo phân công hiện tại | Pilot lớp, vắng/chuyển/nghỉ, hai người thu, đổi gia sư và phụ huynh/admin đối soát ledger |
+| Lưu trữ/xóa tài khoản | Hai nút riêng cho học sinh/gia sư; phụ huynh xóa cứng, operation Auth/Storage thử lại; học sinh cả hai mode giải phóng phụ huynh/số. Xóa hoàn toàn có thể thay đổi lịch sử/báo cáo riêng | DB 35 đã áp; nghiệm thu Supabase Auth/Storage thật trên môi trường thử; dọn phụ huynh cũ bằng cùng luồng sau khi được phép |
+| Module lớp | Ba cụm lịch, học sinh/học phí và điều kiện lớp; hook snapshot/error/retry, request ID và ngày hiệu lực Việt Nam; đã kiểm Edge | Theo dõi tích hợp khi phát hành, không đồng nghĩa đã nghiệm thu nghiệp vụ dữ liệu thật |
 | Website | URL tiếng Anh/308, footer, đội ngũ 10 hồ sơ chọn lọc, chương trình/đăng ký, thành tích/bài viết, Tự học, chính sách riêng tư | Search Console/index/CWV, một đơn hợp lệ đến admin; không CMS hoặc form gửi giả |
 | Email | Nền outbox/cron lịch sử; intake v2 không tạo mail | Không thuộc phát hành hiện tại; MAIL-01/02 và cấu hình gửi thật chưa đóng |
 
@@ -45,7 +48,9 @@ Backup đã phục hồi/đối soát và diễn tập trước thao tác; biên
 - **Kiểm chọn lọc trước merge ngày 06/11:** quyền/URL/footer/đội ngũ 206 checks ở 320–1440px; CAPTCHA giả 77 checks; Tự học 322 assertions/20 bố cục; public 41 nhóm/658 checks và HTTP 17 URL. Fixture OJ đạt tải chậm/phân trang/thu hồi và nghiệp vụ thu/chứng chỉ.
 - **Google thật 04/11:** người dùng xác nhận Google → nhập số → thấy đúng học sinh ở bản trước reset. Không thay nghiệm thu bộ dữ liệu mới hoặc mọi vai trò.
 - **Supabase:** kiểm registry/quyền sau migration 33–34 ngày 06/11 đạt. Kiểm này không xác nhận đăng nhập thật hoặc API OJ.
-- **Đợt chuẩn hóa hiện tại:** chỉ Markdown; kiểm diff/liên kết/repo guard. Không cần chạy lại build/DB/browser khi mã không đổi.
+- **Supabase production, ngày 07/11:** áp duy nhất migration 35 theo quyền người dùng. Backup bốn schema `public`/`csat_internal`/`auth`/`storage` (metadata), phục hồi vào PostgreSQL loopback và diễn tập cùng SHA-256 SQL đạt. Transaction production đối chiếu digest các cột cũ của 90 bảng trước/sau, giữ nguyên dữ liệu; registry tăng đúng một dòng lên 30 phiên bản. RLS, quyền start/status/finish, ràng buộc một–một và operation/context rỗng đạt. Không xóa tài khoản/hồ sơ thật hoặc thay Storage policy; backup không chứa byte avatar. Backup và kết quả chi tiết lưu nội bộ ngoài Git.
+- **Lưu trữ/xóa và module, local Node 24 ngày 06/11:** repo 50/50; toàn bộ database/API 325/325 không skip, gồm 12 ca migration 35 với PostgreSQL 17 cạnh tranh claim/transfer/enrollment/xóa trùng, dữ liệu dùng chung và migration fail atomic khi định nghĩa lệch. Typecheck, lint strict, build placeholder và repo guard 726 tệp/0 finding đạt. CI và deployment chưa chạy cho diff hiện tại.
+- **Edge trên build cuối, fixture loopback:** tài khoản 21/21 (hai nút, cảnh báo, hủy/focus/busy, Auth lỗi rồi tải lại/thử lại, danh sách lưu trữ, dọn Auth/Storage); cụm lớp 25/25 (form, giá/ngày hiệu lực, lịch lẻ/loạt, lỗi tải/thử lại, mobile/tối); hồi quy 48/48 (đổi tên, học phí, điểm danh, lịch gia sư và năm khóa công khai). Đã xem ảnh desktop/mobile/sáng–tối. Chưa thay nghiệm thu phiên và Auth/Storage Supabase thật hoặc production.
 
 Log/ảnh/backup lưu nội bộ; lịch sử chi tiết từng lần sửa trong Git và tài liệu chuyên đề. Không nối các kết quả cũ thành một lần suite mới.
 
@@ -72,7 +77,7 @@ Log/ảnh/backup lưu nội bộ; lịch sử chi tiết từng lần sửa tron
 | MAIL-03 | Domain/mail/intake | Chốt From và guard domain, Resend/thư nhận thật; thông báo đơn mới cần yêu cầu riêng |
 | DEP-01 | Dependency | Giữ bản vá hiện có; kiểm advisory theo thời điểm thay đổi, không dùng audit cũ làm bằng chứng hiện tại |
 | DATA-01 | Hồ sơ vận hành | Admin xác nhận liên hệ/trạng thái, sửa có audit; không lấy số học sinh thay số phụ huynh |
-| ARCH-01 | Module lớp lớn | Chỉ tách khi có nhiệm vụ, giữ quyền/contract và kiểm thử; chưa duyệt tái cấu trúc toàn hệ thống |
+| ACCOUNT-01 | Nghiệm thu lưu trữ/xóa hosted | DB 35 đã áp; còn Auth/Storage thử thật, retry sau timeout/tải lại, bảo vệ tài khoản nhân sự và kiểm số được nhận lại; chỉ dọn dữ liệu cũ theo phạm vi được giao |
 | CONTENT-01 | E/K/PreVOI | Chờ nội dung được duyệt; hai poster thành tích chưa đủ xác minh tiếp tục ngoài runtime |
 
 Backlog ghi việc còn lại, không tự cấp quyền thực hiện. Quyết định thay đổi lớn cần hỏi người dùng; quy trình thực hiện ở [CONTRIBUTING](../CONTRIBUTING.md).

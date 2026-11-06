@@ -37,16 +37,27 @@ function exportHandler(file, name, state, importFails = false) {
 const rows = (book, index = 0) => XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[index]], { header: 1 });
 
 test('class export preserves Vietnamese labels, numeric fees and cancelled sessions', async () => {
-  const handler = exportHandler('app/admin/classes/[id]/page.tsx', 'handleExportReport', {
-    classInfo: { name: 'Lớp thử', tutors: { name: 'Gia sư thử' } },
-    studentsInClass: [{ student_id: 'fixture-001', students: { name: 'Học sinh thử' }, tuition_fee_per_session: 150000, status: 'active' }],
-    classSessions: [{ date: '2026-10-01', start_time: '18:00:00', end_time: '20:00:00', csat_fee_snapshot: 0, status: 'cancelled' }],
+  const busy = { current: false }, states = [];
+  const handler = exportHandler('app/admin/classes/[id]/page.tsx', 'exportReport', {
+    data: {
+      classInfo: { name: 'Lớp thử', tutors: { name: 'Gia sư hiện tại khác' } },
+      studentsInClass: [{ student_id: 'fixture-001', students: { name: 'Học sinh thử' }, tuition_fee_per_session: 150000, status: 'active' }],
+      classSessions: [
+        { date: '2026-10-01', start_time: '18:00:00', end_time: '20:00:00', tutor_id_snapshot: null, tutor_removed: true, csat_fee_snapshot: 0, status: 'cancelled' },
+        { date: '2026-10-02', start_time: '18:00:00', end_time: '20:00:00', tutor_id_snapshot: 'tutor-fixture', csat_fee_snapshot: 50000, status: 'completed' },
+        { date: '2026-10-03', start_time: '18:00:00', end_time: '20:00:00', tutor_id_snapshot: null, csat_fee_snapshot: null, status: 'completed' },
+      ],
+    },
+    exportBusy: busy, setExporting: value => states.push(value),
   });
   await handler.run(); assert.deepEqual(handler.errors, []);
   const book = handler.output[0].workbook;
   assert.deepEqual(book.SheetNames, ['Danh sách học sinh', 'Lịch sử buổi học']);
   assert.deepEqual(rows(book)[1], ['fixture', 'Học sinh thử', 150000, 'Đang học']);
-  assert.deepEqual(rows(book, 1)[1], ['2026-10-01', '18:00 - 20:00', 'Gia sư thử', 0, 'Đã hủy']);
+  assert.deepEqual(rows(book, 1)[1], ['2026-10-01', '18:00 - 20:00', 'Gia sư đã xóa', 0, 'Đã hủy']);
+  assert.deepEqual(rows(book, 1)[2], ['2026-10-02', '18:00 - 20:00', 'tutor-fixture', 50000, 'Đã dạy']);
+  assert.deepEqual(rows(book, 1)[3], ['2026-10-03', '18:00 - 20:00', 'Chưa xác minh', 'Chưa xác minh', 'Đã dạy']);
+  assert.deepEqual(states, [true, false]); assert.equal(busy.current, false);
 });
 
 test('tuition exports retain preview averages, adjustments and refund balances', async () => {
@@ -74,6 +85,10 @@ test('salary exports preserve totals and disambiguate duplicate tutor sheet name
 });
 
 test('failed lazy download reports an error without producing a workbook', async () => {
-  const handler = exportHandler('app/admin/classes/[id]/page.tsx', 'handleExportReport', { classInfo: { name: 'Fixture' } }, true);
+  const busy = { current: false }, states = [];
+  const handler = exportHandler('app/admin/classes/[id]/page.tsx', 'exportReport', {
+    data: { classInfo: { name: 'Fixture' } }, exportBusy: busy, setExporting: value => states.push(value),
+  }, true);
   await handler.run(); assert.equal(handler.output.length, 0); assert.equal(handler.errors.length, 1);
+  assert.deepEqual(states, [true, false]); assert.equal(busy.current, false);
 });

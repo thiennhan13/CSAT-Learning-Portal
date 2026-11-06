@@ -16,12 +16,15 @@
 - Buổi đủ điều kiện chốt mà tất cả học sinh vắng vẫn được đánh dấu kỳ để không lặp trong lần xem sau.
 - Phiên bản dữ liệu thay đổi sau preview phải yêu cầu tải lại; request ID bảo vệ gửi trùng, không bỏ token/lock cho tiện.
 - Buổi/kỳ đã chốt không sửa trực tiếp. Dùng luồng đính chính/điều chỉnh; các kỳ lịch sử chưa đủ căn cứ cần xử lý riêng.
+- Ngoại lệ admin **Xóa hoàn toàn học sinh** theo [quyết định 06/11](DECISIONS.md#lưu-trữ-và-xóa-hoàn-toàn--quyết-định-06112026) xóa cả chứng từ/giao dịch riêng, cập nhật tổng buổi từ các dòng snapshot còn lại và có thể đổi báo cáo kỳ cũ. RPC chỉ cho phép dọn đúng phạm vi operation; giữ kỳ/buổi dùng chung và chứng từ của học sinh khác. Xóa gia sư giữ số tiền dùng chung, gỡ danh tính và hiện “Gia sư đã xóa”.
 - Phụ huynh phải phân biệt tạm tính, đã chốt, thanh toán ròng, còn đóng và dư/cần hoàn. Thiếu dữ liệu là null, không phải 0 đồng.
 
 ## Nguồn tham chiếu
 
 - Nghiệp vụ và giới hạn lịch sử: [ACCOUNTING_UPGRADE.md](../database/ACCOUNTING_UPGRADE.md), đọc phần trạng thái mới ở đầu.
-- Triển khai: `features/billing/`, `lib/billing-report.ts`, `lib/payment-actions.ts`, `app/api/admin/billing/`.
+- Trang chốt sổ dùng [màn hình học phí](../features/billing/components/BillingPageClient.tsx). API báo cáo admin và lương gia sư dùng chung [cách tổng hợp báo cáo](../features/billing/report.ts).
+- Trang học phí và hồ sơ học sinh của admin ghi giao dịch qua [API thanh toán admin](../app/api/admin/billing/payments/route.ts). Cổng gia sư ghi nhận đủ dư nợ dương theo phân công qua [API thu tiền gia sư](../app/api/tutor/payments/route.ts).
+- Trang buổi học và màn đối soát dùng chung [dữ liệu biểu mẫu điểm danh](../features/attendance/form.ts) rồi gửi [API điểm danh](../app/api/attendance/route.ts). RPC xác định đơn giá tại ngày học.
 - SQL: migration 06/08/09 và các migration bổ sung sau đó; 21 thêm phí từng buổi cho RPC phụ huynh.
 - Test: `database/tests/accounting.test.cjs`, `class-workflows.test.cjs`, `postgres-concurrency.test.cjs`, `parent-email-completion.test.cjs`.
 

@@ -13,6 +13,3 @@ export async function postBusiness<T = Record<string, unknown>>(url: string, bod
   pendingKeys.delete(signature);
   return result as T;
 }
-export function changeClass(action: string, classId: string, data: Record<string, unknown> = {}) {
-  return postBusiness('/api/admin/classes', { action, class_id: classId, ...data });
-}

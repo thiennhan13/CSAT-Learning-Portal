@@ -8,13 +8,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { createClient } from '@/lib/supabase/client';
-import { useAlert, useConfirm } from '@/components/ui/use-dialog';
+import { AccountRemovalActions, AccountRemovalRecovery } from '@/components/admin/AccountRemovalActions';
+import { useAlert } from '@/components/ui/use-dialog';
 
 export interface TutorsClientProps {
   initialTutors: any[];
   totalTutors: number;
   totalPages: number;
   currentPage: number;
+  archivedView: boolean;
 }
 
 export function TutorsClient({
@@ -22,13 +24,14 @@ export function TutorsClient({
   totalTutors,
   totalPages,
   currentPage: initialPage,
+  archivedView,
 }: TutorsClientProps) {
   const router = useRouter();
   const [tutors, setTutors] = useState<any[]>(initialTutors);
   const [currentPage, setCurrentPage] = useState(initialPage);
 
   const { alert: showAlert, AlertDialog } = useAlert();
-  const { confirm, ConfirmDialog } = useConfirm();
+
   
   // form
   const [name, setName] = useState('');
@@ -46,8 +49,9 @@ export function TutorsClient({
   useEffect(() => {
     const params = new URLSearchParams();
     if (currentPage > 1) params.set('page', currentPage.toString());
+    if (archivedView) params.set('view', 'archived');
     router.replace(`/admin/tutors?${params.toString()}`, { scroll: false });
-  }, [currentPage, router]);
+  }, [currentPage, router, archivedView]);
 
   async function handleAddTutor(e: React.FormEvent) {
     e.preventDefault();
@@ -73,33 +77,13 @@ export function TutorsClient({
     setIsSubmitting(false);
   }
 
-  async function handleDelete(id: string) {
-    const ok = await confirm({
-      title: 'Vô hiệu hóa gia sư?',
-      description: 'Hành động này sẽ xóa hoặc vô hiệu hóa gia sư này. Bạn có chắc chắn không?',
-      confirmText: 'Xóa',
-      variant: 'destructive',
-    });
-    if (!ok) return;
-    try {
-      const res = await fetch('/api/admin/tutors', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'delete', tutor_id: id })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Có lỗi xảy ra');
-      await showAlert({ title: 'Đã xóa', description: 'Gia sư đã bị vô hiệu hóa.', variant: 'success' });
-      router.refresh();
-    } catch (err: any) {
-      await showAlert({ title: 'Lỗi', description: err.message, variant: 'error' });
-    }
-  }
-
   return (
     <div className="space-y-6">
       <AlertDialog />
-      <ConfirmDialog />
+      <AccountRemovalRecovery kind="tutor" onComplete={() => router.refresh()} />
+      <Button variant="outline" onClick={() => { setCurrentPage(1); router.push(archivedView ? '/admin/tutors' : '/admin/tutors?view=archived'); }}>
+        {archivedView ? 'Xem gia sư hoạt động' : 'Xem gia sư đã lưu trữ'}
+      </Button>
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <h2 className="text-3xl font-bold tracking-tight text-foreground">Quản lý Gia Sư</h2>
       </div>
@@ -166,7 +150,7 @@ export function TutorsClient({
                     <TableCell>{t.email}</TableCell>
                     <TableCell>
                       {t.status === 'inactive' ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20">Đã vô hiệu hóa</span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20">{t.is_deleted ? 'Đã lưu trữ' : 'Ngừng hoạt động'}</span>
                       ) : (
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">Đang hoạt động</span>
                       )}
@@ -176,9 +160,7 @@ export function TutorsClient({
                         <Link href={`/admin/tutors/${t.tutor_id}`}>
                           <Button variant="outline" size="sm">Chi tiết</Button>
                         </Link>
-                        <Button variant="destructive" size="sm" onClick={() => handleDelete(t.tutor_id)}>
-                          Xóa
-                        </Button>
+                        <AccountRemovalActions kind="tutor" id={t.tutor_id} name={t.name} archived={t.is_deleted} onComplete={() => router.refresh()} />
                       </div>
                     </TableCell>
                   </TableRow>

@@ -2,6 +2,8 @@
 
 Bản sửa ba cổng có migration 33–34. Đã áp trên Supabase production ngày 06/11/2026, kiểm lại registry và quyền sau khi áp. Không chạy lại. [Quy trình nghiệm thu](../docs/PORTAL_ACCESS_AND_ROUTES.md).
 
+Migration **35** bổ sung Lưu trữ/Xóa hoàn toàn theo lựa chọn admin, operation bền vững cho Auth/Storage, gỡ phân công và ngoại lệ dọn lịch sử riêng có audit. Đã áp production ngày **07/11/2026**, sau backup, phục hồi và diễn tập; registry 30 phiên bản, mới nhất `20261106_35`, đối soát dữ liệu 90 bảng và quyền/RLS đạt. Không chạy lại; nghiệm thu Auth/Storage thật vẫn còn chờ. Migration không tự dọn các học sinh/phụ huynh đã xóa trước đó. [Chính sách và cách đối soát](../docs/PARENT_IDENTITY_DATABASE_DESIGN.md#lưu-trữ-xóa-hoàn-toàn-và-đối-soát).
+
 ## Google, grants và reset
 
 Migration30–32 gồm Google/phone claim một–một, contact/student atomic, certificates, tutor receipts và OJ accounts. [Runbook chuyển đổi/reset](../docs/PORTAL_GOOGLE_GRANTS_ROLLOUT.md). Đã áp19/21/22/29/30/31/32 trên Supabase hiện tại ngày03/11 sau backup/phục hồi và rehearsal; registry27 phiên bản, mới nhất32. Kiểm lại04/11 đạt; ứng dụng tương thích đã deploy, nghiệm thu phiên/Storage/OJ thật còn chờ. Không chạy lại các migration này hoặc26 để triển khai Google. Migration28 cũ được giữ lịch sử,32 thu hồi RPC bindings nếu có.
@@ -45,6 +47,7 @@ Registry bắt đầu từ 05; thiếu dòng 01–04 không có nghĩa phải ch
 | 32 | OJ accounts/grants, operation/receipt, quota, server context; cần31 |
 | 33 | Tách quyền admin/gia sư/Google phụ huynh, bảo vệ RPC và RLS; cần 32 |
 | 34 | Chấp nhận URL đăng ký tiếng Anh và URL cũ; cần 24 |
+| 35 | Lưu trữ/xóa hoàn toàn học sinh/gia sư/phụ huynh; operation Auth/Storage và dọn dữ liệu riêng có audit; cần 34 |
 
 20 chỉ phụ thuộc 17, nên có thể có 20 trong khi 18/19 chưa áp dụng. 21 cần 19 và 20; 22 cần 21; 23 chỉ cần 20 và bảo toàn các trường 21/22 nếu có. Có thể phát hành 23 độc lập; kiểm thử xác nhận 21/22 áp sau vẫn giữ aggregate. Dependency hồ sơ là **19 →21 →22** (cần18/20 theo precondition); chuỗi này đã có trong registry hiện tại, không chạy lại. Xác minh registry trước mọi thao tác. Không chỉnh migration đã phát hành; sửa bằng migration mới sau số cuối thực tế. Migration26 đã áp cùng RLS, mọi sửa đổi tiếp theo dùng migration mới.
 
@@ -54,7 +57,7 @@ Dùng project Supabase thử **trống**, có schema Auth và roles chuẩn. Kh�
 
 1. Đọc `CSAT_master_schema.sql`: hiện là baseline tổng hợp **đến 10**, không phải schema hiện hành đến 34.
 2. Chạy baseline một lần trên project trống; kiểm tra registry 05–10. Không chạy lại 01–10 sau đó.
-3. Áp11–27, rồi29–34 theo precondition/verification để dựng hệ thống hiện hành; 28 là adapter cũ tùy chọn, giữ khi kiểm chuỗi nâng cấp có28. `upgrade-learning-portal.sql` là gói lịch sử11–15; chỉ chọn gói hoặc từng file, không cả hai. Cần22 trước31, 32 trước33 và24 trước34. Kiểm chuỗi đầy đủ/tối thiểu theo registry đích; Auth mock không thay nghiệm thu Supabase thật.
+3. Áp11–27, rồi29–35 theo precondition/verification để dựng mã hiện hành; 28 là adapter cũ tùy chọn, giữ khi kiểm chuỗi nâng cấp có28. `upgrade-learning-portal.sql` là gói lịch sử11–15; chỉ chọn gói hoặc từng file, không cả hai. Cần22 trước31, 32 trước33 và24 trước34. Kiểm chuỗi đầy đủ/tối thiểu theo registry đích; Auth mock không thay nghiệm thu Supabase thật.
 4. Tạo tài khoản và fixture giả qua luồng được phép; không seed dump production. Bucket avatar/policy là bước Supabase Storage riêng sau 22.
 5. Kiểm tra API/RLS theo vai trò và UI. Bộ test cục bộ có Auth helper giả, không thay thế Supabase thật.
 

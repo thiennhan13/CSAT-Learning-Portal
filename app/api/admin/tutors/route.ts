@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/service';
-import { createClient } from '@/lib/supabase/server';
 import { z } from 'zod';
 import { isSameOrigin } from '@/lib/parents';
+import { accountRemoval } from '@/lib/account-removal';
+import { businessSession } from '@/lib/business-api';
 
 const createTutorSchema = z.object({
   action: z.literal('create'),
@@ -11,15 +12,7 @@ const createTutorSchema = z.object({
   phone: z.string().regex(/^(0|\+84)[35789][0-9]{8}$/, "Số điện thoại không hợp lệ"),
 });
 
-const deleteTutorSchema = z.object({
-  action: z.literal('delete'),
-  tutor_id: z.string().uuid("Tutor ID không hợp lệ"),
-});
-
-const tutorActionSchema = z.discriminatedUnion('action', [
-  createTutorSchema,
-  deleteTutorSchema
-]);
+const tutorActionSchema = createTutorSchema;
 
 /**
  * API Quản lý Gia sư (Admin Only)
@@ -28,15 +21,12 @@ const tutorActionSchema = z.discriminatedUnion('action', [
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: 'Nguồn yêu cầu không hợp lệ.' }, { status: 403 });
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    
-    // 1. Kiểm tra quyền Admin (Security Layer 1)
-    if (!user || (user.app_metadata?.role !== 'admin')) {
-      return NextResponse.json({ error: 'Quyền truy cập bị từ chối.' }, { status: 403 });
-    }
+    const session = await businessSession('admin', request);
+    if (session.response) return session.response;
 
     const body = await request.json();
+    const removal = await accountRemoval(session.supabase, 'tutor', body);
+    if (removal) return removal;
     const parsed = tutorActionSchema.safeParse(body);
     
     if (!parsed.success) {
@@ -80,26 +70,6 @@ export async function POST(request: Request) {
       }
 
       return NextResponse.json({ message: 'Tạo gia sư thành công', data: tutorData });
-    }
-
-    // HÀNH ĐỘNG: XÓA GIA SƯ
-    if (parsed.data.action === 'delete') {
-      // Lấy auth_uid trước khi xóa
-      const { data: tutor, error: readError } = await adminClient.from('tutors').select('auth_uid').eq('tutor_id', parsed.data.tutor_id).single();
-      if (readError || !tutor) return NextResponse.json({ error: 'Chưa xác nhận được hồ sơ gia sư. Vui lòng tải lại.' }, { status: 503 });
-      
-      // Soft delete: set is_deleted = true, status = 'inactive'
-      const { error: deleteError } = await adminClient.from('tutors').update({ is_deleted: true, status: 'inactive' }).eq('tutor_id', parsed.data.tutor_id);
-      if (deleteError) throw deleteError;
-
-      // Disable tài khoản Auth (Zombie account fix)
-      if (tutor?.auth_uid) {
-         // Ban user 100 năm (khoảng 876000 giờ)
-         const banned = await adminClient.auth.admin.updateUserById(tutor.auth_uid, { ban_duration: '876000h' });
-         if (banned.error) return NextResponse.json({ error: 'Hồ sơ đã ngừng hoạt động nhưng chưa khóa được đăng nhập. Hãy thử lại thao tác vô hiệu hóa.' }, { status: 503 });
-      }
-
-      return NextResponse.json({ message: 'Đã vô hiệu hóa gia sư và tài khoản đăng nhập.' });
     }
 
     return NextResponse.json({ error: 'Hành động không hợp lệ' }, { status: 400 });

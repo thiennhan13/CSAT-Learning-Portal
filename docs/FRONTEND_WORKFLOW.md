@@ -19,6 +19,8 @@
 4. Dùng nội dung và media đã duyệt; không bịa dữ kiện hoặc giả gửi form thành công. Prototype và ảnh QA nằm ngoài Git/runtime.
 5. Chạy kiểm tra phù hợp, xem ảnh thực tế và ghi bằng chứng cùng phần chưa xác minh.
 
+UI riêng của lớp/học phí đặt cùng module trong `features/<miền>/components/`; logic form điểm danh và trình bày báo cáo đặt cạnh module sở hữu. Route giữ phần nối trang và kiểm quyền theo luồng hiện hành. Tách theo cụm tương tác có trạng thái riêng, gom phần nhỏ cùng trách nhiệm để tránh nhiều tệp chỉ chuyển tiếp. Khi dời tệp, cập nhật cả import của caller, loader kiểm thử và tài liệu dẫn đường. [Vị trí hiện hành](ARCHITECTURE.md#tổ-chức-module-lớp-điểm-danh-và-học-phí).
+
 Công cụ thiết kế/trợ lý lập trình là tùy chọn, không cần cấu hình riêng của máy tác giả để đóng góp. Thay đổi nhận diện hoặc nghiệp vụ phải dựa trên quyết định đã được duyệt.
 
 ## Hợp đồng và quyền

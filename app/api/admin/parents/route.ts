@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { parentPhoneSchema, isSameOrigin } from '@/lib/parents';
+import { accountRemoval } from '@/lib/account-removal';
 
 const studentIds = z.array(z.string().uuid()).length(1).refine(ids => new Set(ids).size === ids.length);
 const inputSchema = z.discriminatedUnion('action', [
@@ -56,7 +57,10 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || user.app_metadata?.role !== 'admin') return response({ error: 'Không có quyền truy cập.' }, 403);
-  const parsed = inputSchema.safeParse(await request.json().catch(() => null));
+  const body = await request.json().catch(() => null);
+  const removal = await accountRemoval(supabase, 'parent', body);
+  if (removal) return removal;
+  const parsed = inputSchema.safeParse(body);
   if (!parsed.success) return response({ error: parsed.error.issues[0].message }, 400);
   const input = parsed.data;
   const { error } = await supabase.rpc('admin_save_parent', {

@@ -4,6 +4,7 @@ import type { Tutor } from '@/types/database';
 export async function getTutors(params: {
   page?: number;
   limit?: number;
+  archived?: boolean;
 }) {
   const supabase = await createClient();
   const page = params.page || 1;
@@ -12,7 +13,7 @@ export async function getTutors(params: {
   const { data, count, error } = await supabase
     .from('tutors')
     .select('*', { count: 'exact' })
-    .neq('is_deleted', true)
+    .eq('is_deleted', params.archived ?? false)
     .order('created_at', { ascending: false })
     .order('tutor_id', { ascending: true })
     .range((page - 1) * limit, page * limit - 1);
