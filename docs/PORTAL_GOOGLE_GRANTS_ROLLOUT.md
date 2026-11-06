@@ -1,12 +1,8 @@
-# Chuyển CSAT Portal sang Google và CSATOJ grants
+# Vận hành Google, CSATOJ grants và quyền nghiệp vụ
 
-Mã gồm migration30–32, OAuth/claim, dữ liệu OJ accounts, chứng chỉ gia sư, thu toàn bộ dư nợ và công cụ reset. Đã áp19/21/22/29–32 trên Supabase hiện tại03/11 sau backup/phục hồi/rehearsal; mã tương thích đã deploy04/11, smoke Google entry/callback đạt. Phiên/claim Google, OJ/Storage thật còn chờ nghiệm thu. Activity reset giữ lớp đã chạy trước đó. Bằng chứng và các cổng nghiệm thu ở [PROJECT_STATUS](PROJECT_STATUS.md); thao tác còn lại ở [checklist sau deploy](PORTAL_DEPLOYMENT_STEP_BY_STEP.md).
+Mã và migration 30–34 đã có; trạng thái Supabase/deploy/nghiệm thu thật tại [PROJECT_STATUS](PROJECT_STATUS.md). Không chạy lại reset/SQL hoặc khởi tạo lại provider để tiếp tục công việc.
 
-[Hướng dẫn thao tác từng bước](PORTAL_DEPLOYMENT_STEP_BY_STEP.md) dùng cho người vận hành: tạo project thử, chạy SQL theo registry, cấu hình Google/Supabase/Vercel/OJ và nhập gói18 hồ sơ đã chuẩn bị. Không bỏ qua cổng nghiệm thu/backup/restore của runbook này.
-
-Chủ trung tâm đã xác nhận chưa có môi trường thử, ưu tiên hoàn thiện mã và hướng dẫn. Các bước cấu hình tài khoản thật, nghiệm thu Supabase/OJ, backup/restore production và reset dưới đây là checklist thực hiện khi có môi trường; chưa được đánh dấu đạt.
-
-Ngày03/11 đã áp đủ19/21/22/29–32 trên project hiện tại; Google provider bật nhưng chưa đăng nhập thật. Website công khai vẫn form phone/callback404 tại lần kiểm, nên cần deploy ứng dụng tương thích sau chuyển đổi quyền DB. Hướng dẫn thao tác Google Cloud/Supabase/Vercel, chạy local và chuẩn bị nội dung gia sư ở [LOCAL_DATABASE_GOOGLE_TUTOR_SETUP](LOCAL_DATABASE_GOOGLE_TUTOR_SETUP.md); kết quả môi trường ở PROJECT_STATUS. Không suy trạng thái deployment từ file env trên máy.
+[Hướng dẫn từng bước](PORTAL_DEPLOYMENT_STEP_BY_STEP.md) sở hữu cấu hình Google/Supabase/Vercel/OJ. [Danh tính/database](PARENT_IDENTITY_DATABASE_DESIGN.md) sở hữu quan hệ, RPC và quyền. Tài liệu này giữ các lưu ý vận hành, không lặp trạng thái từng lượt kiểm.
 
 ## Kiểm tra local có thể chạy ngay
 
@@ -16,10 +12,10 @@ Dùng Node.js 24 (`node --version`), cài dependency theo lockfile của root v�
 
 ## Thứ tự triển khai và hợp đồng
 
-1. Đọc registry thật của môi trường đích. Baseline master chỉ đến10; dựng Supabase thử trống rồi áp11–29 theo precondition, tiếp theo30 →31 →32. Migration28 cũ là tùy chọn;32 thu hồi các RPC cũ nếu tồn tại. Không chạy master/gói upgrade trên database có dữ liệu.
+1. Đọc registry thật của môi trường đích. Baseline master chỉ đến10; dựng Supabase thử trống rồi áp11–29 theo precondition, tiếp theo30 →31 →32 →33 →34 theo precondition. Migration28 cũ là tùy chọn;32 thu hồi các RPC cũ nếu tồn tại. Không chạy master/gói upgrade trên database có dữ liệu.
 2. Migration30 cưỡng chế một parent/một student và tạo `parent_identity_links`. Nhiều–nhiều hiện hữu phải được đối soát hoặc reset đã được duyệt trước30; migration tự dừng thay vì chọn đại một con. `admin_save_student` và `admin_save_parent` đồng bộ số trong transaction, revision/audit; form và API học sinh đều gọi RPC, không dùng service role ghi bảng trực tiếp. API update/delete yêu cầu revision; delete là ẩn hồ sơ, giữ lịch sử và khóa quyền phụ huynh. Import cũ dùng chung khóa claim và unique; bản xem trước chặn số xuất hiện ở nhiều học sinh dù cùng tên phụ huynh. Phone chuẩn trong `parent_accounts` là nguồn quyền; không so đuôi số.
-3. `POST /api/parents/auth` kiểm Origin, CAPTCHA và budget rồi bắt đầu Google OAuth qua Supabase SSR/PKCE. `/auth/callback` đổi code, redirect cố định `/parents`; lỗi về `/login?error=google`. Proxy làm mới phiên, logout kết thúc phiên local. Không gán role mới; staff role hiện có vẫn giữ.
-4. `POST /api/parents/link` chỉ nhận phone. `claim_parent_phone` kiểm Google trong metadata do Auth quản lý, chuẩn hóa 0/+84/0084, khóa transaction, trả lại liên kết cũ khi cùng chủ. `PHONE_ALREADY_LINKED` trả409, không lộ email/con. `LINK_BLOCKED` không thể tự mở khóa. Parent đọc qua `parent_portal`, chuyên đề và API OJ từ quyền DB hiện hành. Token lookup cũ không còn quyền.
+3. `POST /api/parents/auth` kiểm Origin, CAPTCHA và budget rồi bắt đầu Google OAuth qua Supabase SSR/PKCE. `/auth/callback` đổi code, điều hướng theo vai trò: admin/tutor về cổng nhân sự, Google parent về `/parents`; lỗi về `/login?error=google`. Proxy làm mới phiên, logout kết thúc phiên local. Không gán role mới; staff role hiện có vẫn giữ.
+4. `POST /api/parents/link` chỉ nhận phone. `claim_parent_phone` kiểm Google/role/trạng thái hiện hành do Auth quản lý, loại nhân sự theo migration33, chuẩn hóa 0/+84/0084, khóa transaction, trả lại liên kết cũ khi cùng chủ. `PHONE_ALREADY_LINKED` trả409, không lộ email/con. `LINK_BLOCKED` không thể tự mở khóa. Parent đọc qua `parent_portal`, chuyên đề và API OJ từ quyền DB hiện hành. Token lookup cũ không còn quyền.
 5. Admin đổi/chặn liên kết tại quản lý phụ huynh: email phải thuộc tài khoản đã đăng nhập Google, revision và lý do bắt buộc. Thay Auth UID trong cùng transaction, không hợp nhất/xóa Auth. Trang quản lý hiện đồng thời hiện học sinh, phone, email Google, username/profile/state OJ.
 6. Migration31 thêm `certificates`, giữ giá trị khi client cũ không gửi trường. Thành tích/chứng chỉ: mỗi dòng một mục, tối đa2000 ký tự; trường đại học200; giới thiệu2000. Lưu hiển thị ngay qua read model; chỉ admin sửa thông tin nền. Không upload chứng chỉ.
 7. Migration31 bổ sung `/tutor/payments` và RPC thu tiền: chỉ chứng từ có billing items, xác định lớp thuộc phân công hiện hành, toàn bộ dư nợ dương. Khóa chung với nghiệp vụ lớp/kế toán; expected balance, request UUID và actor chống trùng. Đổi gia sư thu hồi quyền thu của người cũ, giữ ledger. Admin vẫn chốt, đính chính, hoàn và đảo; parent/admin đọc cùng ledger.
@@ -40,33 +36,13 @@ Theo [Supabase Google](https://supabase.com/docs/guides/auth/social-sign-in/auth
 
 Admin chọn student rồi nhập mã43 ký tự từ admin OJ. Portal lưu operation UUIDv4 và SHA256 digest trước HTTP, không lưu mã rõ. Timeout/không rõ kết quả: **Đối soát receipt** cùng UUID;404 chưa khẳng định exchange thất bại. Receipt hết hạn hoặc conflict cần admin đối chiếu OJ rồi dừng thao tác và nhập mã mới. Không tự tăng grant revision. Pending/unavailable không được đọc. Thu hồi grant ở UI OJ; Portal không có endpoint revoke OJ.
 
-Lớp nhập organization ID; buổi nhập tối đa20 contest IDs. Không có bộ chọn toàn bộ org/contest từ endpoint giả. Đọc summary khi phần OJ hiện trên màn hình; danh sách/chi tiết tải theo thao tác, không polling10giây. Quota DB dùng chung instance/read120 và manage30 mỗi phút, tôn trọng Retry-After. Khóa instance/schema/grant; kiểm quyền trước/sau HTTP; không cache công khai. `null`, withheld, frozen và not_participated được giữ nguyên, không diễn giải thành0 hoặc tự đánh dấu thành thạo.
+Lớp nhập organization ID; buổi nhập tối đa20 contest IDs. Không có bộ chọn toàn bộ org/contest từ endpoint giả. Phụ huynh tải summary mới một lần khi mount cổng; staff giữ tải theo phần/làm mới. Danh sách/chi tiết tải theo thao tác; không polling10giây. Quota DB dùng chung instance/read120 và manage30 mỗi phút, tôn trọng Retry-After. Khóa instance/schema/grant; kiểm quyền trước/sau HTTP; không cache công khai. `null`, withheld, frozen và not_participated được giữ nguyên, không diễn giải thành0 hoặc tự đánh dấu thành thạo.
 
-## Làm sạch phát sinh, giữ lớp — lịch sử03/11, không còn là phạm vi mới nhất
+## Reset lịch sử — không chạy lại
 
-Đợt04/11 đã được chủ trung tâm xác nhận riêng: giữ Auth/tutors/Storage/intake/catalog/audit, xóa lớp/học sinh/phụ huynh/phát sinh rồi nhập bộ mẫu. Đã thực hiện sau phục hồi/diễn tập; không chạy lại. [Bằng chứng và công cụ mới](DATABASE_REINITIALIZATION_20261104.md). Phần dưới mô tả công cụ activity reset03/11 để đối chiếu lịch sử, không phải chỉ dẫn thực hiện thêm.
+Đợt 04/11 đã thay phạm vi giữ lớp 03/11 và đã thực hiện sau backup/phục hồi/diễn tập: giữ Auth/tutors/Storage/intake/catalog/audit, thay lớp/học sinh/phụ huynh/liên kết cùng phát sinh, nhập lớp mẫu và 10 hồ sơ/ảnh. Tám hồ sơ chưa khớp chờ admin.
 
-Thay toàn bộ phạm vi reset rộng cũ. Chủ trung tâm đã chỉ định Supabase hiện tại, sao lưu về máy trước, **giữ lớp** nhưng xóa toàn bộ chốt sổ/điểm danh/phát sinh. Không cần tạo project Supabase mới chỉ để làm sạch; vẫn kiểm fixture và phục hồi bản sao trên PostgreSQL loopback riêng trước thao tác thật. Nghiệm thu Google/OJ/Storage cho phát hành tính năng là bước riêng.
-
-Công cụ hiện hành: [portal-activity-reset.cjs](../scripts/portal-activity-reset.cjs). CLI `portal-reset.cjs --apply` cũ bị chặn; module cũ chỉ còn phục vụ kiểm thử hợp đồng lịch sử, không dùng cho đợt này.
-
-| Xử lý | Dữ liệu |
-|---|---|
-| Giữ nguyên | Lớp, thành viên/ghi danh, lịch sử phân công/giá/chương trình, học sinh/phụ huynh/liên kết, Auth, gia sư/hồ sơ/ảnh/Storage, intake/lịch sử, thông báo, cấu hình/template/catalog/registry/audit và mapping OJ tài khoản/lớp |
-| Xóa phát sinh | Buổi học, điểm danh/xác minh roster/giá buổi, chốt sổ/billing/chứng từ/giao dịch/điều chỉnh và snapshot chứng từ legacy, nhận xét/đính chính, email job review và contest mapping theo buổi |
-| Giữ một phần | `learning_records` kind=class cùng history/snapshot tương ứng; xóa kind student/session. Idempotency giữ thao tác cấu hình lớp, xóa close_billing/payment_event/adjustment/add_sessions/cancel_sessions. Reconciliation giữ intake. |
-
-Quy trình:
-
-1. Đối chiếu ref URL Supabase/API/connection, chỉ dùng project đã chỉ định. Tạo backup public/csat_internal/Auth/Storage metadata trên máy, checksum; Storage có objects thì sao lưu byte tệp riêng. Không log credential hoặc row.
-2. Phục hồi vào PostgreSQL loopback riêng, so count/digest từng bảng; diễn tập đúng công cụ reset trên bản sao. Ghi manifest `restoreVerified=true` chỉ sau kiểm đạt; local fixture không thay kiểm bản backup thật.
-3. Preview trong transaction READ ONLY với `PORTAL_ACTIVITY_DATABASE_URL` và `--project=<ref>`; công cụ dùng TLS đầy đủ, có thể đặt `CSAT_DB_CA_FILE` cho CA đã xác minh. Không in URL.
-4. Apply yêu cầu `--apply --project=<ref> --preview-token=<token> --backup-manifest=<path> --confirm=CLEAR_ACTIVITY_KEEP_CLASSES_AND_PEOPLE`. Backup phải đúng project/checksum và dữ liệu sắp xóa còn khớp bản sao đã phục hồi.
-5. Transaction lấy khóa nghiệp vụ chung và khóa EXCLUSIVE bảng ứng dụng; Auth/Storage do Supabase quản lý chỉ lấy ACCESS SHARE, không yêu cầu quyền ghi. Xác minh lại preview/manifest. TRUNCATE danh sách tường minh RESTRICT, giữ các partition cấu hình bằng bảng tạm rồi phục hồi đúng ID/revision. Không CASCADE, không tắt RLS/trigger, không sửa cấu trúc hoặc sequence hiện hữu. Bảng chưa phân loại làm dừng.
-6. So fingerprint của tất cả thông tin được giữ trước commit; mọi bảng phát sinh phải rỗng. Thêm một audit RESET riêng rồi commit. Lỗi ở bất kỳ bước nào rollback.
-7. Kiểm lại qua connection mới: classes/people/configuration còn nguyên, sessions/attendance/billing trống, không có tác vụ cũ tạo lại dữ liệu. Không chạy đồng thời import/migration hoặc tác vụ ghi khác trong cửa sổ thao tác. Thông báo người dùng tạm ngừng thao tác; khóa DB bảo vệ transaction khỏi writer trực tiếp.
-
-Đợt reset không tự áp migration30–32; migration đã được chủ trung tâm yêu cầu và áp ở đợt riêng sau đó. Không tạo/sửa Auth, không nhập8 hồ sơ chưa khớp hoặc deploy. Mọi bước cấu hình/phát hành tính năng vẫn có cổng nghiệm thu riêng.
+[Biên bản dữ liệu](DATABASE_REINITIALIZATION_20261104.md) giữ phạm vi/công cụ/bằng chứng. Không chạy lại activity reset hoặc portal-reinitialize để triển khai Google, thêm gia sư hay sửa cấu hình OJ. Các công cụ maintenance vẫn phải có ủy quyền riêng.
 
 ## Cổng nghiệm thu còn phải làm trên môi trường thật
 

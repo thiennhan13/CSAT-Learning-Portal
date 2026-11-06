@@ -35,7 +35,7 @@ Quy tắc quyền tối thiểu và khóa SHA dựa trên [GitHub secure use](ht
 Áp dụng cho `thiennhan13/CSAT-Learning-Portal`. Merge chỉ chuyển tệp workflow, không chuyển ruleset, secrets, môi trường hoặc release. Kiểm GitHub API ngày 06/11/2026: Actions bật, token mặc định chỉ đọc, không cho Actions duyệt PR; policy cho phép mọi action nhưng workflow hiện khóa SHA. Ruleset/branch protection trả 403 yêu cầu GitHub Pro hoặc repo public. Không ghi nhận main đã được bảo vệ, không tự đổi visibility/nâng gói để vượt giới hạn. [Kết quả chuyển repo](REPOSITORY_HANDOFF.md).
 
 1. Sau khi đưa workflow lên nhánh/PR được phép, chờ **cả hai job** chạy thành công; đối chiếu log và những ca skipped. Tên status check chính xác chọn từ lần chạy thực trong GitHub, không chọn tên workflow cũ theo trí nhớ.
-2. Tạo ruleset/branch protection cho `main` (và `dev` nếu nhóm dùng): yêu cầu PR, reviewer, status checks của hai job, xử lý conversation; giới hạn bypass/push trực tiếp theo vai trò nhóm.
+2. Giữ quy trình đã chốt: được push main khi người dùng yêu cầu, việc khác dùng nhánh riêng; chưa áp đặt PR bắt buộc. Nếu đề xuất ruleset/branch protection, trình người dùng duyệt phạm vi trước khi bật, gồm checks, chống force-push/xóa và cách cho phép quy trình vận hành hiện tại.
 3. Chỉ định reviewer phụ trách database/quyền và nội dung đào tạo. Nếu dùng CODEOWNERS, điền tài khoản/team thật của nhóm; repo chưa tự đoán người sở hữu.
 4. Actions settings: quyền token mặc định đọc, giới hạn actions theo chính sách nhóm. Kiểm tra secret đang có bằng **tên/phạm vi**, không đưa giá trị vào log; không tự xóa secret chưa biết mục đích.
 5. Kiểm tra Vercel Git integration/Production Branch và runtime đã thống nhất. Preview dùng Supabase thử riêng, không dùng service key production.

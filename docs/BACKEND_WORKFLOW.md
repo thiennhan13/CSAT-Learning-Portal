@@ -1,10 +1,10 @@
 # Phát triển backend
 
-Áp dụng cho API, Supabase Auth, RPC/RLS, dữ liệu và tích hợp. Quy trình PR ở [CONTRIBUTING](../CONTRIBUTING.md); ranh giới module ở [ARCHITECTURE](ARCHITECTURE.md), trạng thái môi trường ở [PROJECT_STATUS](PROJECT_STATUS.md).
+Áp dụng cho API, Supabase Auth, RPC/RLS, dữ liệu và tích hợp. Quy trình làm việc ở [CONTRIBUTING](../CONTRIBUTING.md); ranh giới module ở [ARCHITECTURE](ARCHITECTURE.md), trạng thái môi trường ở [PROJECT_STATUS](PROJECT_STATUS.md).
 
 ## Hợp đồng trước khi sửa
 
-Xác định caller, input/output, validation, quyền, revision, null và ca lỗi. Thay đổi tương thích phải cập nhật caller và kiểm thử cùng PR; không coi menu ẩn hoặc UUID là quyền truy cập. Một thao tác ghi đi qua validation → quyền → transaction/RPC → audit/snapshot; không tạo đường ghi bỏ qua nghiệp vụ.
+Xác định caller, input/output, validation, quyền, revision, null và ca lỗi. Thay đổi tương thích phải cập nhật caller và kiểm thử cùng thay đổi; không coi menu ẩn hoặc UUID là quyền truy cập. Một thao tác ghi đi qua validation → quyền → transaction/RPC → audit/snapshot; không tạo đường ghi bỏ qua nghiệp vụ.
 
 | Luồng | Nguồn hiện hành |
 |---|---|
@@ -27,6 +27,6 @@ Service role chỉ ở server và không thay kiểm quyền. Liên kết phụ 
 
 ## Kiểm thử và phát hành
 
-Chạy bộ PR trong CONTRIBUTING, gồm database/API với PGlite và PostgreSQL native trên Windows. Ghi rõ ca skipped; test tranh chấp và restore chạy ở môi trường thử. API tests tự đặt `APP_ORIGIN` trùng fixture, không nới Origin/TLS/RLS để chữa lỗi cấu hình.
+Chạy bộ kiểm tra trong CONTRIBUTING, gồm database/API với PGlite và PostgreSQL native trên Windows. Ghi rõ ca skipped; test tranh chấp và restore chạy ở môi trường thử. API tests tự đặt `APP_ORIGIN` trùng fixture, không nới Origin/TLS/RLS để chữa lỗi cấu hình.
 
 Auth, Storage, OJ và backup cần nghiệm thu riêng trên môi trường được phép. Migration/ghi dữ liệu production, gửi email và phát hành cần ủy quyền đúng phạm vi. Việc cấu hình và triển khai Vercel do chủ hệ thống thực hiện; CI không chạy migration hoặc deploy. Khi lỗi, giữ dữ liệu/hàng đợi/audit và chuẩn bị sửa bù hoặc phiên bản ứng dụng tương thích.

@@ -1,6 +1,6 @@
 # Phiên bản và gói phát hành CSAT Portal
 
-Repository chính thức: [thiennhan13/CSAT-Learning-Portal](https://github.com/thiennhan13/CSAT-Learning-Portal). Website: [portal.csatoj.vn](https://portal.csatoj.vn/). Repo private, quyền sử dụng nội bộ theo [LICENSE](../LICENSE.md). `private:true` trong package.json ngăn phát hành nhầm lên npm; không điều khiển visibility GitHub.
+Repository chính thức: [thiennhan13/CSAT-Learning-Portal](https://github.com/thiennhan13/CSAT-Learning-Portal). Website: [portal.csatoj.vn](https://portal.csatoj.vn/). Định hướng public, quyền sử dụng nội bộ theo [LICENSE](../LICENSE.md); trạng thái thực tế ở PROJECT_STATUS. `private:true` trong package.json ngăn phát hành nhầm lên npm; không điều khiển visibility GitHub.
 
 ## Quy ước
 
@@ -11,9 +11,9 @@ Repository chính thức: [thiennhan13/CSAT-Learning-Portal](https://github.com/
 
 ## Trạng thái kiểm ngày 06/11/2026
 
-Repo hiện chưa có tag hoặc GitHub Release. Tag `v2.1.0` có sẵn tại máy trỏ `4963d06`, không bao gồm bản hợp nhất `7a0fcbf`. Không gán các thay đổi sau tag vào release 2.1.0 hoặc đẩy tag cũ lên rồi coi đó là bản hiện hành. Release draft, asset và settings của repository không tự chuyển khi merge Git.
+Repo hiện private và chưa có tag hoặc GitHub Release; người dùng xác nhận vẫn muốn public, chưa thực hiện đổi visibility trong đợt chuẩn hóa docs. Tag `v2.1.0` có sẵn tại máy trỏ `4963d06`, không bao gồm bản hợp nhất `7a0fcbf`. Không gán các thay đổi sau tag vào release 2.1.0 hoặc đẩy tag cũ lên rồi coi đó là bản hiện hành. Release draft, asset và settings của repository không tự chuyển khi merge Git.
 
-Package/lockfile đang giữ phiên bản nền 2.1.0. Các thay đổi tiếp theo được ghi tại [Chưa phát hành](../CHANGELOG.md#chưa-phát-hành); chọn phiên bản mới trước phát hành (dự kiến minor 2.2.0 cho gói quyền/URL), đồng bộ package/lockfile, chạy CI rồi tạo tag mới tại đúng commit. Chưa công bố stable hoặc chuyển tag trong đợt rà soát này.
+Package/lockfile đang giữ phiên bản nền 2.1.0. Các thay đổi tiếp theo được ghi tại [Chưa phát hành](../CHANGELOG.md#chưa-phát-hành); chọn phiên bản mới khi được giao phát hành, đồng bộ package/lockfile, chạy CI rồi tạo tag mới tại đúng commit. Chưa tăng phiên bản, công bố stable hoặc chuyển tag trong đợt rà soát này.
 
 ## Đóng gói
 
@@ -21,9 +21,9 @@ Từ commit đã review, chạy Node.js24:
 
 ```sh
 npm run release:package -- HEAD
-# Chỉ sau khi đã tăng phiên bản và tạo tag tương ứng:
-# npm run release:package -- v2.2.0
 ```
+
+Khi phát hành, thay `HEAD` bằng tag đã chốt và tạo tại đúng commit sau khi đồng bộ phiên bản.
 
 Công cụ chỉ đọc cây Git của commit đã chọn, kiểm phiên bản/giấy phép/đường dẫn/secret và tạo trong `dist/releases/vX.Y.Z/`. Chạy bằng `HEAD` là kiểm gói, không chứng nhận phát hành; kiểm output trước khi chia sẻ. Giữ tiền tố archive `csat-portal` để tương thích công cụ hiện có; tên package là `csat-learning-portal`.
 
@@ -49,7 +49,7 @@ Kiểm checksum bằng `sha256sum -c SHA256SUMS` hoặc PowerShell `Get-FileHash
 ## GitHub cần duy trì
 
 - About: mô tả CSAT Portal, homepage chuẩn, topics liên quan; README, LICENSE, SECURITY và hướng dẫn đóng góp.
-- Ruleset main: PR/reviewer, hai check bắt buộc, chặn force-push/xóa; chủ repo cân nhắc bypass cho quy trình vận hành trước khi bật.
+- Ruleset main: chỉ đề xuất để người dùng duyệt, giữ cách push main khi được yêu cầu; chưa bắt buộc PR. Đối chiếu hai check, chống force-push/xóa và quyền vận hành trước khi bật.
 - Security: kiểm riêng trên repo này; bằng chứng bật tính năng của môi trường trước không chuyển theo Git. API ngày 06/11 trả 403/404 cho protection, Dependabot/secret scanning nên chưa xác nhận được các chức năng này. Không coi lỗi API là không có cảnh báo; báo cáo riêng theo SECURITY.
 - Quyền thành viên tối thiểu, bảo vệ tài khoản bằng2FA; kiểm Vercel Git integration và runtime24.
 - Visibility public làm toàn bộ lịch sử nhánh/tag có thể được đọc. Quét hiện tại không chứng minh sạch lịch sử; làm sạch lịch sử, thu hồi secret hoặc gỡ artifact cần phạm vi được duyệt riêng.

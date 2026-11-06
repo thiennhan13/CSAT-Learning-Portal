@@ -52,9 +52,9 @@ Registry bắt đầu từ 05; thiếu dòng 01–04 không có nghĩa phải ch
 
 Dùng project Supabase thử **trống**, có schema Auth và roles chuẩn. Không chạy trên production hoặc project chứa dữ liệu cần giữ.
 
-1. Đọc `CSAT_master_schema.sql`: hiện là baseline tổng hợp **đến 10**, không phải schema mới nhất đến 27.
+1. Đọc `CSAT_master_schema.sql`: hiện là baseline tổng hợp **đến 10**, không phải schema hiện hành đến 34.
 2. Chạy baseline một lần trên project trống; kiểm tra registry 05–10. Không chạy lại 01–10 sau đó.
-3. Áp dụng11–27 rồi29 theo precondition/verification để dựng hệ thống hiện hành; chỉ thêm28 khi cần kiểm adapter OJ cũ. Nếu kiểm toàn bộ schema repo thì chuỗi11–29 gồm cả28. `upgrade-learning-portal.sql` là gói lịch sử11–15; chỉ chọn gói hoặc từng file, không cả hai. Kiểm cả chuỗi đầy đủ và chuỗi tối thiểu theo registry đích. Auth mock không thay nghiệm thu Supabase thật; Áp30–32 để kiểm Google/grants mới; cần22 trước31.
+3. Áp11–27, rồi29–34 theo precondition/verification để dựng hệ thống hiện hành; 28 là adapter cũ tùy chọn, giữ khi kiểm chuỗi nâng cấp có28. `upgrade-learning-portal.sql` là gói lịch sử11–15; chỉ chọn gói hoặc từng file, không cả hai. Cần22 trước31, 32 trước33 và24 trước34. Kiểm chuỗi đầy đủ/tối thiểu theo registry đích; Auth mock không thay nghiệm thu Supabase thật.
 4. Tạo tài khoản và fixture giả qua luồng được phép; không seed dump production. Bucket avatar/policy là bước Supabase Storage riêng sau 22.
 5. Kiểm tra API/RLS theo vai trò và UI. Bộ test cục bộ có Auth helper giả, không thay thế Supabase thật.
 
@@ -62,7 +62,7 @@ Dùng project Supabase thử **trống**, có schema Auth và roles chuẩn. Kh�
 
 ## Kiểm chứng và maintenance
 
-Ba luồng backend hiện có dùng **18 → 24**, **23 → 25**, **23 → 26 → 27**; không cần 19/21/22. Nếu chạy các migration email/hồ sơ cũ sau24–27, kiểm chứng lại quyền/projection trên schema kết hợp trước. [Runbook lookup](../docs/PARENT_PHONE_ACCESS.md) mô tả cửa sổ chuyển đổi27 → ứng dụng, không cấp lại Auth theo provisioning mật khẩu26. Google dùng30–32, cần nghiệm thu môi trường thật riêng. Hiện chưa có staging Supabase; nghiệm thu thật còn chờ. Người dùng tự chạy SQL production, không chạy từ task xây dựng mã.
+Intake hiện hành dùng18/24/34, chương trình dùng23/25, Google và phân quyền dùng30/33 cùng các dependency; profiles/thu tiền/OJ dùng31/32. Các chuỗi tối thiểu26/27 và verification lookup là hợp đồng lịch sử, không phải trạng thái đích. Google không dùng provisioning26 hoặc lookup27. Chưa có staging Supabase; nghiệm thu thật còn chờ. Task sửa mã/docs không tự cấp quyền SQL production; chỉ thực hiện khi được giao đúng phạm vi.
 
 [Preflight](verification/20261012_backend_preflight.sql) và [postflight](verification/20261012_backend_postflight.sql) đều READ ONLY, trả aggregate/grants/digest, không PII. Lưu kết quả nội bộ; chạy lại preflight sau thay đổi schema để đối chiếu digest lịch sử/nháp/công bố/tài chính. Digest classes bỏ cột program mới, parent_accounts bỏ auth_uid; các phần còn lại phải giữ nguyên khi không có ghi nghiệp vụ. Postflight backend mô tả hợp đồng tại migration 26, không dùng nguyên kỳ vọng Auth cũ để kết luận 27 lỗi. Sau 27 dùng thêm [verification hiện hành](verification/20261014_parent_phone_access.sql) cho quyền RPC/phiên lookup; provisioning Auth đã ngừng. Giữ kiểm chứng không có outbox từ đơn mới và digest bảo toàn. Không dùng SQL kiểm tra để cấp user hoặc sửa hồ sơ.
 

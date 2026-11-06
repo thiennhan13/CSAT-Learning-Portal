@@ -1,8 +1,6 @@
-# Hoàn thiện email tên miền và tích hợp API
+# Email có điều kiện và tích hợp CSATOJ
 
-**Cập nhật CSATOJ v2 (local):** đã có API/linking/UI mới; xem [CSATOJ_INTEGRATION](CSATOJ_INTEGRATION.md). Phần mô tả sync API VNOJ và “chưa có adapter” trong tài liệu này là đối chiếu trước v2, không phải hướng dẫn bật tính năng mới. Chưa triển khai hoặc xác nhận API production.
-
-Đây là hợp đồng và điều kiện bật tính năng, chưa phải thay đổi đã triển khai. Trạng thái/backlog duy trì tại [PROJECT_STATUS](PROJECT_STATUS.md). Setup hiện tại: [SETUP_VERCEL_SUPABASE.md](SETUP_VERCEL_SUPABASE.md).
+Email chưa được mở phạm vi mới; các mục bên dưới là điều kiện/backlog, không phải tác vụ tự động phải thực hiện. CSATOJ đã có adapter grants/accounts; nghiệm thu thật còn chờ. [PROJECT_STATUS](PROJECT_STATUS.md), [setup](SETUP_VERCEL_SUPABASE.md).
 
 ## 1. Phân biệt các tích hợp
 
@@ -14,7 +12,7 @@
 | Resend API key + domain verified | Gửi tư vấn, nhắc gia sư, tổng hợp admin | Đã thêm domain `portal.csatoj.vn` theo chủ trung tâm; còn xác nhận nhà cung cấp, cấu hình và nghiệm thu gửi |
 | Hộp thư tên miền | Nhận và trả lời thư như một mailbox | Tùy chọn; không bắt buộc để Resend gửi |
 | Gmail API hoặc App Password | Quyền thao tác Gmail/SMTP Gmail | Không cần trong giải pháp đã duyệt |
-| API CSATOJ | Bài giải, tổng bài, ranking contest lớp | Repo OJ đã có API sync contest; Portal chưa nối, hợp đồng còn cần hoàn thiện |
+| API CSATOJ | Bài giải, tổng bài, ranking contest lớp | Portal đã có adapter grants/accounts; dữ liệu activity/quyền và API hosted cần nghiệm thu |
 
 ## 2. Những việc phải sửa trước khi bật email tháng
 
@@ -90,47 +88,15 @@ Nếu thêm gửi thư mời/khôi phục mật khẩu bằng Supabase Auth sau 
 
 ## 5. Tích hợp API CSATOJ
 
-### Hợp đồng nguồn hiện có và khoảng trống cần xử lý
+Adapter hiện hành dùng connections/exchange, receipt cùng UUID và accounts theo migration32/33. Sync contest VNOJ/bindings/parent-batch là hướng cũ đã ngừng, không bật lại hoặc dùng global sync key để nối Portal.
 
-Mã nguồn tham chiếu do chủ trung tâm cung cấp: `D:\Cty_gia_đình_CSAT\csat-oj`. Đây là repo Django/VNOJ riêng, không phải dependency runtime của Portal. Đọc `dmoj/urls.py`, `judge/views/api/api_v2.py`, `judge/tests/test_api_sync.py`; trạng thái kiểm chứng/commit ở PROJECT_STATUS.
+Nguồn hiện hành:
+- [CSATOJ_INTEGRATION](CSATOJ_INTEGRATION.md): adapter và ranh giới.
+- [Contract phụ huynh](CSATOJ_PARENT_DATA_CONTRACT.md): lượt nộp theo ngày, bài thử/AC, hạng/rating, trạng thái thiếu/ẩn/đóng băng và phân trang.
+- [Runbook](PORTAL_GOOGLE_GRANTS_ROLLOUT.md#cấu-hình-và-vận-hành-oj): instance/read/manage, exchange/receipt, quota và quyền.
+- [Danh tính/database](PARENT_IDENTITY_DATABASE_DESIGN.md): một parent/một con, OJ độc lập quyền phụ huynh và roster Portal.
 
-Các route chỉ được đăng ký khi `VNOJ_ENABLE_SYNC_API=True`; cấu hình mặc định trong nguồn là False. API yêu cầu `GLOBAL_API_KEY` qua `X-Global-API-Key`, hiện cũng chấp nhận query `global_api_key`. Không nhầm với token Bearer cá nhân của OJ.
-
-| Route dưới `/api/v2/sync/contest/{contest_code}` | Dữ liệu hiện trả | Điều cần chốt/bổ sung trước Portal |
-|---|---|---|
-| Route gốc | code, start_time, end_time, frozen_at | Base URL/môi trường thực, quyền contest, thời điểm cập nhật |
-| `/problems` | Danh sách mã bài và contest | Phạm vi total và quyền bài ẩn; hiện chưa phân trang |
-| `/participants` | Username, contest, rank; chỉ LIVE, loại disqualified; dùng điểm frozen khi contest đang frozen | ID người dùng bền vững, chính sách đổi username; xác nhận đồng hạng theo score/cumtime/tiebreaker và LIVE/virtual |
-| `/submissions?from_timestamp=...` | ID, submittedAt/judgedAt, author username, trạng thái, contest/bài; tối đa 2.000 dòng | Cursor ổn định, định nghĩa solved/rejudge, quyền dữ liệu và freeze; chưa có metrics tổng hợp theo học sinh |
-
-Các điểm cần xử lý ở hợp đồng/API nguồn:
-
-- **Định danh và phạm vi:** API trả username, chưa trả ID người dùng ổn định. Global key hiện mở các contest truy vấn được mà không có allowlist riêng cho Portal trong view. Cần credential/phạm vi chỉ đọc phù hợp, mapping được admin xác nhận và audit; không ghép tên học sinh.
-- **Bảo vệ khóa:** dùng header từ máy chủ Portal, không dùng query string; lập kế hoạch bỏ hỗ trợ key trong URL sau đối soát caller cũ, tránh khóa đi vào access log. Chưa thấy rate limit trong view sync; phải kiểm chứng cả lớp reverse proxy/Cloudflare trước kết luận hệ thống không có giới hạn.
-- **Đồng bộ đủ dữ liệu:** lọc `judged_date >= from_timestamp`, sắp `(judged_date, id)` rồi cắt limit, chưa có next cursor/has_more. Nếu hơn 2.000 bản ghi cùng timestamp, giữ timestamp sẽ lặp trang, tăng timestamp sẽ bỏ sót. Cần cursor cặp timestamp/ID hoặc hợp đồng phân trang tương đương; xử lý rejudge và chống trùng theo submission ID.
-- **Freeze và quyền:** participants dùng frozen score, nhưng nhánh submissions chưa lọc tại mốc frozen và problems chưa lọc bài ẩn theo người xem. Chốt quyền của dịch vụ/Portal và cách ẩn hoặc trì hoãn số liệu để không suy ra kết quả chưa được công bố.
-- **Ý nghĩa metrics:** chưa có endpoint solved/total theo học sinh. Chốt AC hay điểm tối đa, tổng bài trong contest/lớp/toàn hệ thống, nhiều lần nộp/rejudge và virtual. API hiện có chỉ đủ làm nền cho metrics theo contest sau khi hoàn thiện hợp đồng, chưa đủ chứng minh thống kê toàn OJ.
-- **Nghiệm thu nguồn:** mở rộng test đồng hạng/freeze/quyền, sai key, cursor trên 2.000 dòng và rejudge; chạy trên Django/MySQL thử. Test nguồn đã có không thay nghiệm thu hosted hoặc kiểm thử tích hợp Portal.
-
-### Thông tin còn cần xác nhận trước khi viết tích hợp
-
-- Tài liệu API, base URL, version, môi trường thử và cơ chế xác thực; khóa chỉ lưu server.
-- ID tài khoản học sinh bền vững và cách liên kết với `student_id`; không ghép bằng tên hoặc tự suy đoán username.
-- Mapping lớp–contest; quy tắc chọn contest và trường hợp học sinh học nhiều lớp.
-- Định nghĩa “bài đã giải”, phạm vi “tổng bài”, quy tắc ranking/đồng hạng và contest đang diễn ra/đã kết thúc.
-- Phân trang, hạn mức, timeout, múi giờ, lịch cập nhật, quyền truy cập và dữ liệu tối thiểu được phép lấy.
-
-### Thay đổi dự kiến — chưa có trong mã hiện tại
-
-1. Viết adapter server gọi CSATOJ; chốt tên biến cấu hình sau khi có hợp đồng API. Chưa tạo biến CSATOJ giả trong Vercel.
-2. Migration mới lưu mapping học sinh/lớp/contest và nguồn dữ liệu cần thiết; có quyền sửa mapping cho admin, audit và xử lý đổi tài khoản. Không làm thay đổi học phí/nhận xét/lộ trình đã công bố.
-3. Chuẩn hóa dữ liệu theo khung `ParentOJMetrics` hiện có: `student_id`, `class_id`, `contest_id`, `as_of`, `solved`, `total`, `rank`. Thêm trạng thái chưa liên kết/đang cập nhật/lỗi/quá cũ khi thiết kế API nội bộ.
-4. Chỉ trả chỉ số cho học sinh phụ huynh có quyền xem. Khóa nhà cung cấp không xuống trình duyệt. Không dùng API CSATOJ thay kiểm tra liên kết phụ huynh.
-5. Thay các placeholder trong `ParentPortalView` bằng dữ liệu thật, hiển thị thời điểm cập nhật và phạm vi bài/contest. Dữ liệu thiếu là `null`/“chưa có dữ liệu”, không biến thành 0 bài hoặc hạng 0; không suy ra năng lực hay tự chuyển chặng từ ranking.
-6. Chọn cache/cập nhật theo nhu cầu sau khi biết rate limit và độ trễ. Chỉ thêm lịch đồng bộ nếu có nhu cầu đã xác nhận; không dùng cron email cho đồng bộ CSATOJ.
-7. Kiểm thử nhiều con/lớp, không có mapping, mapping sai, contest trống/đồng hạng, API lỗi/timeout/429, dữ liệu cũ và quyền chéo; nghiệm thu staging trước production.
-
-Có API key mới chỉ hoàn thành điều kiện đầu vào; tính năng cần phát triển và nghiệm thu các bước trên. Trong thời gian chờ, tiếp tục hiển thị “Chưa kết nối dữ liệu”.
+Chưa nghiệm thu OJ thật. Thử một con/nhiều lớp, một lớp/hai contest; kiểm timeout, receipt, grant revision/thu hồi, quota/cursor và quyền trong lúc fetch. Không suy tiến bộ/thành thạo từ ranking, không dựng lịch số bài AC thay lịch lượt nộp.
 
 ## 6. Theo dõi tiến độ
 

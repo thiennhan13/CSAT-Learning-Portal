@@ -29,21 +29,21 @@ Migration 25 đối soát loại lớp đã nhận diện để bổ sung mã, t
 
 ## Truy cập phụ huynh
 
-Số điện thoại đã liên kết → Turnstile → phiên lookup 12 giờ. Không mật khẩu/OTP/Supabase Auth phụ huynh. API/RPC kiểm hồ sơ active, phiên còn hiệu lực, liên kết học sinh–lớp và bản công bố. Gia sư/admin giữ Auth; hai luồng dùng chung giới hạn nguồn trong DB.
+Google qua Supabase Auth/PKCE → nhập số chuẩn hóa khớp → liên kết một tài khoản/một số/một học sinh. Turnstile chỉ ở login, không ở claim. Admin/tutor dùng Google vẫn vào cổng nhân sự; không cấp quyền parent bổ sung cho nhân sự.
 
-Migration 27 thay luồng Auth của 26, thu hồi phiên/RPC cũ nhưng giữ dữ liệu và Auth users lịch sử. Không cấp/reset thêm Auth phụ huynh; công cụ provisioning hiện chỉ đối soát và từ chối `--apply`. Admin bổ sung liên hệ thiếu, không tự lấy số học sinh.
+Migration30/33 kiểm nhận số, chuyển/khóa và reader hiện hành. Lookup27/provisioning26 là lịch sử đã thu hồi; không chạy lại để triển khai Google. Mã OJ độc lập với liên kết phụ huynh. [Danh tính/database](PARENT_IDENTITY_DATABASE_DESIGN.md), [CAPTCHA](LOGIN_CAPTCHA.md).
 
-[Runbook số điện thoại](PARENT_PHONE_ACCESS.md) · [CAPTCHA](LOGIN_CAPTCHA.md). Người biết số có thể đọc dữ liệu liên kết; SEC-02 vẫn mở.
+Google không xác minh sở hữu số tự khai; SEC-02 là giới hạn đã được chấp nhận, không tự thêm OTP/admin duyệt.
 
 ## Phụ thuộc và nghiệm thu
 
-Ba chuỗi: **18 → 24**, **23 → 25**, **23 → 26 → 27**; không kéo 19/21/22 vào chỉ để vận hành ba luồng này. Không chạy lại migration đã có. Xem [database README](../database/README.md) và [setup](SETUP_VERCEL_SUPABASE.md).
+Intake dùng18 →24 và URL mới34; phân loại lớp dùng23 →25; danh tính hiện hành dùng30/33 và các dependency theo database README. Không dùng chuỗi lookup27 để dựng hệ thống hiện hành. Không chạy lại migration đã có. Xem [database README](../database/README.md) và [setup](SETUP_VERCEL_SUPABASE.md).
 
 | Luồng | Tiêu chí nghiệm thu còn cần trên môi trường thật được phép |
 |---|---|
 | Đơn đăng ký | Gửi hợp lệ đến admin; retry/đồng thời không trùng; lỗi giữ bản nhập; quyền đọc và conflict revision đúng; không mail/outbox |
 | Chương trình | A/B/AB/C và PreVOI/K đúng; đổi mã giữ giáo án nháp/công bố, C/D, học phí và lịch sử |
-| Phụ huynh | CAPTCHA và login hai vai trò; phiên hết hạn/thu hồi, hồ sơ khóa, nhiều con/lớp, bài ngoài quyền bị từ chối |
+| Phụ huynh | CAPTCHA và login hai vai trò; phiên hết hạn/thu hồi, hồ sơ khóa, một con/nhiều lớp, bài ngoài quyền bị từ chối |
 | Vận hành | Staging, kiểm chuỗi đầy đủ/tối thiểu, backup và phục hồi; fixture không thay Supabase thật |
 
 Mọi kết quả mới cập nhật vào PROJECT_STATUS, không nối biên bản triển khai lặp trong tài liệu này.

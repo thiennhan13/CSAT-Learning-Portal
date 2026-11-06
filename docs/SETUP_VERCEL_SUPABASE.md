@@ -1,6 +1,6 @@
 # Thiết lập Vercel–Supabase và phát hành CSAT Portal
 
-Cấu hình Google/grants và reset ở [runbook hiện hành](PORTAL_GOOGLE_GRANTS_ROLLOUT.md). Schema19/21/22/29–32 đã áp03/11, mã tương thích đã deploy04/11; nghiệm thu tài khoản/Storage/OJ thật còn chờ. Xem [checklist sau deploy](PORTAL_DEPLOYMENT_STEP_BY_STEP.md). Các bước lookup27 bên dưới là hướng dẫn lịch sử, không dùng để cấp quyền Google.
+Cấu hình Google/grants ở [runbook hiện hành](PORTAL_GOOGLE_GRANTS_ROLLOUT.md), trạng thái thật ở [PROJECT_STATUS](PROJECT_STATUS.md). Supabase hiện tại đã có migration đến34; reset/nhập lại đã xong. Môi trường khác đối chiếu registry trước thao tác, không chạy lại các bước lịch sử.
 
 ## Phát hành giao diện công khai
 
@@ -26,7 +26,7 @@ Dùng tài liệu này làm đầu mối cấu hình cho mã đến migration27.
 | Avatar | Có | Migration 22 và bucket/policy riêng bên dưới; không cần API CSATOJ |
 | Form đăng ký lưu Portal | Đã phát hành; nghiệm thu đơn hợp lệ đến admin còn chờ | Migration18/24, hash key, cờ tiếp nhận và admin xử lý; đơn mới không tạo outbox/email |
 | Thư tư vấn, nhắc tháng, tổng hợp admin | Chưa bật | Resend, domain gửi được xác minh, kiểm thử và sửa lỗi cron còn mở |
-| Số bài/ranking CSATOJ | Chưa kết nối | Cần triển khai tích hợp; nhập API key đơn thuần chưa đủ |
+| Số bài/ranking CSATOJ | Adapter đã có, nghiệm thu thật còn chờ | Cấu hình grants/accounts, mapping và quyền hợp lệ; nhập API key đơn thuần chưa đủ |
 
 Thiếu Resend không làm hỏng build hay các tính năng không gửi thư khi giữ công tắc tắt. Thiếu schema hoặc Supabase key lại ảnh hưởng các chức năng dùng database. Thiếu bucket khiến thao tác tải ảnh thất bại; lưu hồ sơ chữ không cần bucket.
 
@@ -107,11 +107,15 @@ Chỉ chạy các file còn thiếu, từng file và kiểm chứng ngay sau đ�
 | 24 (cần 18) | `20261012_24_registration_intake.sql` | `20261012_backend_preflight.sql`, `20261012_backend_postflight.sql` |
 | 25 (cần 23) | `20261012_25_class_program_codes.sql` | Cùng pre/postflight; đối chiếu preservation digest |
 | 26 (cần 23) | `20261012_26_parent_password_auth.sql` | Đã phát hành; giữ nguyên migration lịch sử |
-| 27 (cần 26) | `20261014_27_parent_phone_access.sql` | `verification/20261014_parent_phone_access.sql`; tra cứu số điện thoại và rate limit chung |
+| 27 (cần 26) | `20261014_27_parent_phone_access.sql` | Lookup lịch sử; đã bị30 thay thế |
+| 29 | `20261024_29_login_identity_budget.sql` | Budget login; cần27 |
+| 30 | `20261031_30_parent_google_identity.sql` | Google một–một, claim/contact atomic; cần29 |
+| 31 | `20261031_31_profiles_and_tutor_receipts.sql` | Chứng chỉ/thu tiền gia sư; cần22/30 |
+| 32 | `20261031_32_oj_account_grants.sql` | OJ grants/accounts; cần31 |
+| 33 | `20261105_33_portal_roles.sql` | Tách ba cổng/RPC/RLS; cần32 |
+| 34 | `20261105_34_registration_routes.sql` | URL đăng ký tiếng Anh; cần24 |
 
-23 chỉ phụ thuộc20 và đã có trên production. Ba luồng mới: 18→24, 23→25, 23→26→27; không lặp20/23 và không cần19/21/22. Email/hồ sơ là chuỗi18→19→21→22 riêng; nếu bổ sung sau24–27 phải kiểm thử lại schema kết hợp, quyền và projection.
-
-Migration27 thu hồi lookup session cũ và ngừng dùng Auth phụ huynh. Với môi trường còn ở26, thực hiện schema27 → verification27 → deploy tương thích trong cùng cửa sổ chuyển đổi; môi trường đã có27 không chạy lại. Không chạy lại26 hoặc provisioning Auth. Script `provision-parent-accounts.cjs` hiện chỉ đối soát tổng hợp và từ chối `--apply`; xem [runbook hiện hành](PARENT_PHONE_ACCESS.md).
+Registry/SQL là nguồn dependency thực. Dựng môi trường hiện hành cần Google30 và quyền33, không dừng ở lookup27. Schema hồ sơ/thu tiền/OJ còn phụ thuộc19/21/22/31/32; đọc [database README](../database/README.md). Các verification lookup/provisioning kiểm hợp đồng lịch sử, không dùng để kết luận Google hiện hành lỗi.
 
 Không chạy lại migration đã có, không chạy master schema/reset lên database có dữ liệu. Migration 20 chuyển khung kiến thức lớp và lưu snapshot/lịch sử; đối chiếu Cơ bản A/B/A+B, Nâng cao C+D, bản nháp/công bố và chặng cần xác nhận. Không tự chuyển Luyện thi tùy chỉnh thành HSGQG.
 
@@ -119,14 +123,13 @@ Các file verification nêu trên dùng để kiểm tra; riêng file có tên `
 
 ### Auth và quyền truy cập
 
-- Phụ huynh hiện dùng tra cứu số điện thoại theo [quyết định mới](PARENT_PHONE_ACCESS.md), không cần Phone provider sau migration27 và deploy tương thích. Gia sư/admin tiếp tục Email/password Auth. Cấu hình Phone provider không còn là bước sửa cho luồng mới.
-- Admin quản lý hồ sơ phụ huynh và liên kết con; không cần tạo tài khoản Auth mới cho tra cứu. Không tự mở đăng ký Auth công khai. SMS/OTP không thuộc luồng hiện hành.
-- Chẩn đoán log: `00000` với `source: dashboard` và truy vấn `count_estimate` là log câu lệnh Dashboard, không phải lỗi. `42501` “Không có quyền truy cập lớp.” phát ra từ `current_class_terms` hoặc `current_student_fee`, kể cả khi chúng được gọi qua view `class_current_state`/`class_students_current`. Cần đối chiếu RPC, CONTEXT, vai trò và phân công hiệu lực tại thời điểm lỗi. SQL Editor/service role không tự có danh tính admin của ứng dụng. Không bỏ kiểm tra quyền hoặc cấp thêm quyền chỉ từ thông báo này.
-- Authentication → URL Configuration: Site URL `https://portal.csatoj.vn`. Chỉ thêm redirect URL thật cần cho luồng đã triển khai; dùng project thử cho URL local/Preview. Không tự thêm `/auth/callback` hay reset-password khi ứng dụng chưa có luồng đó. [Auth Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls).
-- Gia sư hiện đăng nhập bằng mật khẩu qua Supabase Auth; hồ sơ gia sư phải liên kết đúng `auth_uid` và đang hoạt động. Kiểm tra tài khoản admin, phân công lớp, liên kết phụ huynh–học sinh trên dữ liệu được phép.
-- Phụ huynh dùng số điện thoại đã đăng ký, không mật khẩu/Auth. Giữ phiên lookup và quyền học sinh–lớp; người biết số có thể truy cập dữ liệu liên kết. Chống spam không xác minh danh tính, SEC-02 vẫn mở.
-- Giữ RLS/RPC theo migration. Không tắt RLS để chữa lỗi giao diện, không cấp quyền ghi rộng cho anon/authenticated.
-- Chưa cần cấu hình SMTP Supabase để gửi nhắc tháng/tư vấn: hai luồng này gọi Resend từ ứng dụng. Email mời tài khoản/khôi phục mật khẩu của Supabase Auth là luồng khác, đánh giá riêng nếu bổ sung.
+- Phụ huynh dùng Google qua Supabase Auth, nhập số khớp để tự nhận một con; không Phone provider/OTP/mật khẩu phụ huynh hoặc lookup12 giờ. Nhân sự Google vẫn giữ vai trò, vào cổng nhân sự.
+- Admin tạo hồ sơ liên hệ trước, không tạo Auth thay phụ huynh; OAuth tạo/tiếp tục tài khoản đúng cấu hình. Không chạy provisioning/reset mật khẩu cũ.
+- Supabase Site URL dùng origin Portal; allowlist chính xác `<APP_ORIGIN>/auth/callback`. Google OAuth client dùng callback Supabase `/auth/v1/callback`; local/Preview dùng project thử. [Hướng dẫn Google](PORTAL_DEPLOYMENT_STEP_BY_STEP.md).
+- Gia sư cần role tutor, tutors.auth_uid và hồ sơ hoạt động; admin do máy chủ xác minh. API/RPC kiểm lại phạm vi dữ liệu, không cấp role từ user metadata tự sửa.
+- Google không chứng minh sở hữu số tự khai (SEC-02). Giữ cơ chế tự nhận số đã chốt, không tự thêm OTP/duyệt.
+- Giữ RLS/Origin/TLS và quyền hàm. Lỗi 42501 phải đối chiếu RPC, actor và phân công tại thời điểm gọi; SQL Editor/service role không tự có ngữ cảnh admin ứng dụng.
+- SMTP Supabase cho mời/khôi phục tài khoản khác Resend nhắc tháng/tư vấn; không bật mail từ việc cấu hình Google.
 
 ## 4. Supabase Storage — avatar gia sư
 

@@ -1,6 +1,6 @@
 # Phát triển frontend
 
-Áp dụng cho website công khai và giao diện admin/gia sư/phụ huynh trong cùng ứng dụng. Quy trình PR và lệnh kiểm tra chung ở [CONTRIBUTING](../CONTRIBUTING.md); nghiệp vụ đã chốt ở [DECISIONS](DECISIONS.md), trạng thái theo môi trường ở [PROJECT_STATUS](PROJECT_STATUS.md).
+Áp dụng cho website công khai và giao diện admin/gia sư/phụ huynh trong cùng ứng dụng. Quy trình làm việc và lệnh kiểm tra chung ở [CONTRIBUTING](../CONTRIBUTING.md); nghiệp vụ đã chốt ở [DECISIONS](DECISIONS.md), trạng thái theo môi trường ở [PROJECT_STATUS](PROJECT_STATUS.md).
 
 ## Nguồn cần đọc
 

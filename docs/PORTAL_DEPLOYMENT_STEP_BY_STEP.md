@@ -1,29 +1,8 @@
-# Triển khai Portal: từng bước từ cấu hình đến nhập hồ sơ
+# Triển khai và nghiệm thu CSAT Portal
 
-Đợt tách ba cổng và đổi URL dùng [quy trình migration 33–34 và nghiệm thu](PORTAL_ACCESS_AND_ROUTES.md). Các bước dưới đây ghi lại mốc triển khai trước đó.
+Hướng dẫn cho môi trường mới hoặc phần cấu hình còn thiếu. Trên Supabase hiện tại, migration đến 34, reset/nhập lớp mẫu và 10 hồ sơ/avatar đã thực hiện; không chạy lại để cập nhật ứng dụng. Google provider đã bật. Trạng thái kiểm chứng, không lấy từ file local, ở [PROJECT_STATUS](PROJECT_STATUS.md).
 
-## Việc cần hoàn thành sau push04/11
-
-Google OAuth đã được chủ trung tâm cấu hình với Supabase. Kiểm chỉ đọc04/11 xác nhận provider bật, schema đến32 và quyền/ràng buộc đạt. Mã tương thích đã commit/push/deploy; tên miền chính có Google entry/callback, kiểm không Auth/CAPTCHA đạt. Chủ trung tâm đã thử Google → nhập số → thấy đúng học sinh trên production. Còn kiểm refresh/logout/đăng nhập lại, Gmail thứ hai bị từ chối cùng số và chuyển/khóa quyền; OJ/Storage vẫn cần nghiệm thu. Không chạy lại migration hoặc reset. Bằng chứng ở [PROJECT_STATUS](PROJECT_STATUS.md).
-
-Mã cập nhật entry tiếp tục phiên đã lưu khi mở lại `/login`; kiểm sau deploy bằng browser thường trên cùng hostname: đóng/mở lại, vào Trang liên lạc phải về `/parents` mà không cần Google/CAPTCHA mới; bấm Đóng tra cứu rồi vào lại phải thấy form. Phiên còn hợp lệ hoặc refresh được mới tiếp tục; xóa cookie/thu hồi phiên cần đăng nhập lại. Nút mới là **Đăng nhập bằng Google**, icon Google, cao tối thiểu64px, phía trên Cloudflare; CAPTCHA vẫn phải hoàn tất trước khi nút hoạt động.
-
-1. **Kiểm deployment mới:** Vercel project `cty-gia-dinh-csat`, Production branch `main`, domain `portal.csatoj.vn`. Chọn deployment đúng commit và đợi Ready; Node.js24 theo engines. `/login` phải có “Tiếp tục với Google”; `/auth/callback` thiếu code phải chuyển về `/login?error=google`, không404. Không đổi project Supabase khi redeploy.
-2. **Kiểm ba địa chỉ đăng nhập:** Vercel Production `APP_ORIGIN=https://portal.csatoj.vn`; Supabase Authentication → URL Configuration: Site URL `https://portal.csatoj.vn`, Redirect URLs có chính xác `https://portal.csatoj.vn/auth/callback`; Google Web client có Authorized redirect URI `https://bndjvzrssogwdhoumvgb.supabase.co/auth/v1/callback`. Google Client Secret chỉ nằm trong Supabase provider. Nếu sửa env Vercel, redeploy để có hiệu lực. Đối chiếu [Google provider](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) và [redirect allowlist](https://supabase.com/docs/guides/auth/redirect-urls).
-3. **Thử phụ huynh thật có kiểm soát:** mở `/login`, giải CAPTCHA, chọn Google, phải về `/parents` và thấy bước nhập số. Nhập số đã có trong hồ sơ phụ huynh; kiểm đúng một học sinh, đổi tháng/lớp, refresh rồi đăng xuất. Gmail thứ hai dùng cùng số phải báo đã liên kết, không tiết lộ Gmail/con. Admin xem trạng thái ở `/admin/parents`; không tự chuyển quyền để thử. Kiểm tài khoản gia sư/admin cũ vẫn vào đúng khu vực. Khi Google client còn Testing, Gmail thử phải thuộc Test users; mở Audience phù hợp trước khi mời phụ huynh rộng rãi.
-4. **Hoàn thiện ảnh/hồ sơ gia sư:** hiện0 profile và chưa có bucket/policy. Chạy riêng [avatar storage setup](../database/verification/20260923_tutor_avatar_storage_setup.sql) trên đúng project trong phạm vi được phép, rồi [verification profile/avatar](../database/verification/20260923_tutor_profiles.sql). Nghiệm thu upload/thay/gỡ, lỗi giữ ảnh cũ, quyền/revision. Sau đó nhập10 hồ sơ đã khớp và ảnh từ gói nội bộ qua admin. Giữ nguyên8 hồ sơ chờ admin, không tạo Auth/đổi email tự động. Chi tiết bước8 bên dưới.
-5. **Cấu hình CSATOJ:** adapter đã có nhưng chưa có mapping/instance/read/manage trong cấu hình local đã kiểm. Quản trị OJ cấp instance UUID và hai key riêng; đặt server env `CSAT_OJ_ORIGIN`, `CSAT_OJ_INSTANCE_ID`, `CSAT_OJ_READ_KEY`, `CSAT_OJ_MANAGE_KEY`, rồi bật `CSAT_OJ_ENABLED=true` và redeploy sau nghiệm thu. Admin dùng `/admin/oj` đổi mã, gắn organization lớp/contest buổi; thử một lớp/hai contest và thu hồi grant. Không gửi key qua chat. Xem bước6 và [hợp đồng OJ](CSATOJ_INTEGRATION.md).
-6. **Pilot nghiệp vụ:** tạo buổi mới, đối soát roster, điểm danh, công bố nhận xét/lộ trình; admin chốt đúng kỳ, gia sư thu toàn bộ dư nợ hợp lệ, phụ huynh/admin đọc cùng ledger. Không dùng kỳ/hồ sơ thật để thử hoàn/đảo hoặc tạo khoản giả. Theo dõi mã lỗi, không log phone/token/mã OJ. Email phụ huynh và thanh toán ngân hàng nằm ngoài phạm vi.
-
-Các bước lịch sử bên dưới giải thích dựng môi trường và chuỗi migration; không phải yêu cầu chạy lại trên Supabase hiện tại. Provider bật/build xanh/deployment Ready chưa thay nghiệm thu tài khoản và dữ liệu thật.
-
-## Đang ở đâu — kiểm ngày 03/11/2026
-
-Quyết định mới nhất04/11 thay phạm vi03/11: đã dùng Supabase hiện tại, sao lưu/phục hồi rồi giữ Auth/tutors/Storage/intake/catalog/audit, xóa lớp/học sinh/phụ huynh/phát sinh và nhập1 lớp/4 học sinh/4 phụ huynh cùng10 hồ sơ/ảnh khớp. Không chạy lại reset hoặc nhập trùng;8 hồ sơ chưa khớp vẫn chờ admin. [Bằng chứng](DATABASE_REINITIALIZATION_20261104.md). Các mốc03/11 phía dưới là lịch sử triển khai; Google cho dữ liệu mới/OJ/UI avatar cần nghiệm thu riêng.
-
-Đã áp19/21/22/29/30/31/32 trên Supabase hiện tại03/11 sau backup/phục hồi/rehearsal; không chạy lại. Google provider bật nhưng ứng dụng mới chưa deploy/nghiệm thu đăng nhập. OJ chưa cấu hình instance/read/manage key. Deploy Vercel không tự chạy SQL. Đã thực hiện activity reset giữ lớp ngày03/11 sau backup/phục hồi80 bảng; migration thực hiện ở đợt riêng sau đó; chưa upload hoặc cập nhật hồ sơ thật.
-
-File 18 gia sư đã được tách thành gói nội bộ trong `scratch/tutor-profile-preparation/20261103/`: đủ18 hồ sơ/ảnh;10 khớp tên/email. Chủ trung tâm xác nhận7 hồ sơ mới và yêu cầu **chưa nhập các tài khoản chưa khớp, để admin xử lý sau**; cả7 người mới và1 hồ sơ cần xác minh danh tính được giữ chờ. Các mã GS trong nguồn không thay tutor ID của Portal. Xem bước8 để nhập nhóm đã khớp khi đủ điều kiện.
+Hiện chưa có Supabase/OJ thử riêng; tiếp tục fixture/mã/docs khi môi trường chưa sẵn sàng và ghi phần nghiệm thu thật còn thiếu. Hướng dẫn này không cấp quyền thay production, reset hoặc nhập trùng tám hồ sơ đang chờ admin.
 
 ## Bước 1 — Xác định Supabase hiện tại; môi trường thử cho tính năng
 
@@ -47,11 +26,11 @@ Supabase thử → SQL Editor → New query. Mở file SQL trong repo, sao chép
 
 1. Chạy [CSAT_master_schema.sql](../database/CSAT_master_schema.sql) **một lần, chỉ trên project thử trống**. Baseline này đến10.
 2. Chạy từng migration11 →27 trong [thư mục migrations](../database/migrations), tăng dần theo số cuối tên file.
-3. Bỏ28 cũ; chạy29 →30 →31 →32. Adapter mới không cần28.
+3. Bỏ28 cũ; chạy29 →30 →31 →32 →33 →34 theo precondition. Adapter mới không cần28; môi trường đã có28 vẫn giữ lịch sử.
 4. Chạy [avatar storage setup](../database/verification/20260923_tutor_avatar_storage_setup.sql). Đây là SQL có ghi bucket/policy. Chỉ dùng sau22 ở project được phép.
 5. Chạy [kiểm tra Google/gia sư](../database/verification/20261031_google_tutor_readiness.sql) và [kiểm tra profile/avatar](../database/verification/20260923_tutor_profiles.sql).
 
-**Đạt khi:** registry có30/31/32 cùng dependency19/21/22/29; có cột `certificates`, RPC `save_tutor_profile`, bảng identity/grants và bucket `tutor-avatars`. `invalid_avatar_links=0`; quyền ghi/cleanup không bị mở cho anon. Xem [database README](../database/README.md) nếu registry khác dự kiến.
+**Đạt khi:** registry có30–34 cùng dependency19/21/22/29; có cột `certificates`, RPC `save_tutor_profile`, bảng identity/grants và bucket `tutor-avatars`. `invalid_avatar_links=0`; quyền ghi/cleanup không bị mở cho anon. Xem [database README](../database/README.md) nếu registry khác dự kiến.
 
 ## Bước 3 — Đăng ký Google OAuth
 
@@ -143,42 +122,27 @@ Vercel Preview dùng project thử; Settings → Environment Variables → Previ
 
 **Đạt khi:** có bằng chứng nghiệp vụ và Storage thật trên môi trường thử. Test local xanh hoặc provider đã bật không thay bước này.
 
-## Bước 8 — Đối chiếu và nhập 18 gia sư thật
+## Bước 8 — Cập nhật gia sư
 
-Gói đã chuẩn bị trên máy: `scratch/tutor-profile-preparation/20261103/` (ngoài Git).
+Mười hồ sơ/ảnh đã khớp được nhập ngày 04/11; không nhập lại gói đó. Tám chưa khớp, gồm bảy người mới và một hồ sơ khác email, tiếp tục để admin xử lý; không tự tạo Auth hoặc đổi tài khoản để ghép tên.
 
-1. Mở `review.private.html`: xem18 ảnh/nội dung và trạng thái ghép từng người. `profiles-filled.private.csv` là bảng đã điền; `profile-inputs.private.json` là gói hồ sơ không chứa liên hệ riêng.
-2. `profiles-ready-10.private.csv` chứa10 hồ sơ khớp tên/email. `profiles-deferred-8.private.csv` chứa8 hồ sơ chủ trung tâm yêu cầu chưa nhập:7 người đã xác nhận là gia sư mới và1 tên khớp nhưng email không khớp. Không tự tạo Auth, nhập hồ sơ, đổi email/tutor ID hoặc gắn ảnh cho8 người này; admin xử lý sau.
-3. Nội dung theo file:15 đại học,3 để trống; IELTS được chuyển vào chứng chỉ. Không có phần giới thiệu riêng nên để trống. Background dùng trường THPT nguồn, không tự coi tất cả là cựu học sinh chuyên Phan. Ghi chú nguồn và liên hệ không được công bố trong thẻ phụ huynh.
-4. Sau khi production đã có migration/profile API/bucket tương thích: đăng nhập admin → `/admin/tutors` → chọn đúng gia sư → phần hồ sơ. Chỉ nhập nhóm10 đã khớp từ CSV, chọn ảnh tương ứng trong `avatars/`, Lưu. Không có chức năng import JSON/CSV hàng loạt trong bản hiện tại.
-5. Lưu từng người xong, tải lại để kiểm; có xung đột thì tải bản đã lưu và đối chiếu, không ép revision cũ. Xem một thẻ phụ huynh được phép và xác nhận không có liên hệ riêng.
+1. Admin mở /admin/tutors hoặc gia sư mở /tutor/profile, cập nhật đúng hồ sơ qua form/RPC.
+2. Thành tích/chứng chỉ mỗi dòng một mục, tối đa 2.000 ký tự/trường; đại học/ngành 200, giới thiệu 2.000. Chỉ admin sửa thông tin nền ngoại lệ.
+3. Ảnh upload qua form/registry; lưu xong tải lại kiểm, xung đột revision phải đối chiếu bản mới. Trường thiếu để trống, không tự thêm dữ kiện.
+4. Danh mục /team là nguồn biên tập riêng gồm 10 hồ sơ được duyệt; không công bố email/phone/Zalo/Facebook, ID nội bộ hoặc tệp HTML nguồn.
 
-**Đạt khi:** nhóm10 đã khớp được nhập đúng ID, ảnh upload qua registry, nội dung lưu thành công;8 hồ sơ còn lại giữ chờ admin đúng quyết định. Hiện cả gói chỉ ở trạng thái chuẩn bị, chưa ghi database/Storage. Nội dung công khai `/gia-su` là catalog khác; không tự ghi đè thành tích marketing từ hồ sơ này.
+Tệp chuẩn bị riêng không thuộc dependency của repo. [Quy trình hồ sơ/avatar](TUTOR_PROFILES_20260923.md).
 
-## Bước 9 — Production: cửa sổ chuyển đổi riêng
+## Bước 9 — Triển khai production khi được giao
 
-Chỉ sau nghiệm thu thử. Đọc [runbook chuyển đổi/reset](PORTAL_GOOGLE_GRANTS_ROLLOUT.md) trước thao tác; phần dưới không thay backup/restore hoặc cấp quyền reset.
+1. Xác minh repository CSAT-Learning-Portal, commit, Vercel project/domain, Node 24, Supabase ref/registry và cờ tính năng. Không suy từ .env hoặc CI.
+2. Xác định migration còn thiếu trên đúng môi trường; Supabase hiện tại đã có đến34. Nếu thay schema/dữ liệu, chuẩn bị backup/restore và phương án triển khai tương thích theo phạm vi được duyệt. Reset không phải bước phát hành.
+3. Commit/push theo [quy trình Git](../CONTRIBUTING.md); Vercel Git có thể deploy độc lập CI. Kiểm CI của đúng SHA và deployment thực, không tự coi CI fail sẽ chặn deploy.
+4. Nếu công việc cần bảo trì, kiểm PORTAL_MAINTENANCE và writer/cron theo runbook. Cờ này chặn cả Auth/admin, nên không thử đăng nhập hoặc nhập hồ sơ qua UI trong lúc đang bật.
+5. Nghiệm thu ba vai trò, parent link/thu hồi, OJ, avatar và pilot ledger trong phạm vi được phép; chưa đạt thì ghi rõ, không gắn nhãn nghiệm thu hoàn tất. Giữ email tắt.
+6. Kiểm alias/canonical/sitemap, theo dõi mã lỗi/số lượng; không ghi phone/token/mã OJ. Khi lỗi, dùng rollback/restore đã được chuẩn bị cho thay đổi đó.
 
-1. Xác nhận project/ref từ deployment production; backup và thử phục hồi vào đích riêng. Backup database không chứa byte tệp Storage; có ảnh thì cần bản sao Storage riêng. [Supabase backups](https://supabase.com/docs/guides/platform/backups).
-2. Chuẩn bị deployment tương thích có bảo trì `PORTAL_MAINTENANCE=true`; khi bắt đầu cửa sổ chuyển đổi, chặn ghi và dừng writer/cron bên ngoài. Kiểm503 thực tế, không chỉ nhìn env. Mã production cũ chưa có cờ này thì phải kích hoạt bản tương thích trước khi tin rằng đã bảo trì.
-3. Đợt làm sạch được chủ trung tâm chốt03/11 giữ nguyên lớp và toàn bộ hồ sơ/liên kết/cấu hình; chỉ xóa chốt sổ/buổi/điểm danh/phát sinh bằng công cụ activity reset và backup đã phục hồi thử. Không dùng công cụ xóa rộng cũ hoặc reset để thêm18 gia sư. Xem runbook hiện hành; thao tác này độc lập phát hành Google/grants.
-4. Các file dưới đây **đã áp trên Supabase hiện tại03/11**. Chỉ dùng danh sách để đối chiếu môi trường khác; không chạy lại file đã có. Dừng ngay khi lỗi và kiểm registry thật:
-
-   | Thứ tự | File |
-   |---|---|
-   | 1 | [19_email_operations](../database/migrations/20260914_19_email_operations.sql) |
-   | 2 | [21_parent_email_completion](../database/migrations/20260922_21_parent_email_completion.sql) |
-   | 3 | [22_tutor_profiles](../database/migrations/20260923_22_tutor_profiles.sql) |
-   | 4 | [29_login_identity_budget](../database/migrations/20261024_29_login_identity_budget.sql) |
-   | 5 | [30_parent_google_identity](../database/migrations/20261031_30_parent_google_identity.sql) |
-   | 6 | [31_profiles_and_tutor_receipts](../database/migrations/20261031_31_profiles_and_tutor_receipts.sql) |
-   | 7 | [32_oj_account_grants](../database/migrations/20261031_32_oj_account_grants.sql) |
-
-5. Chạy riêng bucket/policy avatar, verification SQL; cấu hình Google/Supabase redirect/Turnstile/OJ đúng production; deploy đúng mã đã nghiệm thu, Node24. Giữ email tắt.
-6. `PORTAL_MAINTENANCE=true` chặn cả admin và Auth, nên không thể nhập hồ sơ hoặc thử Google qua UI trong trạng thái đó. Sau kiểm cấu trúc đạt, chuyển false/redeploy trong cửa sổ mở có người giám sát, thực hiện pilot ngay rồi nhập dữ liệu qua admin. Nếu lỗi, bật lại bảo trì; dùng quy trình phục hồi đã thử, không mở lookup cũ.
-7. Kiểm Google/claim, học sinh/OJ, nhóm hồ sơ/ảnh được phép nhập, thu tiền/phân quyền; giữ8 hồ sơ chờ admin. Theo dõi mã lỗi/số lượng, không log số điện thoại/token/mã OJ.
-
-**Đạt khi:** nghiệm thu môi trường thật và pilot đạt; khi đó mới ghi nhận đã phát hành. Chưa thực hiện bước production nào trong lượt chuẩn bị tài liệu/gói hồ sơ này.
+[CI/CD](CICD_SETUP.md), [cấu hình Vercel–Supabase](SETUP_VERCEL_SUPABASE.md), [release mã nguồn](RELEASES.md). GitHub Release là bước riêng với version/tag/gói/checksum.
 
 ## Gặp lỗi thì kiểm ở đâu?
 

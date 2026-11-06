@@ -68,6 +68,6 @@ Repo dành cho thành viên được cấp quyền; chưa cấp giấy phép ngu
 
 Repository chính thức duy nhất cho phát triển và phát hành là `thiennhan13/CSAT-Learning-Portal`, nhánh `main`. [Quy trình release](docs/RELEASES.md), [CI và triển khai](docs/CICD_SETUP.md).
 
-Repo hiện private. Package đang giữ phiên bản nền 2.1.0; mã sau tag này nằm trong [Chưa phát hành](CHANGELOG.md#chưa-phát-hành). Chưa có tag/Release trên repo này khi kiểm ngày 06/11/2026. CI, GitHub Release và deployment Vercel được kiểm chứng riêng; xem [bàn giao repository](docs/REPOSITORY_HANDOFF.md).
+Định hướng đã chốt là **public**, với quyền sử dụng nội bộ CSAT; trạng thái visibility và release thực tế xem [PROJECT_STATUS](docs/PROJECT_STATUS.md). Package giữ nền 2.1.0; mã sau tag lịch sử nằm trong [Chưa phát hành](CHANGELOG.md#chưa-phát-hành). CI, GitHub Release và deployment Vercel được kiểm chứng riêng.
 
 Liên hệ trung tâm qua contact@csatoj.vn hoặc csattutor@gmail.com. Bảo trì mã nguồn qua phantranthiennhan1310@gmail.com. Quyền sử dụng nội bộ trong nhóm gia sư CSAT theo [LICENSE.md](LICENSE.md).

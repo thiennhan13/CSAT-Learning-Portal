@@ -6,15 +6,15 @@ Dành cho thành viên được cấp quyền phát triển CSAT Learning Portal
 
 - Node.js 24.x, Git và dependency theo lockfile: `npm ci`; bộ database: `npm ci --prefix database/tests`.
 - Dùng fixture hoặc Supabase thử riêng, cấu hình theo `.env.example`. Không sao chép secret, hồ sơ thật hoặc cấu hình tài khoản giữa thành viên.
-- Kiểm tra working tree và giữ thay đổi có sẵn. Tạo nhánh riêng theo nhiệm vụ; tên commit mô tả vấn đề hoặc hành vi thay đổi.
+- Kiểm tra working tree/remote và giữ thay đổi có sẵn. Mặc định dùng nhánh `codex/<muc-tieu>`. Khi người dùng yêu cầu commit/push, được dùng main theo phạm vi đã giao; không tự commit/push khi chỉ được yêu cầu sửa hoặc rà soát.
 
 ## Quy trình
 
 1. Xác định vấn đề, phạm vi và tiêu chí nghiệm thu trong issue hoặc nhiệm vụ đã thống nhất.
 2. Đọc luồng gọi, hợp đồng dữ liệu, quyền và kiểm thử liên quan; triển khai thay đổi nhỏ, có thể review.
-3. Chạy kiểm thử phù hợp và bộ kiểm tra PR; cập nhật tài liệu sở hữu thông tin bị thay đổi.
-4. Gửi PR theo mẫu: vấn đề, hành vi mới, bằng chứng kiểm thử và tác động database/phát hành. Ghi rõ phần chưa kiểm chứng.
-5. Reviewer kiểm mã, nghiệp vụ, quyền và tương thích trước merge. Việc phát hành production do chủ hệ thống phụ trách.
+3. Chạy kiểm thử phù hợp và bộ kiểm tra thay đổi; cập nhật tài liệu sở hữu thông tin bị thay đổi.
+4. Nếu dùng PR, theo mẫu: vấn đề, hành vi mới, bằng chứng kiểm thử và tác động database/phát hành. PR không bắt buộc cho mọi thay đổi; vẫn review diff/guard trước commit được yêu cầu.
+5. Hỏi người dùng trước thay đổi lớn về nghiệp vụ, contract/schema/kiến trúc, nhận diện, quy trình hoặc dữ liệu. Không tự đổi visibility, bảo vệ nhánh hoặc bật dịch vụ trong nhiệm vụ sửa mã/docs. Triển khai và ghi production theo ủy quyền đúng phạm vi.
 
 ## Mở rộng tính năng
 
@@ -25,9 +25,9 @@ Dành cho thành viên được cấp quyền phát triển CSAT Learning Portal
 | Dữ liệu | Migration mới, giữ migration đã phát hành; kiểm nâng cấp, quyền và bảo toàn lịch sử. Theo [backend workflow](docs/BACKEND_WORKFLOW.md) và [database README](database/README.md) |
 | Nội dung | Dùng catalog/giáo trình đã duyệt; không tạo thành tích, số liệu hoặc cam kết đầu ra |
 
-Giữ nháp/công bố, snapshot và lịch sử tài chính. Một thao tác ghi đi qua luồng nghiệp vụ hiện có; không tạo helper bỏ qua quyền hoặc RPC. Thay đổi hợp đồng cần cập nhật caller và ca tương thích cùng PR. Không suy năng lực học sinh từ ranking hoặc tự thay quyền liên kết phụ huynh.
+Giữ nháp/công bố, snapshot và lịch sử tài chính. Một thao tác ghi đi qua luồng nghiệp vụ hiện có; không tạo helper bỏ qua quyền hoặc RPC. Thay đổi hợp đồng cần cập nhật caller và ca tương thích cùng thay đổi. Không suy năng lực học sinh từ ranking hoặc tự thay quyền liên kết phụ huynh.
 
-## Kiểm tra PR
+## Kiểm tra thay đổi
 
 ```sh
 npm run check:repo

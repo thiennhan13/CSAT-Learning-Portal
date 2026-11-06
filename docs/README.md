@@ -2,9 +2,9 @@
 
 [Quản trị repository và bàn giao](REPOSITORY_HANDOFF.md) · [Đóng góp](../CONTRIBUTING.md) · [Bảo mật](../SECURITY.md)
 
-- [Google, CSATOJ grants, gia sư thu tiền và reset: runbook hiện hành](PORTAL_GOOGLE_GRANTS_ROLLOUT.md).
-- [Kết nối local, trạng thái SQL đã đọc, Google OAuth và chuẩn bị hồ sơ gia sư](LOCAL_DATABASE_GOOGLE_TUTOR_SETUP.md).
-- [Triển khai từng bước: môi trường thử, SQL, Google, OJ và nhập18 hồ sơ gia sư](PORTAL_DEPLOYMENT_STEP_BY_STEP.md).
+- [Google, CSATOJ grants và quyền nghiệp vụ: runbook hiện hành](PORTAL_GOOGLE_GRANTS_ROLLOUT.md).
+- [Chọn môi trường local, Google và cập nhật hồ sơ gia sư](LOCAL_DATABASE_GOOGLE_TUTOR_SETUP.md).
+- [Triển khai từng bước: môi trường thử, SQL, Google, OJ và cập nhật gia sư](PORTAL_DEPLOYMENT_STEP_BY_STEP.md).
 - [Quyền ba cổng, URL tiếng Anh và nghiệm thu migration 33–34](PORTAL_ACCESS_AND_ROUTES.md).
 - [Dữ liệu OJ cho phụ huynh: nhãn Việt hóa, xếp hạng và contract lịch lượt nộp theo ngày](CSATOJ_PARENT_DATA_CONTRACT.md).
 
@@ -21,7 +21,7 @@ Mỗi tài liệu sở hữu một loại thông tin. Bắt đầu từ [HANDOFF
 | [Release](RELEASES.md), [giấy phép](../LICENSE.md) | Gói nguồn, tag/checksum, quyền sử dụng nội bộ và cấu hình GitHub |
 | [SECURITY](../SECURITY.md) | Secret/dữ liệu nội bộ, quyền thao tác và xử lý lộ thông tin |
 | [ARCHITECTURE](ARCHITECTURE.md) | Bản đồ website/route, ranh giới module, luồng dữ liệu và quyền |
-| [Đối chiếu Portal](PORTAL_DEVELOPMENT_REVIEW.md), [danh tính và database](PARENT_IDENTITY_DATABASE_DESIGN.md) | Hiện trạng so với hướng Google + tự liên kết theo số, học sinh–phụ huynh–OJ, schema và kế hoạch chuyển đổi |
+| [Đối chiếu Portal](PORTAL_DEVELOPMENT_REVIEW.md), [danh tính và database](PARENT_IDENTITY_DATABASE_DESIGN.md) | Phạm vi đã có, danh tính hiện hành, quan hệ học sinh–phụ huynh–OJ và điểm mã/RPC |
 | [Frontend](FRONTEND_WORKFLOW.md), [backend](BACKEND_WORKFLOW.md) | Workflow theo phạm vi |
 
 ## Website và nội dung
@@ -43,8 +43,8 @@ Mỗi tài liệu sở hữu một loại thông tin. Bắt đầu từ [HANDOFF
 
 | Tài liệu | Trách nhiệm |
 |---|---|
-| [Ba luồng backend](BACKEND_COMPLETION.md) | Hợp đồng tiếp nhận đơn, phân loại lớp, tra cứu phụ huynh |
-| [Tra cứu phụ huynh](PARENT_PHONE_ACCESS.md), [CAPTCHA](LOGIN_CAPTCHA.md) | Phiên lookup, rate limit, cấu hình Turnstile và nghiệm thu |
+| [Ba luồng backend](BACKEND_COMPLETION.md) | Hợp đồng tiếp nhận đơn, phân loại lớp và Google phụ huynh |
+| [CAPTCHA](LOGIN_CAPTCHA.md) | Cấu hình Turnstile, vòng đời login và nghiệm thu |
 | [Học phí](BILLING_LOGIC.md) | Chốt sổ, snapshot, đính chính và lịch sử |
 | [Hồ sơ gia sư](TUTOR_PROFILES_20260923.md) | Hồ sơ/avatar, Storage và cleanup |
 | [Database README](../database/README.md) | Baseline, migration chain, verification và môi trường thử |
@@ -57,6 +57,7 @@ Mỗi tài liệu sở hữu một loại thông tin. Bắt đầu từ [HANDOFF
 Giữ tên file có ngày khi đã được liên kết hoặc mô tả migration cụ thể; không dùng ngày trong tên để suy trạng thái production. Các hướng dẫn phát hành cũ chỉ dẫn về nguồn hiện hành:
 
 - [Cổng phụ huynh](PARENT_PORTAL_CURRICULUM_20260922.md), [phát hành parent/email](RELEASE_PARENT_EMAIL_20260922.md).
+- [Lookup phụ huynh migration 27](PARENT_PHONE_ACCESS.md): lịch sử đã ngừng; không dùng để dựng Google hoặc sửa lỗi đăng nhập hiện hành.
 - [Tư vấn cũ](PUBLIC_SITE_AND_CONSULTATIONS_20260913.md), [kế hoạch email](EMAIL_ROLLOUT_PLAN_20260914.md), [setup email](EMAIL_VERCEL_SETUP_20260914.md).
 - [Biên bản chuyển khung chương trình](CLASS_CURRICULUM_ROLLOUT_20260923.md), [ngày/điểm danh](CHANGES_20260906_DATE_ATTENDANCE.md).
 - Database UPDATE/ACCOUNTING_UPGRADE/LEARNING_PORTAL_DEPLOYMENT/POST_UPGRADE_CHECK là ngữ cảnh migration; đọc database README trước khi thực thi.
