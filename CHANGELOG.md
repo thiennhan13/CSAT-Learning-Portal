@@ -1,8 +1,19 @@
 # Thay đổi và phiên bản
 
-Gói nguồn, checksum và trạng thái phát hành nằm tại [GitHub Releases](https://github.com/thiennhan13/CSAT-Learning-Portal/releases). Quy trình đóng gói ở [RELEASES](docs/RELEASES.md); nghiệm thu môi trường ở [PROJECT_STATUS](docs/PROJECT_STATUS.md).
+Gói nguồn và checksum khi công bố sẽ nằm tại [GitHub Releases](https://github.com/thiennhan13/CSAT-Learning-Portal/releases). Repo này chưa có tag/Release khi kiểm ngày 06/11/2026. Quy trình đóng gói ở [RELEASES](docs/RELEASES.md); nghiệm thu môi trường ở [PROJECT_STATUS](docs/PROJECT_STATUS.md).
 
-## 2.1.0
+## Chưa phát hành
+
+- Tách quyền admin/gia sư/phụ huynh tại điều hướng, API và RPC; Google nhân sự trở về đúng cổng. Giữ phiên và sửa CAPTCHA khởi tạo lại sau đăng nhập thành công.
+- Thêm migration 33 siết quyền Portal và 34 hỗ trợ URL tiếp nhận tiếng Anh. Đã áp trên Supabase production ngày 06/11/2026; không chạy lại hoặc reset dữ liệu khi cập nhật ứng dụng.
+- URL chuẩn tiếng Anh và bí danh 308; footer bốn nhóm, danh mục công khai 10 gia sư đã đối chiếu, trạng thái chờ theo vùng.
+- OJ giữ nội dung khi tải, nối phân trang, chặn phản hồi cũ và xóa dữ liệu khi thu hồi quyền.
+- Sửa mất focus tìm kiếm khi đóng chuyên đề Tự học; bổ sung kiểm thử quyền, URL, OJ và chẩn đoán fixture trong CI.
+- Hợp nhất lịch sử và chuẩn hóa metadata, README, docs trên repository chính thức `CSAT-Learning-Portal`.
+
+Các thay đổi này nằm sau tag lịch sử `v2.1.0` tại `4963d06`. Package vẫn giữ phiên bản nền 2.1.0; trước phát hành mới phải tăng phiên bản package/lockfile và tạo tag mới, không dời tag cũ. Deployment ứng dụng được theo dõi riêng với GitHub Release.
+
+## 2.1.0 — mốc mã nguồn lịch sử `4963d06`
 
 - Trang phụ huynh: nền trắng, palette CSAT, lịch lượt nộp ô vuông, ba ô luyện tập tách màu, chỉ số ngày cố định12 tháng.
 - Lộ trình: thanh pixel theo nội dung giáo án, tối đa100%; điện thoại đọc danh sách và mở bản đồ lớp tại route riêng có kiểm quyền.

@@ -1,6 +1,6 @@
 # Danh mục tài liệu
 
-[Quản trị repo mới và bàn giao](REPOSITORY_HANDOFF.md) · [Đóng góp](../CONTRIBUTING.md) · [Bảo mật](../SECURITY.md)
+[Quản trị repository và bàn giao](REPOSITORY_HANDOFF.md) · [Đóng góp](../CONTRIBUTING.md) · [Bảo mật](../SECURITY.md)
 
 - [Google, CSATOJ grants, gia sư thu tiền và reset: runbook hiện hành](PORTAL_GOOGLE_GRANTS_ROLLOUT.md).
 - [Kết nối local, trạng thái SQL đã đọc, Google OAuth và chuẩn bị hồ sơ gia sư](LOCAL_DATABASE_GOOGLE_TUTOR_SETUP.md).

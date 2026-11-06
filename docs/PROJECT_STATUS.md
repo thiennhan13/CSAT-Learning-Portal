@@ -4,21 +4,23 @@
 
 Từ 06/11/2026, mọi phát triển và phát hành dùng `thiennhan13/CSAT-Learning-Portal`, nhánh `main`. Đã hợp nhất hai lịch sử từ mốc chung `44a1a9e`, gồm bảy commit cập nhật Portal và commit riêng `67065a1` của repo đích. Giữ phiên bản package 2.1.0 và các bản vá dependency. Repo đích hiện private, nhánh mặc định main đã kiểm qua GitHub API. Kiểm bản hợp nhất trên Node 24 đạt repo 50/50, database/API 294/294 không skip, typecheck, lint strict, build và 39 nhóm/4.114 kiểm tra chuyên đề trên Edge.
 
+**Đối soát hosted 06/11/2026:** [CI của merge `7a0fcbf`](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/runs/42223733801) đã đạt cả Quality Node 24 và PostgreSQL Windows, gồm các ca quyền, chuyên đề và OJ. GitHub ghi deployment Production `7600976401` đúng SHA success. Domain trả `/team` 200, `/gia-su` 308 tới `/team`, `/parents` chưa phiên 307 tới `/login`; sitemap 17 URL tiếng Anh. URL deployment trực tiếp yêu cầu Vercel SSO; chưa xác minh runtime/env hoặc toàn bộ phiên thật. Repo chưa có tag/Release; protection/ruleset và cảnh báo bảo mật còn giới hạn API/gói GitHub. [Bảng đối soát](REPOSITORY_HANDOFF.md), [trạng thái release](RELEASES.md).
+
+Đợt sửa tài liệu sau đối soát: repo guard/liên kết và staged diff đạt; chạy lại repo 50/50 trên Node 24. Không chạy lại database/typecheck/lint/build/browser local vì chỉ sửa Markdown; các kiểm tra mã của merge đã đạt CI ở trên.
+
 ## Tách ba cổng và chuyển URL sang tiếng Anh
 
 Bản làm việc đã tách quyền trang, API và RPC, sửa CAPTCHA dựng lại sau đăng nhập, cập nhật footer và danh mục công khai 10 gia sư. Supabase production đã áp 33–34 ngày 06/11/2026 sau sao lưu và diễn tập rollback. Registry đạt 20261105_34, quyền gọi helper nội bộ và quy tắc URL đăng ký đã kiểm lại sau commit SQL. Nghiệm thu phiên thật của ba vai trò và CSATOJ còn chờ. [Ma trận quyền, bản đồ URL và quy trình nghiệm thu](PORTAL_ACCESS_AND_ROUTES.md).
 
 **Kiểm chứng local ngày 06/11/2026.** Node 24 đạt 47 kiểm thử repo và 294 kiểm thử database/API, gồm PostgreSQL thật. Edge đạt 206 kiểm tra phân quyền, địa chỉ cũ, footer và danh mục ở 320/390/768/1440 px. CAPTCHA đạt 77 kiểm tra với dịch vụ giả lập. Chuyên đề đạt 39 nhóm và 4.103 kiểm tra, gồm đọc khi tắt JavaScript, in, phiên được làm mới, mở lại và đăng xuất. Kiểm HTTP đủ 17 trang công khai và 41 nhóm UI công khai với 658 kiểm tra. Tự học đạt 322 kiểm tra trên 20 bố cục sáng/tối, gồm giữ focus mới khi đóng hộp chi tiết. Bộ tích hợp OJ giả lập trên bản build đạt các ca mapping, phân trang chậm đồng thời với đổi năm, thu hồi quyền, báo cáo phụ huynh, xác nhận thu và hiển thị chứng chỉ. Repo guard, TypeScript, lint strict và build đạt.
 
-## Repository chính thức và phát hành2.1.0
+## Chuẩn bị phát hành
 
-Cài đặt visibility, quyền và cảnh báo bảo mật của repo đích cần kiểm riêng khi chuyển repo. Chuẩn hóa README, giấy phép nội bộ CSAT, metadata package/lock cùng phiên bản2.1.0, liên hệ ba email và công cụ gói nguồn từ commit có manifest/SHA-256. [Release/runbook](RELEASES.md), [SEO hiện hành](PUBLIC_SEO.md). Release mã nguồn không thay nghiệm thu production.
+README, giấy phép nội bộ CSAT, metadata package/lock, ba email và công cụ gói nguồn đã chuẩn hóa. Tag lịch sử `v2.1.0` ở `4963d06` khác mã hiện hành; các thay đổi sau tag nằm tại [Chưa phát hành](../CHANGELOG.md#chưa-phát-hành). Trước release tiếp theo cần tăng phiên bản, CI đúng commit đạt, tạo tag mới và gói/checksum; không dời tag cũ hoặc coi deployment là GitHub Release. [Release/runbook](RELEASES.md), [SEO hiện hành](PUBLIC_SEO.md).
 
-Chuẩn hóa fixture theo nhãn/chú thích và danh sách no-JS hiện hành, mock request OJ trong suite chuyên đề; chuyển vai trò CAPTCHA chờ radio/URL đồng bộ; Tự học bảo toàn history.state hiện có khi ghi hash và kiểm back/forward sau khi hộp chi tiết/bộ lọc khôi phục xong. Local Node24.22.1/Edge:39 nhóm/4.103 assertions chuyên đề,75 assertions CAPTCHA; bản đồ43 liên kết/back-forward và320 assertions/20 bố cục sáng tối đạt. Repo44/44, database/API291/291 không skip, HTTP SEO17 trang và ba email320/1440px đã kiểm.
+Giữ các bản vá Next.js/eslint-config-next16.4.1, Zod4.6.6, minimatch11.0.1 và postcss-selector-parser6.1.5. Bằng chứng audit dependency và CI lịch sử không xác nhận cảnh báo hosted hiện tại; cần kiểm lại trước release mới.
 
-Vá6 cảnh báo Dependabot bằng Next.js/eslint-config-next16.4.1, Zod4.6.6, minimatch11.0.1 và postcss-selector-parser6.1.5. npm audit báo0 vulnerability (runtime/dev); repo44/44, typecheck/lint strict và build trên Node24.22.1/Next16.4.1 đạt. Không có migration mới. Công bố stable yêu cầu cả hai job CI của đúng commit đạt; bằng chứng cuối và gói/checksum tra [GitHub Releases](https://github.com/thiennhan13/CSAT-Learning-Portal/releases).
-
-Quét106 commit/2.157 blob không khớp mẫu secret của guard; GitHub secret scanning hiện0 cảnh báo mở khi đọc05/11. Lịch sử vẫn có đường dẫn nội bộ/prototype/media đã xóa, chưa kiểm chứng toàn bộ trace/ảnh. Chưa làm sạch lịch sử; gói nguồn chỉ lấy cây commit hiện tại và không có lịch sử Git. Không coi các phép quét này là chứng nhận sạch dữ liệu.
+Quét lịch sử trước chuyển repo: 106 commit/2.157 blob không khớp mẫu secret của guard. Lịch sử vẫn có đường dẫn nội bộ/prototype/media đã xóa, chưa kiểm chứng toàn bộ trace/ảnh. Chưa làm sạch lịch sử; gói nguồn chỉ lấy cây commit hiện tại và không có lịch sử Git. Không coi các phép quét này là chứng nhận sạch dữ liệu hoặc trạng thái secret scanning của repo hiện hành.
 
 HTTP public05/11: trang chủ/lộ trình/sitemap/robots/tệp Google xác minh đều200, canonical đúng và17 URL public trong sitemap. Chưa có quyền đọc Search Console nên chưa xác nhận index/CWV. Thông tin liên hệ mới cần kiểm sau deploy.
 
@@ -129,20 +131,22 @@ Kiểm chứng local 24/10/2026, Node 24.22.1: guard 637 tệp không finding; r
 | Phần | Đã có | Còn thiếu / giới hạn |
 |---|---|---|
 | Website công khai | Giới thiệu, A/B/C/E/K, chi tiết, đăng ký, thành tích, đội ngũ, bài viết, học liệu; thiết kế neobrutalism/playful edtech | Học liệu chưa tự gửi; CMS không thuộc phạm vi; hai poster thành tích trùng tên/trường chưa công bố |
-| Trang Tự học | Bản production đã ghi nhận: `920d218`, cây ngang Sổ tay. Bản mới local: cây dọc, giấy toàn trang, cuộn document, mục lục/CTA nổi trái và toolbar nổi dưới | Gói cây dọc được cho phép commit/push; trạng thái CI/deployment mới xác minh riêng. Node 24 build/type/lint/repo 29/29; 43 nội dung/link, 20 bố cục sáng/tối và remount đạt; [nguồn và hành vi](KNOWLEDGE_MAP.md) |
+| Trang Tự học | Cây dọc, giấy toàn trang, mục lục/CTA nổi trái, toolbar nổi dưới, 43 nội dung và sửa focus sau đóng chi tiết đã có trong `7a0fcbf` | Deployment và smoke theo bằng chứng đầu tài liệu; kiểm local 322 assertions/20 bố cục không thay toàn bộ nghiệm thu hosted. [Nguồn và hành vi](KNOWLEDGE_MAP.md) |
 | Đăng ký & tư vấn | Production bật nhận đơn, lưu chung qua intake v2; admin tìm/lọc/phân trang và cập nhật revision/audit | Chưa nghiệm thu một đơn hợp lệ đến admin bằng phiên thật; email đơn mới chưa triển khai |
 | Chương trình lớp | Mã A/B/AB/C/E/PREVOI/K, giữ tên/giáo án/lịch sử; C gồm C01–D07 | E/K/PreVOI chờ nội dung; K phối nguồn/version vẫn là đề xuất |
 | Phụ huynh | Google/claim phone, một con, migration30; mã tương thích đã deploy04/11, smoke Google entry/callback đạt. Cây dọc toàn giáo án hiệu lực, thẻ số buổi ngoài giấy, tô cả chặng, drawer chuyên đề/OJ | Chưa nghiệm thu phiên thật đầy đủ; liên hệ thiếu cần admin bổ sung; không xác minh sở hữu số (SEC-02) |
 | Chuyên đề | Đã phát hành 43 chủ đề/54 bài Markdown riêng tư; đã bổ sung chuẩn hóa Luyện tập, 13 đoạn kiểm chứng/phản ví dụ, 43 tag CSATOJ, giao diện roadmap/bài đọc neo-brutalism; [đối chiếu từng bài](PARENT_LESSON_AUDIT.md) | Gói nội dung/UI mới đã deploy; chưa có E/K; không CMS; nghiệm thu hồ sơ thật và chất lượng từng bài OJ còn chờ |
 | Đăng nhập/CAPTCHA | Turnstile cho hai vai trò, Siteverify tại API; widget thật nhận kết quả, thiếu token bị chặn | Chưa gửi token hợp lệ qua Siteverify cùng tài khoản thật để nghiệm thu toàn luồng |
 | Lỗi đăng nhập gia sư · production 18/10/2026 | Chủ trung tâm cho phép đổi toàn bộ `staff` → `tutor`; đã cập nhật và đọc lại 20/20 tài khoản (19 hồ sơ hoạt động, một ngừng hoạt động), còn 0 staff. Digest xác nhận dữ liệu Auth ngoài role, các role khác, hồ sơ và phân công không đổi; không deploy/nới kiểm quyền | Người dùng đăng nhập lại để lấy phiên mới; chưa nghiệm thu bằng mật khẩu thật, chưa xác định tác vụ đặt role `staff`. Hồ sơ ngừng hoạt động tiếp tục bị chặn. [Chẩn đoán và kết quả](TUTOR_LOGIN_DEBUG.md) |
-| Bảo vệ và giảm tải | Header, server-only guard, Sharp/SheetJS, Excel tải theo thao tác; Bot Protection Log | CSP chưa enforce; chưa Challenge/WAF rule; còn advisory dev/build |
+| Bảo vệ và giảm tải | Header, server-only guard, Sharp/SheetJS, Excel tải theo thao tác và bản vá dependency trong package/lockfile | CSP chưa enforce; chưa Challenge/WAF rule; cần đối chiếu advisory hiện hành và settings repo riêng |
 | SEO/hiệu năng | Metadata, canonical, schema, sitemap, robots, llms, ảnh chia sẻ và tối ưu JS/CSS/ảnh đã phát hành | Chủ trung tâm quản lý Search Console; chưa kiểm chứng index/CWV thực, LCP lộ trình còn cần cải thiện |
-| Hồ sơ/avatar | Schema22/31 đã áp; mã certificates nhiều dòng đã deploy, kiểm thử fixture đạt | Thiếu bucket/policy, nhập hồ sơ và nghiệm thu Supabase Storage thật |
+| Hồ sơ/avatar | Schema22/31, bucket/policy và 10 hồ sơ/avatar đã nhập, checksum/public URL kiểm 04/11 | Tám hồ sơ chờ admin; còn nghiệm thu upload/thay/gỡ avatar bằng phiên thật |
 | Email | Có nền outbox/cron; chủ trung tâm đã thêm `portal.csatoj.vn` vào Resend, DNS gửi đã có | Chưa xác nhận Verified/Sending enabled và Gmail nhận; guard gửi thử còn domain cũ; MAIL-01/02 chưa sửa; intake v2 chưa tạo thông báo |
-| CSATOJ | Local đã chuyển exchange/receipt/grant revision/accounts, quota và quyền trước/sau fetch; không polling | Chưa nghiệm thu Supabase/OJ thử và hosted; xem runbook ở đầu tài liệu |
+| CSATOJ | Adapter exchange/receipt/grant revision/accounts, quota, quyền trước/sau fetch và tải theo vùng nằm trong bản hợp nhất; không polling | Chưa nghiệm thu OJ thật với phiên được phép; deployment không xác nhận key/grant/API hợp lệ. Xem runbook ở đầu tài liệu |
 
-## Bằng chứng gần nhất
+## Bằng chứng lịch sử trước đợt 06/11/2026
+
+Các mốc bên dưới giữ phạm vi kiểm chứng tại thời điểm ghi, không thay trạng thái repository/CI/production ở đầu tài liệu.
 
 Cây dọc Tự học/Portal phụ huynh đang ở demo local cổng 3106 và fixture riêng; gói được chủ trung tâm cho phép commit/push; CI/deployment phải xác minh theo commit, không suy từ kết quả local. Node 24.19.0: build 73 route, typecheck, lint strict, guard 619 file và repo 29/29 đạt. Tự học giữ 43 nội dung/link/quan hệ nguồn: cache/tìm/zoom/hash/history/khôi phục vị trí/retry đạt; thiết kế 320 assertions/20 bố cục 320–1920 px sáng/tối, hộp chữ, cuộn document ngang/dọc, toolbar 44 px, reflow tương đương 200%, no-JS/in/remount đạt. Đã sửa chọn chữ khi kéo từ nền hoặc node; kéo không mở drawer, click thường và copy trong drawer giữ hoạt động. Đăng kí ngay là liên kết chữ, bỏ nền xanh và highlight chữ.
 

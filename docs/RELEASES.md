@@ -9,17 +9,23 @@ Repository chính thức: [thiennhan13/CSAT-Learning-Portal](https://github.com/
 - Bản phát hành mã nguồn và deployment Vercel là hai trạng thái riêng. Tích hợp OJ/Google/Storage và schema thực vẫn cần nghiệm thu theo [PROJECT_STATUS](PROJECT_STATUS.md).
 - Tăng major khi thay đổi contract gây mất tương thích; minor cho chức năng tương thích; patch cho sửa lỗi. Không dùng tên phiên bản để suy registry migration.
 
+## Trạng thái kiểm ngày 06/11/2026
+
+Repo hiện chưa có tag hoặc GitHub Release. Tag `v2.1.0` có sẵn tại máy trỏ `4963d06`, không bao gồm bản hợp nhất `7a0fcbf`. Không gán các thay đổi sau tag vào release 2.1.0 hoặc đẩy tag cũ lên rồi coi đó là bản hiện hành. Release draft, asset và settings của repository không tự chuyển khi merge Git.
+
+Package/lockfile đang giữ phiên bản nền 2.1.0. Các thay đổi tiếp theo được ghi tại [Chưa phát hành](../CHANGELOG.md#chưa-phát-hành); chọn phiên bản mới trước phát hành (dự kiến minor 2.2.0 cho gói quyền/URL), đồng bộ package/lockfile, chạy CI rồi tạo tag mới tại đúng commit. Chưa công bố stable hoặc chuyển tag trong đợt rà soát này.
+
 ## Đóng gói
 
 Từ commit đã review, chạy Node.js24:
 
 ```sh
 npm run release:package -- HEAD
-# Sau khi có tag:
-npm run release:package -- v2.1.0
+# Chỉ sau khi đã tăng phiên bản và tạo tag tương ứng:
+# npm run release:package -- v2.2.0
 ```
 
-Công cụ chỉ đọc cây Git của commit đã chọn, kiểm phiên bản/giấy phép/đường dẫn/secret và tạo trong `dist/releases/vX.Y.Z/`:
+Công cụ chỉ đọc cây Git của commit đã chọn, kiểm phiên bản/giấy phép/đường dẫn/secret và tạo trong `dist/releases/vX.Y.Z/`. Chạy bằng `HEAD` là kiểm gói, không chứng nhận phát hành; kiểm output trước khi chia sẻ. Giữ tiền tố archive `csat-portal` để tương thích công cụ hiện có; tên package là `csat-learning-portal`.
 
 | Tệp | Nội dung |
 |---|---|
@@ -44,7 +50,7 @@ Kiểm checksum bằng `sha256sum -c SHA256SUMS` hoặc PowerShell `Get-FileHash
 
 - About: mô tả CSAT Portal, homepage chuẩn, topics liên quan; README, LICENSE, SECURITY và hướng dẫn đóng góp.
 - Ruleset main: PR/reviewer, hai check bắt buộc, chặn force-push/xóa; chủ repo cân nhắc bypass cho quy trình vận hành trước khi bật.
-- Security: đã bật Dependabot alerts, secret scanning/push protection và private vulnerability reporting khi kiểm05/11/2026. Không bật tự tạo bản sửa dependency; dùng kênh riêng cho báo cáo nhạy cảm.
+- Security: kiểm riêng trên repo này; bằng chứng bật tính năng của môi trường trước không chuyển theo Git. API ngày 06/11 trả 403/404 cho protection, Dependabot/secret scanning nên chưa xác nhận được các chức năng này. Không coi lỗi API là không có cảnh báo; báo cáo riêng theo SECURITY.
 - Quyền thành viên tối thiểu, bảo vệ tài khoản bằng2FA; kiểm Vercel Git integration và runtime24.
 - Visibility public làm toàn bộ lịch sử nhánh/tag có thể được đọc. Quét hiện tại không chứng minh sạch lịch sử; làm sạch lịch sử, thu hồi secret hoặc gỡ artifact cần phạm vi được duyệt riêng.
 

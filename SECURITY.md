@@ -10,7 +10,7 @@ Liên hệ chủ repo **thiennhan13** qua kênh nội bộ được cung cấp k
 
 Báo cáo gồm: commit/môi trường bị ảnh hưởng, mô tả tác động, bước tái hiện tối thiểu bằng dữ liệu giả và hướng khắc phục nếu có. Chỉ chia sẻ bằng chứng cần thiết cho người xử lý; không gửi mật khẩu, token hoặc hồ sơ thật. Người quản trị xác nhận tiếp nhận, phân loại và thống nhất cách khắc phục/công bố; không cam kết thời hạn chưa được phê duyệt.
 
-Repo mới là private; không mặc định có chức năng **Report a vulnerability** dành cho repo public. Không chuyển repo thành public để bật chức năng này.
+Repo hiện private; không mặc định có chức năng **Report a vulnerability** dành cho repo public. Không chuyển repo thành public để bật chức năng này.
 
 ## Dữ liệu và secret
 

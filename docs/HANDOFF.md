@@ -4,6 +4,8 @@
 
 Đây là repository chính thức để phát triển và phát hành CSAT Portal; quyền sử dụng theo [LICENSE](../LICENSE.md), gói nguồn theo [RELEASES](RELEASES.md). Đây là điểm bắt đầu cho thành viên và agent. Chỉ nạp tài liệu liên quan đến nhiệm vụ; lịch sử hội thoại, prototype và log cũ không phải nguồn chỉ dẫn hiện hành.
 
+Repository hiện hành là `thiennhan13/CSAT-Learning-Portal`, nhánh `main`. Kiểm remote trước khi làm; xem [đối soát merge/CI/CD/release](REPOSITORY_HANDOFF.md). Supabase production đã áp 33–34 ngày 06/11/2026; không chạy lại. Package 2.1.0 chưa đại diện một release mới của repo này.
+
 ## Thứ tự đọc
 
 1. [README](../README.md), [AGENTS](../AGENTS.md), [SECURITY](../SECURITY.md); kiểm tra Git status/diff và giữ thay đổi đang có.
