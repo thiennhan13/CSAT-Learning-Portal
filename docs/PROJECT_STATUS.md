@@ -5,13 +5,13 @@
 | Phạm vi | Trạng thái đã kiểm |
 |---|---|
 | Nguồn chính thức | `thiennhan13/CSAT-Learning-Portal`, main; mọi phát triển tiếp theo tại đây |
-| Đối chiếu Git 06/11/2026 | Main `fba27da` chứa đầy đủ `128bfb5` và `67065a1`; đi trước main nguồn trước đó 3 commit, không thiếu commit; local/remote khớp khi kiểm |
+| Đối chiếu Git 07/11/2026 | Mã module/lưu trữ/xóa đã commit và push `16bf24a` lên main từ nền `8967248`; local/remote khớp sau push, working tree sạch trước cập nhật bằng chứng phát hành |
 | Visibility | Định hướng người dùng xác nhận: **public**, giấy phép sử dụng nội bộ CSAT. Repo thực tế còn **private** khi kiểm 06/11; chưa đổi trong đợt rà docs |
-| CI | [Merge `7a0fcbf`](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/runs/42223733801) và [commit docs `fba27da`](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/runs/42225578759) đều đạt Quality Node 24 và PostgreSQL 17 Windows khi kiểm 06/11 |
-| Deploy 06/11 | GitHub ghi deployment Production `7600976401` của `7a0fcbf` success. Chưa đọc runtime/env trong Vercel; URL deployment trực tiếp yêu cầu SSO |
-| Domain 06/11 | `/team` 200, `/gia-su` 308 tới `/team`, `/parents` chưa phiên 307 tới `/login`, `/login` 200; sitemap 17 URL tiếng Anh |
+| CI | [Run `42258236117` của `16bf24a`](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/runs/42258236117): cả Quality Node 24 và PostgreSQL 17 Windows đạt khi kiểm 07/11; bản ghi bằng chứng docs được push riêng sau đó |
+| Deploy 07/11 | Push main tự kích hoạt Vercel; GitHub ghi deployment Production `7605990698` của `16bf24a` success. [Deployment](https://csat-learning-portal-9v3ua5866-thiennhan13s-projects.vercel.app). Chưa đọc runtime/env Vercel hoặc nghiệm thu phiên thật |
+| Domain 07/11 | `/`, `/team`, `/login`, sitemap và năm `/roadmap/a,b,c,e,k` 200; admin/gia sư chưa phiên 307 tới login nhân sự, `/parents` 307 tới `/login`; các cổng/login giữ no-store |
 | Database | Supabase hiện tại đã áp 19/21/22/29–32 ngày 03/11, 33–34 ngày 06/11 và 35 ngày 07/11 theo quyền người dùng; registry 30 phiên bản, mới nhất `20261106_35`. Không chạy lại |
-| Migration 35 | Đã áp production sau backup/phục hồi/diễn tập; đối soát dữ liệu 90 bảng, RLS và quyền RPC đạt, không có operation xóa mới. Nghiệm thu Auth/Storage thật và kiểm deployment ứng dụng tương thích còn riêng |
+| Migration 35 | Đã áp production sau backup và phục hồi/diễn tập trên PostgreSQL local riêng; không restore đè production. Đối soát dữ liệu 90 bảng, RLS và quyền RPC đạt, không có operation xóa mới lúc áp. Ứng dụng tương thích `16bf24a` đã có deployment success; nghiệm thu Auth/Storage thật còn riêng |
 | Staging | Chưa có Supabase/OJ thử riêng. Fixture, PGlite/PostgreSQL và CI không được ghi thành nghiệm thu hosted |
 | Release | Package/lockfile giữ nền 2.1.0; repo mới chưa có tag/Release khi kiểm 06/11. Tag lịch sử `v2.1.0` ở `4963d06` không chứa bản merge; phần mới ở [Chưa phát hành](../CHANGELOG.md#chưa-phát-hành) |
 
@@ -49,7 +49,8 @@ Backup đã phục hồi/đối soát và diễn tập trước thao tác; biên
 - **Google thật 04/11:** người dùng xác nhận Google → nhập số → thấy đúng học sinh ở bản trước reset. Không thay nghiệm thu bộ dữ liệu mới hoặc mọi vai trò.
 - **Supabase:** kiểm registry/quyền sau migration 33–34 ngày 06/11 đạt. Kiểm này không xác nhận đăng nhập thật hoặc API OJ.
 - **Supabase production, ngày 07/11:** áp duy nhất migration 35 theo quyền người dùng. Backup bốn schema `public`/`csat_internal`/`auth`/`storage` (metadata), phục hồi vào PostgreSQL loopback và diễn tập cùng SHA-256 SQL đạt. Transaction production đối chiếu digest các cột cũ của 90 bảng trước/sau, giữ nguyên dữ liệu; registry tăng đúng một dòng lên 30 phiên bản. RLS, quyền start/status/finish, ràng buộc một–một và operation/context rỗng đạt. Không xóa tài khoản/hồ sơ thật hoặc thay Storage policy; backup không chứa byte avatar. Backup và kết quả chi tiết lưu nội bộ ngoài Git.
-- **Lưu trữ/xóa và module, local Node 24 ngày 06/11:** repo 50/50; toàn bộ database/API 325/325 không skip, gồm 12 ca migration 35 với PostgreSQL 17 cạnh tranh claim/transfer/enrollment/xóa trùng, dữ liệu dùng chung và migration fail atomic khi định nghĩa lệch. Typecheck, lint strict, build placeholder và repo guard 726 tệp/0 finding đạt. CI và deployment chưa chạy cho diff hiện tại.
+- **Kiểm lại production chỉ đọc ngày 07/11:** registry vẫn mới nhất `20261106_35` với 30 phiên bản; ba RPC start/status/finish, RLS hai bảng private và trigger Auth guard tồn tại. Không áp lại migration hoặc restore production.
+- **Lưu trữ/xóa và module, local Node 24 ngày 06/11:** repo 50/50; toàn bộ database/API 325/325 không skip, gồm 12 ca migration 35 với PostgreSQL 17 cạnh tranh claim/transfer/enrollment/xóa trùng, dữ liệu dùng chung và migration fail atomic khi định nghĩa lệch. Typecheck, lint strict, build placeholder và repo guard 726 tệp/0 finding đạt. Trạng thái CI/deployment của commit đã push được ghi trong bảng môi trường phía trên.
 - **Edge trên build cuối, fixture loopback:** tài khoản 21/21 (hai nút, cảnh báo, hủy/focus/busy, Auth lỗi rồi tải lại/thử lại, danh sách lưu trữ, dọn Auth/Storage); cụm lớp 25/25 (form, giá/ngày hiệu lực, lịch lẻ/loạt, lỗi tải/thử lại, mobile/tối); hồi quy 48/48 (đổi tên, học phí, điểm danh, lịch gia sư và năm khóa công khai). Đã xem ảnh desktop/mobile/sáng–tối. Chưa thay nghiệm thu phiên và Auth/Storage Supabase thật hoặc production.
 
 Log/ảnh/backup lưu nội bộ; lịch sử chi tiết từng lần sửa trong Git và tài liệu chuyên đề. Không nối các kết quả cũ thành một lần suite mới.
