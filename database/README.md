@@ -6,6 +6,8 @@ Migration **35** bổ sung Lưu trữ/Xóa hoàn toàn theo lựa chọn admin, 
 
 ## Google, grants và reset
 
+Migration **36** (`20261107_36`) nối thông báo đơn mới tới ba Gmail theo quyết định 07/11, cần 19/34/35. Đã áp Supabase production ngày **07/11/2026** sau backup/restore và diễn tập local riêng: registry 31 phiên bản, bảo toàn dữ liệu 92 bảng, trigger/RLS/quyền đạt, không backfill đơn cũ. Cron chỉ xử lý hàng có marker mới. [Triển khai và kiểm nhận](../docs/EMAIL_VERCEL_SETUP_20260914.md). Giữ migration đã áp; không chạy lại 35/36/reset/master schema. Thực nhận ba Gmail cần nghiệm thu riêng.
+
 Migration30–32 gồm Google/phone claim một–một, contact/student atomic, certificates, tutor receipts và OJ accounts. [Runbook chuyển đổi/reset](../docs/PORTAL_GOOGLE_GRANTS_ROLLOUT.md). Đã áp19/21/22/29/30/31/32 trên Supabase hiện tại ngày03/11 sau backup/phục hồi và rehearsal; registry27 phiên bản, mới nhất32. Kiểm lại04/11 đạt; ứng dụng tương thích đã deploy, nghiệm thu phiên/Storage/OJ thật còn chờ. Không chạy lại các migration này hoặc26 để triển khai Google. Migration28 cũ được giữ lịch sử,32 thu hồi RPC bindings nếu có.
 
 Quyết định04/11 thay phạm vi03/11: dùng `scripts/portal-reinitialize.cjs` cho đợt một lần đã được phép, giữ Auth/tutors/hồ sơ/Storage/intake/lịch sử/catalog/registry/audit, xóa lớp/học sinh/phụ huynh/liên kết/phát sinh rồi nhập lớp mẫu. Đã backup/phục hồi90 bảng, diễn tập reset+import và thực hiện trên Supabase hiện tại; không chạy lại. `portal-activity-reset.cjs` vẫn là công cụ riêng chỉ xóa phát sinh/giữ lớp; `portal-reset.cjs --apply` cũ tiếp tục bị chặn. [Phạm vi và kiểm chứng](../docs/DATABASE_REINITIALIZATION_20261104.md).
@@ -48,6 +50,7 @@ Registry bắt đầu từ 05; thiếu dòng 01–04 không có nghĩa phải ch
 | 33 | Tách quyền admin/gia sư/Google phụ huynh, bảo vệ RPC và RLS; cần 32 |
 | 34 | Chấp nhận URL đăng ký tiếng Anh và URL cũ; cần 24 |
 | 35 | Lưu trữ/xóa hoàn toàn học sinh/gia sư/phụ huynh; operation Auth/Storage và dọn dữ liệu riêng có audit; cần 34 |
+| 36 | Hàng đợi thông báo nguyên tử cho đơn mới, ba Gmail, marker tách legacy và RPC worker service-only; cần 19/34/35 |
 
 20 chỉ phụ thuộc 17, nên có thể có 20 trong khi 18/19 chưa áp dụng. 21 cần 19 và 20; 22 cần 21; 23 chỉ cần 20 và bảo toàn các trường 21/22 nếu có. Có thể phát hành 23 độc lập; kiểm thử xác nhận 21/22 áp sau vẫn giữ aggregate. Dependency hồ sơ là **19 →21 →22** (cần18/20 theo precondition); chuỗi này đã có trong registry hiện tại, không chạy lại. Xác minh registry trước mọi thao tác. Không chỉnh migration đã phát hành; sửa bằng migration mới sau số cuối thực tế. Migration26 đã áp cùng RLS, mọi sửa đổi tiếp theo dùng migration mới.
 
@@ -70,6 +73,7 @@ Intake hiện hành dùng18/24/34, chương trình dùng23/25, Google và phân 
 [Preflight](verification/20261012_backend_preflight.sql) và [postflight](verification/20261012_backend_postflight.sql) đều READ ONLY, trả aggregate/grants/digest, không PII. Lưu kết quả nội bộ; chạy lại preflight sau thay đổi schema để đối chiếu digest lịch sử/nháp/công bố/tài chính. Digest classes bỏ cột program mới, parent_accounts bỏ auth_uid; các phần còn lại phải giữ nguyên khi không có ghi nghiệp vụ. Postflight backend mô tả hợp đồng tại migration 26, không dùng nguyên kỳ vọng Auth cũ để kết luận 27 lỗi. Sau 27 dùng thêm [verification hiện hành](verification/20261014_parent_phone_access.sql) cho quyền RPC/phiên lookup; provisioning Auth đã ngừng. Giữ kiểm chứng không có outbox từ đơn mới và digest bảo toàn. Không dùng SQL kiểm tra để cấp user hoặc sửa hồ sơ.
 
 - `verification/`: đọc từng file trước khi chạy. Phần lớn là SQL kiểm tra; **`20260923_tutor_avatar_storage_setup.sql` có ghi**, tạo bucket và policy, cần cho phép đúng môi trường.
+  Kỳ vọng `registration_outbox_rows=0` của postflight 24/26 chỉ áp dụng trước migration 36. Sau 36, đơn v2 mới phải có đúng một hàng đợi; kiểm marker/recipient và bảo toàn dữ liệu theo [runbook email](../docs/EMAIL_VERCEL_SETUP_20260914.md).
 - `maintenance/20260923_student_phone_fallback.sql`: thao tác dữ liệu một lần đã dùng, có guard/audit; không phải chính sách tự copy số cho hồ sơ mới và không chạy mặc định khi onboarding.
 - `tests/`: dữ liệu giả + kiểm tra quyền/bảo toàn/concurrency. Giữ fixture cũ vì kiểm tra nâng cấp, không xóa vì trông giống schema trùng.
 - `upgrade-*.sql`, baseline, seed/tag cũ: có vai trò kiểm thử/khởi tạo/lịch sử; không xóa trước khi xác minh mọi nơi tham chiếu.

@@ -1,6 +1,6 @@
 # Thiết lập Vercel–Supabase và phát hành CSAT Portal
 
-Cấu hình Google/grants ở [runbook hiện hành](PORTAL_GOOGLE_GRANTS_ROLLOUT.md), trạng thái thật ở [PROJECT_STATUS](PROJECT_STATUS.md). Supabase hiện tại đã có migration đến34; reset/nhập lại đã xong. Môi trường khác đối chiếu registry trước thao tác, không chạy lại các bước lịch sử.
+Cấu hình Google/grants ở [runbook hiện hành](PORTAL_GOOGLE_GRANTS_ROLLOUT.md), trạng thái thật ở [PROJECT_STATUS](PROJECT_STATUS.md). Supabase hiện tại đã có migration đến 36; reset/nhập lại đã xong. Thông báo đơn mới cần deployment/cờ Vercel và [cấu hình email](EMAIL_VERCEL_SETUP_20260914.md); người dùng xác nhận Resend thành công, chưa kiểm thực nhận ba Gmail. Môi trường khác đối chiếu registry trước thao tác, không chạy lại các bước lịch sử.
 
 ## Phát hành giao diện công khai
 
@@ -24,8 +24,9 @@ Dùng tài liệu này làm đầu mối cấu hình cho mã đến migration27.
 | Admin, gia sư, cổng phụ huynh | Có | Supabase đúng môi trường, migration và liên kết tài khoản/dữ liệu |
 | Hồ sơ, giới thiệu, thành tích gia sư | Có | Migration 22 |
 | Avatar | Có | Migration 22 và bucket/policy riêng bên dưới; không cần API CSATOJ |
-| Form đăng ký lưu Portal | Đã phát hành; nghiệm thu đơn hợp lệ đến admin còn chờ | Migration18/24, hash key, cờ tiếp nhận và admin xử lý; đơn mới không tạo outbox/email |
-| Thư tư vấn, nhắc tháng, tổng hợp admin | Chưa bật | Resend, domain gửi được xác minh, kiểm thử và sửa lỗi cron còn mở |
+| Form đăng ký lưu Portal | Đã phát hành; nghiệm thu đơn hợp lệ đến admin còn chờ | Migration18/24/34, hash key, cờ tiếp nhận và admin xử lý |
+| Thông báo đơn mới | Migration 36 đã áp, cần kiểm deployment/cờ gửi và thực nhận | Resend do người dùng xác nhận thành công; theo [runbook](EMAIL_VERCEL_SETUP_20260914.md), kiểm cả ba Gmail |
+| Nhắc tháng, tổng hợp admin | Chưa bật | Sửa MAIL-01/02 và nghiệm thu riêng; không thuộc thông báo đơn |
 | Số bài/ranking CSATOJ | Adapter đã có, nghiệm thu thật còn chờ | Cấu hình grants/accounts, mapping và quyền hợp lệ; nhập API key đơn thuần chưa đủ |
 
 Thiếu Resend không làm hỏng build hay các tính năng không gửi thư khi giữ công tắc tắt. Thiếu schema hoặc Supabase key lại ảnh hưởng các chức năng dùng database. Thiếu bucket khiến thao tác tải ảnh thất bại; lưu hồ sơ chữ không cần bucket.
@@ -60,8 +61,8 @@ Vào Settings → Environment Variables, chọn **Production**. Nhập giá tr�
 | `TURNSTILE_LOGIN_ENABLED` | `true` khi cấu hình widget đầy đủ | Production đã bật; chỉ cho login |
 | `TURNSTILE_SITE_KEY` | Site Key công khai của widget Managed | Truyền có chọn lọc vào trang login |
 | `TURNSTILE_SECRET_KEY` | Secret Key cùng widget, chỉ server | Không NEXT_PUBLIC; xem [CAPTCHA](LOGIN_CAPTCHA.md) |
-| `CONSULTATIONS_EMAIL_ENABLED` | `false` | Giữ tắt tới khi nghiệm thu gửi |
-| `CSAT_EMAIL_FROM` | Địa chỉ được chốt thuộc domain Resend `portal.csatoj.vn`; đề xuất `CSAT <thongbao@portal.csatoj.vn>` | Xác nhận domain và cập nhật guard/test gửi mẫu còn dùng `notify.csatoj.vn` trước khi gửi |
+| `CONSULTATIONS_EMAIL_ENABLED` | `false`, sau cấu hình chuyển `true` và Redeploy | Theo [rollout thông báo đơn](EMAIL_VERCEL_SETUP_20260914.md); không bật email tháng |
+| `CSAT_EMAIL_FROM` | `CSAT <thongbao@portal.csatoj.vn>` khi domain verified | Dùng domain gửi được Resend xác minh; không dùng Gmail làm From |
 | `CSAT_EMAIL_REPLY_TO` | `csattutor@gmail.com` | Đặt trước khi bật email tháng |
 | `RESEND_API_KEY` | Khóa Sending access, giới hạn domain đã xác minh | Chưa kiểm chứng cấu hình hiện tại; không dùng khóa giả để vượt kiểm tra cấu hình |
 

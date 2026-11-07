@@ -107,7 +107,7 @@ flowchart LR
 | Kế toán | billing_periods/sessions/items, adjustments, payments/payment_events | Chốt atomic, chứng từ gốc giữ nguyên, điều chỉnh và thu/hoàn qua ledger |
 | Học tập | templates/defaults, learning_records/history, reviews/corrections | Nháp/công bố, revision và giáo án hiệu lực |
 | Gia sư | tutor_public_profiles, tutor_avatar_assets | Ownership/revision, lưu hiển thị ngay, ảnh đang dùng không bị cleanup |
-| Đăng ký | consultation_requests, consultation_status_history | Intake v2 lưu chung, request ID/revision/audit; không tạo email |
+| Đăng ký | consultation_requests, consultation_status_history, consultation_email_outbox | Intake v2 lưu chung, request ID/revision/audit; migration 36 xếp hàng thông báo atomically cho đơn mới |
 | OJ | student_oj_accounts, oj_connection_operations, class organizations/session contests | Grant revision tách Portal revision, pending không cấp dữ liệu |
 | Nội bộ | csat_internal schema_migrations, budgets/operation results | Không mở bảng nội bộ trực tiếp cho client |
 
@@ -157,7 +157,9 @@ Giữ Archivo; CSS public trong scope public, Portal có layout/palette riêng v
 
 Turnstile chỉ ở login, server Siteverify kiểm token/hostname/action. CSP Report-Only; Bot Protection Log theo quyết định hiện hành. Không tự enforce/nới quyền. [Bảo mật](../.github/SECURITY.md), [CAPTCHA](LOGIN_CAPTCHA.md).
 
-Cron trong vercel.json là `0 1 28 * *` UTC (08:00 Việt Nam), chỉ nhắc/tổng hợp khi được bật. Intake v2 không tạo mail, MAIL-01/02 còn mở. [Email/vận hành](FREE_TIER_OPERATIONS.md).
+Thông báo đơn: migration 36 thêm trigger `registration_notification` trên đơn mới, dựng payload văn bản với ba Gmail cố định, Reply-To khách nếu có; không backfill hoặc thay payload legacy. `/api/consultations` gọi `sendConsultationEmail` trong Next `after()` sau xác nhận lưu. Module server-only kiểm Production/cờ/key trước khi claim; RPC cũ giữ lease, payload/sender đóng băng, tối đa ba lần trong 23 giờ và khóa Resend ổn định. Lỗi gửi không thay kết quả tiếp nhận đơn.
+
+Cron trong `vercel.json` giữ lịch tháng `0 1 28 * *` UTC và thêm `/api/cron/consultation-emails` lịch ngày `0 0 * * *`. Route mới tự kiểm Bearer `CRON_SECRET`, có ngoại lệ proxy đúng đường dẫn, chỉ lấy hàng có `registration_notification=true`, tối đa 20 ứng viên và 50 giây/lượt. Lịch ngày không bảo đảm retry nhanh trong cửa sổ 23 giờ; admin có thể retry qua API hiện có và đối soát thư mơ hồ. Email tháng vẫn tắt, MAIL-01/02 còn mở. [Runbook email](EMAIL_VERCEL_SETUP_20260914.md), [vận hành](FREE_TIER_OPERATIONS.md).
 
 Test/preview dùng dữ liệu giả, Edge local/Chromium CI. Script audit/maintenance/email/avatar phải đọc chế độ và môi trường trước chạy; preview/dry-run không thay quyền apply/send. Reset một lần 04/11 đã xong, không là bước deploy. [Biên bản](DATABASE_REINITIALIZATION_20261104.md).
 

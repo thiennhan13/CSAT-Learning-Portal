@@ -71,7 +71,7 @@ Hashtag tổng quan:
 | `school_year`, `message`, `source_path` | Nội dung giới hạn độ dài và route whitelist |
 | `consent`, `website` | consent true; honeypot website phải rỗng (chỉ ở API, không lưu trong data) |
 
-API kiểm tra Origin/content type/body/rate limit; chỉ nhận khi `CONSULTATIONS_ENABLED=true`. RPC ghi yêu cầu, **không tạo outbox hoặc gửi email**. Admin đọc dữ liệu cũ/mới và đổi trạng thái có revision/audit. Không viết lại payload cũ hoặc suy rằng hồ sơ legacy thiếu consent đã đồng ý. Học liệu không gửi API trong phạm vi này. Hướng dẫn nghiệm thu và chuyển đổi xem [BACKEND_COMPLETION](BACKEND_COMPLETION.md).
+API kiểm tra Origin/content type/body/rate limit; chỉ nhận khi `CONSULTATIONS_ENABLED=true`. Sau migration 36, RPC lưu đơn đồng thời xếp hàng thông báo tới ba Gmail đã chốt; gửi sau phản hồi, không làm mất đơn khi lỗi email. Trước 36, intake 24/34 không tạo outbox. Admin đọc dữ liệu cũ/mới và đổi trạng thái có revision/audit. Không viết lại payload cũ hoặc suy rằng hồ sơ legacy thiếu consent đã đồng ý. Học liệu không gửi API trong phạm vi này. Xem [backend](BACKEND_COMPLETION.md) và [email Vercel](EMAIL_VERCEL_SETUP_20260914.md).
 
 ## K tùy chỉnh — thiết kế nguồn, phiên bản và lịch sử
 
@@ -97,4 +97,4 @@ Thành tích gia sư gắn đúng cá nhân trong component đã duyệt, không
 
 Kiểm chứng catalog đúng năm mã, A9/B15/C19 và thứ tự; C công khai nhưng CD nội bộ nguyên vẹn; E tuyển riêng, không mục tiêu quốc gia tự gán. Query/alias/default course phải tương thích. No-JS có nội dung/liên hệ; form không báo gửi giả.
 
-Nghiệm thu intake cần dữ liệu cũ/mới, consent/Origin, enum sai, idempotency, giới hạn tần suất, cờ tắt, trạng thái/revision admin và không tạo outbox. Khi triển khai K phối nguồn, thử quyền/source/version/trùng chủ đề/concurrency và nguồn cập nhật không đổi bản đã công bố. Trạng thái ghi [PROJECT_STATUS](PROJECT_STATUS.md), không coi mã local là đã vận hành production.
+Nghiệm thu intake cần dữ liệu cũ/mới, consent/Origin, enum sai, idempotency, giới hạn tần suất, cờ tắt, trạng thái/revision admin và thông báo đơn mới theo migration 36. Khi triển khai K phối nguồn, thử quyền/source/version/trùng chủ đề/concurrency và nguồn cập nhật không đổi bản đã công bố. Trạng thái ghi [PROJECT_STATUS](PROJECT_STATUS.md), không coi mã local là đã vận hành production.

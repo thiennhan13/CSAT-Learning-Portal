@@ -44,6 +44,16 @@ test('PostgreSQL: Google claims, tutor receipts, grant completion race and reset
   await Promise.all(clients.splice(0).map(c=>c.end()));stop();started=false;
   activeDataDir=path.join(runtime,'restored');fs.cpSync(backup,activeDataDir,{recursive:true});start();started=true;
   const restored=await connect(),afterRestore=await inspect(restored);assert.equal(afterRestore.token,before.token);
+  // New outbox trigger also serializes under real concurrent registrations/workers.
+  for(const name of ['20261106_35_account_removal.sql','20261107_36_registration_notifications.sql'])await restored.exec(fs.readFileSync(path.join(__dirname,'../migrations',name),'utf8'));
+  const worker=await connect();
+  for(const db of [restored,worker]){await db.exec('reset role');await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({role:'service_role'})]);await db.exec('set role service_role');}
+  const registration=randomUUID(),payload={schema_version:2,role:'parent',name:'Synthetic Parent',phone:'0912345678',email:'',level:'thcs',course:'A',goal:'beginner',background:'none',school_year:'8',message:'Synthetic only',source_path:'/enroll',consent:true};
+  const submissions=await Promise.all([restored,worker].map(db=>value(db,'select submit_registration($1,$2,$3)',[registration,JSON.stringify(payload),'a'.repeat(64)])));
+  assert.deepEqual(submissions,[registration,registration]);
+  const deliveries=await Promise.all([restored,worker].map(db=>value(db,'select claim_consultation_email($1,$2)',[registration,'CSAT <sender@example.test>'])));
+  assert.equal(deliveries.filter(Boolean).length,1);
+  await restored.exec('reset role');assert.equal(await value(restored,'select count(*)::int from consultation_email_outbox where request_id=$1',[registration]),1);
  }finally{
   for(const c of clients)await c.end();
   if(started)execFileSync(path.join(bin,'pg_ctl.exe'),['-D',activeDataDir,'-m','fast','-w','-t','30','stop'],{windowsHide:true,stdio:'ignore',timeout:40000});

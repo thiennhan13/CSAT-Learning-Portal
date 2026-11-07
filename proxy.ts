@@ -8,6 +8,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.json({ error: 'Portal đang bảo trì. Vui lòng quay lại sau.' }, { status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '300', 'X-Robots-Tag': 'noindex' } })
   }
   if (path === '/google8e5ffbef59a10505.html') return NextResponse.next({ request })
+  // This exact endpoint authenticates the scheduler's bearer secret itself.
+  if (path === '/api/cron/consultation-emails') return NextResponse.next({ request })
   if (path === '/privacy-policy' || path === '/enroll' || path === '/' || path === '/self-study' || path === '/free-resources' || path === '/achievements' || path === '/team' || path === '/posts' || /^\/posts\/[a-z0-9-]+$/.test(path) || path === '/roadmap' || /^\/roadmap\/(a|b|c|e|k|co-ban|nang-cao|advanced|basic|hsgqg|voi|prevoi|custom|tuy-chinh)$/.test(path) || path === '/sitemap.xml' || path === '/robots.txt' || path === '/llms.txt' || path === '/api/consultations' || path === '/api/consultations/status' || path === '/api/cron/monthly-reviews') {
     return NextResponse.next({ request })
   }

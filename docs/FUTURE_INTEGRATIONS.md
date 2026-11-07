@@ -1,10 +1,10 @@
 # Email có điều kiện và tích hợp CSATOJ
 
-Email chưa được mở phạm vi mới; các mục bên dưới là điều kiện/backlog, không phải tác vụ tự động phải thực hiện. CSATOJ đã có adapter grants/accounts; nghiệm thu thật còn chờ. [PROJECT_STATUS](PROJECT_STATUS.md), [setup](SETUP_VERCEL_SUPABASE.md).
+Thông báo đơn mới đã được yêu cầu ngày 07/11/2026, migration 36 đã áp production và người dùng xác nhận Resend thành công; kiểm deployment/cờ gửi và thực nhận theo [email Vercel](EMAIL_VERCEL_SETUP_20260914.md). Email tháng bên dưới vẫn là backlog riêng, chưa được bật. CSATOJ đã có adapter grants/accounts; nghiệm thu thật còn chờ. [PROJECT_STATUS](PROJECT_STATUS.md), [setup](SETUP_VERCEL_SUPABASE.md).
 
 ## 1. Phân biệt các tích hợp
 
-**Form website:** đăng ký đã nối intake v2 trong mã theo [catalog](PUBLIC_COURSE_CATALOG.md), có consent/idempotency/retry, kiểm tra Origin/rate limit và chỉ báo tiếp nhận sau khi API lưu. `submit_registration` không tạo outbox/email. Học liệu giữ sao chép/liên hệ. Production đã bật tiếp nhận; nghiệm thu đơn hợp lệ đến admin còn chờ. Giữ các cờ gửi tắt. Đọc [PUBLIC_WEBSITE](PUBLIC_WEBSITE.md) và [runbook](BACKEND_COMPLETION.md); cấu hình key không thay nghiệm thu.
+**Form website:** intake v2 có consent/idempotency/retry, Origin/rate limit và chỉ báo tiếp nhận sau lưu. Migration 36 thêm hàng đợi thông báo cùng transaction cho đơn mới tới ba Gmail; cần áp SQL và deploy/cấu hình/nghiệm thu riêng. Học liệu giữ sao chép/liên hệ. Production đã bật tiếp nhận; chưa coi email đã hoạt động chỉ từ mã local hoặc cấu hình key. Đọc [PUBLIC_WEBSITE](PUBLIC_WEBSITE.md), [backend](BACKEND_COMPLETION.md) và [runbook email](EMAIL_VERCEL_SETUP_20260914.md).
 
 | Thành phần | Vai trò | Trạng thái |
 |---|---|---|
@@ -63,10 +63,10 @@ node scripts/email-smoke.cjs --id=<UUID-v4> --kind=reminder
 Các kind: `consultation`, `reminder`, `digest`. Công cụ dùng biến môi trường của tiến trình, không tự nạp file `.env`; truyền secret bằng cơ chế quản lý secret, không ghi lên dòng lệnh. Công cụ gửi mẫu riêng không dựa vào công tắc email tháng; chỉ thêm `--send` sau khi được phép. Nếu đổi sender khác mẫu đã duyệt, cần sửa guard và test của công cụ trước, không bỏ guard tùy tiện.
 
 8. Kiểm tra Resend tiếp nhận và Gmail thực nhận (cả Spam), tiếng Việt, link Portal, From/Reply-To; không coi accepted là đã tới Inbox.
-9. Tiếp nhận đơn và gửi thư là hai luồng độc lập. Intake v2 hiện không tạo outbox: cần duyệt và triển khai hợp đồng thông báo cho đơn mới, kiểm thử chống trùng/lỗi gửi rồi mới bật gửi. Không chỉ bật `CONSULTATIONS_EMAIL_ENABLED=true` vì cờ cũ không nối mail cho đơn v2. Đối soát hàng chờ cũ riêng; không tự gửi lại.
+9. Thông báo đơn mới hiện theo migration 36 và [runbook riêng](EMAIL_VERCEL_SETUP_20260914.md): ba Gmail cố định, không backfill hoặc tự gửi hàng chờ legacy. Chỉ bật `CONSULTATIONS_EMAIL_ENABLED` sau khi schema/mã/domain/key sẵn sàng. Không cần sửa MAIL-01/02 của email tháng để gửi thông báo đơn.
 10. Khi MAIL-01/02 đã sửa và nghiệm thu, điền người nhận tổng hợp trong `/admin/learning`, xem trước danh sách rồi bật email tháng. Bật lại Cron Jobs nếu trước đó đã Disable. Không cần redeploy riêng khi chỉ đổi checkbox lưu trong database.
 
-Cron giữ lịch tháng hiện có; không thêm scheduler retry trong đợt này. Admin kiểm tra sau 09:00 ngày 28, xử lý hàng chờ theo quyền; form tư vấn kiểm tra đầu/cuối ngày. Cron không tự công bố nhận xét hoặc chốt sổ. Không bổ sung email báo cáo tự động cho phụ huynh.
+Cron tháng giữ lịch hiện có; thông báo đơn mới có cron ngày dự phòng riêng theo runbook email. Admin kiểm tra sau 09:00 ngày 28 khi email tháng được bật, xử lý hàng chờ theo quyền; đơn tư vấn kiểm tra đầu/cuối ngày. Cron không tự công bố nhận xét hoặc chốt sổ. Không bổ sung email báo cáo tự động cho phụ huynh.
 
 Dừng gửi: tắt email tháng trong admin; tắt CONSULTATIONS_EMAIL_ENABLED và Redeploy; có thể Disable Cron Jobs để dừng lượt gọi mới. Không thu hồi được thư đã được nhà cung cấp tiếp nhận. Giữ hàng đợi/lịch sử để đối chiếu.
 
@@ -78,7 +78,7 @@ Dừng gửi: tắt email tháng trong admin; tắt CONSULTATIONS_EMAIL_ENABLED 
 |---|---|
 | Reply-To nhắc/tổng hợp | `CSAT_EMAIL_REPLY_TO` trên Vercel, rồi Redeploy |
 | Người nhận tổng hợp admin | Cấu hình `/admin/learning`, lưu database |
-| Người nhận thông tin tư vấn | Hiện cố định `csattutor@gmail.com` trong `lib/consultation-email.ts`; cần sửa mã và kiểm thử hoặc bổ sung cấu hình người nhận có validation |
+| Người nhận thông tin tư vấn | Migration 36 cố định ba Gmail đã chốt; đổi người nhận tương lai cần thay đổi có kiểm chứng, không sửa snapshot đã thử gửi |
 | Công cụ gửi mẫu | `scripts/email-smoke.cjs` đang cố định Gmail/sender; cập nhật guard và test nếu trung tâm muốn đổi |
 | Nội dung công khai/hướng dẫn | Rà soát nơi hiển thị địa chỉ liên hệ, chỉ thay địa chỉ được xác nhận |
 

@@ -4,6 +4,8 @@ Gói nguồn và checksum khi công bố sẽ nằm tại [GitHub Releases](http
 
 ## Chưa phát hành
 
+- Thông báo đơn đăng ký mới tới ba Gmail được chỉ định: migration 36 lưu hàng đợi cùng đơn, gửi sau phản hồi, chống trùng và cron ngày dự phòng. Đã áp SQL production ngày 07/11 sau backup/diễn tập và đối soát bảo toàn 92 bảng; có hướng dẫn cấu hình Resend/Vercel. Thực nhận ba Gmail cần nghiệm thu riêng. Email tháng vẫn tắt.
+
 - Thu gọn tài liệu ở gốc: CONTRIBUTING/SECURITY vào `.github/`, changelog vào `docs/`; gom hướng dẫn phát triển và quy định motion, bỏ theo dõi hướng dẫn agent/workflow local. Repo guard và đóng gói nguồn chặn force-add các tệp local.
 - Tách **Lưu trữ** và **Xóa hoàn toàn** cho học sinh/gia sư; phụ huynh xóa cứng. Thao tác học sinh xóa phụ huynh/Auth đi kèm và giải phóng số. Migration 35 bổ sung operation thử lại Auth/Storage và ngoại lệ dọn lịch sử riêng có audit; đã áp production ngày 07/11/2026, nghiệm thu Auth/Storage thật còn chờ.
 - Gom lịch học, học sinh/học phí và điều kiện lớp vào module lớp; tải snapshot có xử lý lỗi/phản hồi cũ, giá theo ngày hiệu lực và lệnh ghi có request ID. Dùng chung catalog công khai, gỡ action không còn caller và sửa gia sư tạo/hủy buổi gọi nhầm API admin.

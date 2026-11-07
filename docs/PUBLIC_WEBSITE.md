@@ -80,7 +80,7 @@ Vai trò còn Phụ huynh/Học sinh; cấp học Tiểu học/THCS/THPT. Không
 
 Không lưu liên hệ vào localStorage/sessionStorage hoặc URL. Rời/tải lại trang mất bản nhập. Clipboard bị chặn có bản chọn để sao chép thủ công; no-JS có liên hệ thật. Form học liệu không gọi API đăng ký.
 
-API dùng intake v2 và `submit_registration` (18→24), kiểm tra Origin/body/enum/consent, idempotency và rate limit. Đơn mới không outbox/email; admin tiếp nhận qua trạng thái có revision/audit. Production đã bật tiếp nhận; nghiệm thu một đơn hợp lệ đến admin còn chờ theo PROJECT_STATUS. Chi tiết ở [catalog](PUBLIC_COURSE_CATALOG.md) và [runbook](BACKEND_COMPLETION.md).
+API dùng intake v2 và `submit_registration` (18→24/34), kiểm tra Origin/body/enum/consent, idempotency và rate limit. Migration 36 bổ sung hàng đợi thông báo nguyên tử và gửi sau xác nhận lưu tới ba Gmail trung tâm; lỗi email không thay kết quả tiếp nhận. Admin xử lý trạng thái có revision/audit. Production đã bật tiếp nhận; rollout email và nghiệm thu một đơn tới admin/ba Gmail còn chờ theo PROJECT_STATUS. Chi tiết ở [catalog](PUBLIC_COURSE_CATALOG.md), [backend](BACKEND_COMPLETION.md) và [runbook email](EMAIL_VERCEL_SETUP_20260914.md).
 
 ## Tài nguyên phục vụ
 

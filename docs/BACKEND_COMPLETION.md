@@ -10,9 +10,9 @@ Tài liệu giữ hợp đồng ba luồng đã duyệt và tiêu chí nghiệm 
 - Nút **Đăng kí ngay** gửi trực tiếp, không bước xem lại; lỗi giữ dữ liệu để thử lại. Chỉ thông báo tiếp nhận khi database xác nhận lưu thành công.
 - `/admin/consultations` là mục “Đăng ký & tư vấn”: tổng hợp ba trạng thái, tìm tên/số, lọc khóa/nguồn/ngày theo giờ Việt Nam, phân trang 50 đơn. Dialog có liên hệ, sao chép số và lịch sử.
 - Admin đổi Mới → Đã liên hệ → Đã hoàn tất bằng revision và `consultation_status_history`; conflict buộc tải lại. Lỗi truy vấn không hiển thị thành số 0.
-- Đơn mới không tạo outbox/email, học sinh hoặc xếp lớp. Chưa có ghi chú nội bộ/phân công người xử lý. Học liệu giữ xem lại/sao chép/liên hệ.
+- Migration 36 bổ sung outbox nguyên tử cho đơn v2 mới; API gửi thông báo sau lưu tới ba Gmail đã chốt. Không tự tạo học sinh/xếp lớp, không gửi đơn cũ hàng loạt. Chưa có ghi chú nội bộ/phân công người xử lý. Học liệu giữ xem lại/sao chép/liên hệ.
 
-Email trung tâm là phần bổ sung sau: phải nối hợp đồng thông báo cho intake v2, không chỉ bật cờ gửi của luồng cũ. Lưu đơn độc lập gửi thư.
+Lưu đơn độc lập gửi thư; môi trường chưa áp 36 vẫn giữ hành vi không tạo outbox của migration 24/34. Cấu hình, rollout và phục hồi xem [runbook email](EMAIL_VERCEL_SETUP_20260914.md); email tháng chưa bật.
 
 ## Phân loại chương trình
 
@@ -41,7 +41,7 @@ Intake dùng18 →24 và URL mới34; phân loại lớp dùng23 →25; danh tí
 
 | Luồng | Tiêu chí nghiệm thu còn cần trên môi trường thật được phép |
 |---|---|
-| Đơn đăng ký | Gửi hợp lệ đến admin; retry/đồng thời không trùng; lỗi giữ bản nhập; quyền đọc và conflict revision đúng; không mail/outbox |
+| Đơn đăng ký | Gửi hợp lệ đến admin; retry/đồng thời không trùng; lỗi giữ bản nhập; quyền đọc và conflict revision đúng; sau 36 một hàng đợi/đơn, ba người nhận đúng và lỗi gửi không làm mất đơn |
 | Chương trình | A/B/AB/C và PreVOI/K đúng; đổi mã giữ giáo án nháp/công bố, C/D, học phí và lịch sử |
 | Phụ huynh | CAPTCHA và login hai vai trò; phiên hết hạn/thu hồi, hồ sơ khóa, một con/nhiều lớp, bài ngoài quyền bị từ chối |
 | Vận hành | Staging, kiểm chuỗi đầy đủ/tối thiểu, backup và phục hồi; fixture không thay Supabase thật |

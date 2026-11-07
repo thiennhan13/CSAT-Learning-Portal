@@ -1,7 +1,8 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { createHmac } from 'node:crypto';
 import { createAdminClient } from '@/lib/supabase/service';
 import { intakeSchema } from '@/lib/intake';
+import { sendConsultationEmail } from '@/lib/consultation-email';
 export const runtime='nodejs';
 export const maxDuration=30;
 function reply(body:object,status=200){return NextResponse.json(body,{status,headers:{'Cache-Control':'no-store'}});}
@@ -30,6 +31,13 @@ export async function POST(request:Request){
   const result=await db.rpc('submit_registration',{p_id:request_id,p_data:data,p_source_hash:sourceHash}).abortSignal(AbortSignal.timeout(7000));
   if(result.error){if(result.error.code==='P0429')return reply({error:'Bạn đã gửi nhiều yêu cầu gần đây. Vui lòng thử lại sau một giờ.'},429);if(result.error.code==='23505')return reply({error:'Mã yêu cầu đã được dùng cho nội dung khác. Vui lòng tải lại trang.'},409);return reply({error:'Chưa lưu được yêu cầu. Thông tin vẫn được giữ để bạn thử lại.'},503);}
   if(result.data!==request_id)return reply({error:'Chưa xác nhận được việc lưu đơn. Vui lòng thử lại với thông tin hiện tại.'},503);
+  // The durable outbox was committed with the registration. Email failure must
+  // never turn a saved application into a failed submission or require resubmission.
+  const deadline=Date.now()+20000;
+  try{after(async()=>{
+   try{await sendConsultationEmail(request_id,deadline);}
+   catch{console.error('registration_email_processing_failed');}
+  });}catch{console.error('registration_email_scheduling_failed');}
   return reply({ok:true,request_id},201);
  }catch{return reply({error:'Chưa lưu được yêu cầu. Vui lòng thử lại.'},503);}
 }
