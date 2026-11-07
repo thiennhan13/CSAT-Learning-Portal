@@ -7,12 +7,13 @@ function load(relative,s={}){const filename=path.join(root,relative),m=new Modul
  if(name==='@/lib/supabase/service')return {createAdminClient:()=>({rpc:(name,args)=>{(s.calls??=[]).push({name,args});const result=Promise.resolve(s.rpc?s.rpc(name,args):{data:args.p_id,error:s.dbError});result.abortSignal=()=>result;return result;}})};
  if(name==='@/lib/business-api')return {businessSession:async()=>s.adminDb?{supabase:s.adminDb}:{response:Response.json({error:'denied'},{status:s.denied||403})},businessError:()=>Response.json({error:'error'},{status:500})};
  if(name==='@/lib/consultation-email'&&s.mockMail)return {sendConsultationEmail:async()=>{s.sent=true;if(s.mailError)throw Error('fake');}};
+ if(name.startsWith('@/')&&name.endsWith('.json'))return require(path.join(root,name.slice(2)));
  if(name.startsWith('@/lib/'))return load(name.slice(2)+'.ts',s);
  if(name.startsWith('./')&&name.endsWith('.json'))return require(path.join(path.dirname(filename),name));
  if(name.startsWith('./')&&!name.endsWith('.json'))return load(path.relative(root,path.join(path.dirname(filename),name+'.ts')),s);
  return req(name);
  };m._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,filename);return m.exports;}
-function env(){process.env.CONSULTATIONS_ENABLED='true';process.env.CONSULTATIONS_HASH_KEY='synthetic-test-only-key';process.env.APP_ORIGIN='https://portal.example.test';delete process.env.VERCEL;delete process.env.CONSULTATIONS_EMAIL_ENABLED;}
+function env(){process.env.CONSULTATIONS_ENABLED='true';process.env.CONSULTATIONS_HASH_KEY='synthetic-test-only-key';process.env.APP_ORIGIN='https://portal.example.test';delete process.env.VERCEL;delete process.env.CONSULTATIONS_EMAIL_ENABLED;delete process.env.CONSULTATIONS_RECEIPT_ENABLED;}
 function request(body=input(),headers={}){return new Request('https://portal.example.test/api/consultations',{method:'POST',headers:{origin:'https://portal.example.test','content-type':'application/json',...headers},body:JSON.stringify(body)});}
 test('mapping never treats custom or university as HSGQG; public curriculum preserves the new approved topic codes and titles',()=>{const learning=load('lib/public-learning.ts');for(const level of ['thcs','thpt']){assert.equal(learning.recommendedProgram(level,'specialist'),'co-ban');assert.equal(learning.recommendedProgram(level,'thcs'),'co-ban');assert.equal(learning.recommendedProgram(level,'province'),'nang-cao');assert.equal(learning.recommendedProgram(level,'national'),'hsgqg');}assert.equal(learning.recommendedProgram('university','national'),'consultation');assert.equal(learning.recommendedProgram('thpt','custom'),'consultation');assert.equal(learning.validGoal('__proto__'),'undecided');for(const [slug,code] of [['co-ban','basic'],['nang-cao','advanced']]){const source=require('../../lib/learning-curriculum-20260922.json').find(t=>t.program===code);const stages=learning.publicStages(slug);assert.equal(stages.length,source.stages.length);assert.deepEqual(stages.flatMap(s=>s.lessons),source.stages.flatMap(s=>s.lessons.map(({code,title})=>({range:code,title}))));assert.doesNotMatch(JSON.stringify(stages),/Đề xuất|30 buổi|35 buổi/);}});
 test('public API denies foreign or missing origin, malformed/oversized input, honeypot and missing consent before DB',async()=>{env();const s={mockMail:true},route=load('app/api/consultations/route.ts',s);for(const headers of [{origin:'https://evil.test'},{origin:''}])assert.equal((await route.POST(request(input(),headers))).status,403);for(const patch of [{consent:false},{website:'bot'},{phone:'123'},{role:'admin'},{message:'a'.repeat(2001)},{program:'hsgqg'}])assert.equal((await route.POST(request({...input(),...patch}))).status,422);assert.equal((await route.POST(request({...input(),message:'a'.repeat(20000)}))).status,413);assert.equal(s.calls,undefined);});
@@ -31,9 +32,32 @@ test('mail is disabled locally and on preview even with keys; unconfigured produ
  process.env.VERCEL_ENV='production';for(const sender of ['', 'sender@example.test\r\nBcc:attacker@example.test']){process.env.CSAT_EMAIL_FROM=sender;assert.equal((await mail.sendConsultationEmail(input().request_id)).state,'unconfigured');}
  assert.equal(s.calls,undefined);
 });
-test('provider timeout stays failed and accepted responses use stable idempotency key with frozen payload',async()=>{env();process.env.VERCEL_ENV='production';process.env.CONSULTATIONS_EMAIL_ENABLED='true';process.env.RESEND_API_KEY='test-only';process.env.CSAT_EMAIL_FROM='sender@example.test';const original=global.fetch;try{const s={rpc:(name)=>({data:name==='claim_consultation_email'?{lease_id:'fake-lease',payload:{from:'frozen@example.test',to:['csattutor@gmail.com'],text:'synthetic'}}:true})},mail=load('lib/consultation-email.ts',s);let options;global.fetch=async(url,o)=>{options=o;return Response.json({id:'test-provider'});};assert.equal((await mail.sendConsultationEmail(input().request_id)).state,'accepted');assert.equal(options.headers['Idempotency-Key'],'csat-consultation-'+input().request_id);assert.equal(JSON.parse(options.body).from,'frozen@example.test');global.fetch=async()=>{throw Error('fake timeout');};assert.equal((await mail.sendConsultationEmail(input().request_id)).state,'failed');assert.equal(s.calls.at(-1).args.p_error,'transport_uncertain');}finally{global.fetch=original;delete process.env.CONSULTATIONS_EMAIL_ENABLED;delete process.env.VERCEL_ENV;}});
+test('provider timeout stays failed and accepted responses use stable idempotency key with frozen payload',async()=>{env();process.env.VERCEL_ENV='production';process.env.CONSULTATIONS_EMAIL_ENABLED='true';process.env.RESEND_API_KEY='test-only';process.env.CSAT_EMAIL_FROM='sender@example.test';const original=global.fetch;try{const s={rpc:(name)=>({data:name==='claim_registration_email'?{lease_id:'fake-lease',payload:{from:'frozen@example.test',to:['csattutor@gmail.com'],text:'synthetic'}}:true})},mail=load('lib/consultation-email.ts',s);let options;global.fetch=async(url,o)=>{options=o;return Response.json({id:'test-provider'});};assert.equal((await mail.sendConsultationEmail(input().request_id)).state,'accepted');assert.equal(options.headers['Idempotency-Key'],'csat-consultation-'+input().request_id);assert.equal(JSON.parse(options.body).from,'frozen@example.test');global.fetch=async()=>{throw Error('fake timeout');};assert.equal((await mail.sendConsultationEmail(input().request_id)).state,'failed');assert.equal(s.calls.at(-1).args.p_error,'transport_uncertain');}finally{global.fetch=original;delete process.env.CONSULTATIONS_EMAIL_ENABLED;delete process.env.VERCEL_ENV;}});
 
 test('intake requires the database to confirm the saved request ID',async()=>{env();const s={rpc:()=>({data:null,error:null})};assert.equal((await load('app/api/consultations/route.ts',s).POST(request())).status,503);});
+
+test('receipt has an independent switch and key, follows a failed staff attempt, and interleaves the recovery queues',async()=>{
+ env();process.env.VERCEL_ENV='production';process.env.CONSULTATIONS_EMAIL_ENABLED='true';process.env.CONSULTATIONS_RECEIPT_ENABLED='true';process.env.CSAT_EMAIL_FROM='CSAT <sender@example.test>';process.env.RESEND_API_KEY='test-only';
+ const fetch=global.fetch,timer=global.setTimeout;
+ try{
+  global.setTimeout=cb=>timer(cb,0);const sent=[];
+  const s={rpc:(name,args)=>{
+   if(name==='claim_registration_email')return {data:{lease_id:'lease-'+args.p_kind,payload:{to:[args.p_kind==='staff'?'csattutor@gmail.com':'parent@example.test'],text:args.p_kind}}};
+   if(name==='pending_consultation_emails'||name==='pending_registration_receipts')return {data:[input().request_id]};
+   return {data:true};
+  }};
+  global.fetch=async(url,options)=>{sent.push(options);return options.headers['Idempotency-Key'].startsWith('csat-consultation-')?Response.json({},{status:429}):Response.json({id:'receipt-provider'});};
+  const mail=load('lib/consultation-email.ts',s);
+  const result=await mail.sendConsultationEmail(input().request_id);assert.equal(result.state,'failed');assert.equal(result.receipt_state,'accepted');
+  assert.equal(sent[1].headers['Idempotency-Key'],'csat-registration-receipt-'+input().request_id);
+  assert.equal(s.calls.at(-1).name,'finish_registration_receipt');assert.equal(s.calls.at(-1).args.p_provider,'receipt-provider');
+  assert.ok(s.calls.find(c=>c.name==='claim_registration_email').args.p_templates.registration_receipt);
+  const batch=await mail.processConsultationEmails();assert.equal(batch.accepted,1);assert.equal(batch.failed,1);
+  assert.deepEqual(s.calls.filter(c=>c.name==='claim_registration_email').map(c=>c.args.p_kind),['staff','receipt','staff','receipt']);
+  process.env.CONSULTATIONS_EMAIL_ENABLED='false';const receiptOnly=await mail.sendConsultationEmail(input().request_id);assert.equal(receiptOnly.state,'disabled');assert.equal(receiptOnly.receipt_state,'accepted');
+  const before=sent.length;process.env.VERCEL_ENV='preview';await mail.sendConsultationEmail(input().request_id);assert.equal(sent.length,before);
+ }finally{global.fetch=fetch;global.setTimeout=timer;delete process.env.CONSULTATIONS_RECEIPT_ENABLED;delete process.env.VERCEL_ENV;}
+});
 
 test('registration drain honors persisted results, bounded time and stable provider payload without a real network',async()=>{
  env();process.env.VERCEL_ENV='production';process.env.CONSULTATIONS_EMAIL_ENABLED='true';process.env.RESEND_API_KEY='test-only';process.env.CSAT_EMAIL_FROM='sender@example.test';
@@ -41,16 +65,16 @@ test('registration drain honors persisted results, bounded time and stable provi
  try{
   global.setTimeout=cb=>timer(cb,0);let calls=0;
   const payload={from:'frozen@example.test',to:['csattutor@gmail.com','canhthotho2007@gmail.com','phantranthiennhan1310@gmail.com'],subject:'Synthetic',text:'Synthetic only'};
-  const s={rpc:(name,args)=>({data:name==='pending_consultation_emails'?[input().request_id,'30000000-0000-4000-8000-000000000002']:name==='claim_consultation_email'?{lease_id:'fixture',payload}:args.p_provider==='provider-fixture'})};
+  const s={rpc:(name,args)=>({data:name==='pending_consultation_emails'?[input().request_id,'30000000-0000-4000-8000-000000000002']:name==='claim_registration_email'?{lease_id:'fixture',payload}:args.p_provider==='provider-fixture'})};
   global.fetch=async(url,options)=>{calls++;assert.deepEqual(JSON.parse(options.body),payload);if(calls===2)return Response.json({},{status:429});return Response.json({id:'provider-fixture'});};
   const mail=load('lib/consultation-email.ts',s),result=await mail.processConsultationEmails();
   assert.equal(result.accepted,1);assert.equal(result.failed,1);assert.equal(calls,2);assert.equal(s.calls[0].args.p_limit,20);
   assert.equal(s.calls.at(-1).args.p_error,'provider_http_429');
   const deferred=await mail.processConsultationEmails(Date.now());assert.equal(deferred.deferred,1);assert.equal(calls,2);
   const broken={rpc:()=>({error:{code:'offline'}})};await assert.rejects(()=>load('lib/consultation-email.ts',broken).processConsultationEmails(),/queue unavailable/);
-  const lost={rpc:name=>({data:name==='claim_consultation_email'?{lease_id:'fixture',payload}:false})};
+  const lost={rpc:name=>({data:name==='claim_registration_email'?{lease_id:'fixture',payload}:false})};
   global.fetch=async()=>Response.json({id:'provider-fixture'});await assert.rejects(()=>load('lib/consultation-email.ts',lost).sendConsultationEmail(input().request_id),/persistence failed/);
-  const invalid={rpc:name=>({data:name==='claim_consultation_email'?{lease_id:'fixture',payload}:true})};
+  const invalid={rpc:name=>({data:name==='claim_registration_email'?{lease_id:'fixture',payload}:true})};
   global.fetch=async()=>Response.json({id:''});assert.equal((await load('lib/consultation-email.ts',invalid).sendConsultationEmail(input().request_id)).state,'failed');
   assert.equal(invalid.calls.at(-1).args.p_provider,null);assert.equal(invalid.calls.at(-1).args.p_error,'provider_invalid_response');
  }finally{global.fetch=fetch;global.setTimeout=timer;delete process.env.CONSULTATIONS_EMAIL_ENABLED;delete process.env.VERCEL_ENV;}

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { businessSession, businessError } from '@/lib/business-api';
 import { sendConsultationEmail } from '@/lib/consultation-email';
 export const runtime='nodejs';
-export const maxDuration=30;
+export const maxDuration=60;
 const schema=z.discriminatedUnion('action',[
  z.object({action:z.literal('status'),request_id:z.uuid(),status:z.enum(['new','contacted','completed']),revision:z.number().int().positive()}).strict(),
  z.object({action:z.literal('retry'),request_id:z.uuid()}).strict(),

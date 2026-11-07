@@ -54,7 +54,7 @@ app/          Route, layout và API
 components/   Giao diện dùng chung và theo nghiệp vụ
 features/     Các module chức năng
 lib/          Hợp đồng dữ liệu, quyền, catalog và tích hợp
-content/      Chuyên đề học tập
+content/      Chuyên đề học tập và mẫu email
 database/     Migration và kiểm thử database/API
 scripts/      Kiểm tra, preview và công cụ vận hành
 docs/         Kiến trúc, nghiệp vụ và hướng dẫn phát triển

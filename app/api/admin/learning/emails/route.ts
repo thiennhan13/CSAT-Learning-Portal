@@ -30,7 +30,7 @@ export async function POST(request:Request){
  try{
   if(input.action==='prepare'){
    const config=mailConfiguration();
-   const result=await session.supabase.rpc('review_email_work',{p_action:'prepare_manual',p_data:{...input,origin:config.origin,sender:config.sender,reply_to:config.replyTo}});
+   const result=await session.supabase.rpc('review_email_work',{p_action:'prepare_manual',p_data:{...input,origin:config.origin,sender:config.sender,reply_to:config.replyTo,templates:config.templates}});
    return result.error?businessError(result.error):reply(result.data);
   }
   return reply(await processReviewEmails(false));

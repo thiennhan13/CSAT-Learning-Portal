@@ -1,6 +1,6 @@
 # Email có điều kiện và tích hợp CSATOJ
 
-Thông báo đơn mới đã được yêu cầu ngày 07/11/2026, migration 36 đã áp production và người dùng xác nhận Resend thành công; kiểm deployment/cờ gửi và thực nhận theo [email Vercel](EMAIL_VERCEL_SETUP_20260914.md). Email tháng bên dưới vẫn là backlog riêng, chưa được bật. CSATOJ đã có adapter grants/accounts; nghiệm thu thật còn chờ. [PROJECT_STATUS](PROJECT_STATUS.md), [setup](SETUP_VERCEL_SUPABASE.md).
+Thông báo đơn mới có migration 36 đã áp production; người dùng xác nhận gửi thành công ngày 07/11/2026. Schema mẫu HTML, receipt và nhắc tháng 37 đã áp production theo duyệt của chủ trung tâm; trạng thái deployment/cờ gửi kiểm theo [email Vercel](EMAIL_VERCEL_SETUP_20260914.md). CSATOJ đã có adapter grants/accounts; nghiệm thu thật còn chờ. [PROJECT_STATUS](PROJECT_STATUS.md), [setup](SETUP_VERCEL_SUPABASE.md).
 
 ## 1. Phân biệt các tích hợp
 
@@ -16,27 +16,27 @@ Thông báo đơn mới đã được yêu cầu ngày 07/11/2026, migration 36 
 
 ## 2. Những việc phải sửa trước khi bật email tháng
 
-Hai mục dưới được đối chiếu trực tiếp với nhánh `claim` trong `database/migrations/20260922_21_parent_email_completion.sql`. Chúng chưa được sửa trong đợt tổng hợp tài liệu. Dùng migration mới sau số cuối thực tế trong repo; không sửa migration đã phát hành.
+Hai lỗi của nhánh `claim` trong migration 21 được sửa ở **migration 37 đã áp production**, không sửa tệp đã phát hành. Nghiệm thu thực nhận theo từng luồng ở runbook.
 
 ### MAIL-01 — không làm quá hạn bản tổng hợp admin vừa tạo
 
 - Hiện tại: thư queued chưa từng thử bị chuyển kiểm tra thủ công khi `review_email_runs.created_at` quá 7 ngày, không phân biệt kind.
 - Tình huống: đợt cũ còn việc cần xử lý; bản tổng hợp admin được tạo muộn rồi bị claim coi là quá hạn ngay dù bản thân thư mới tạo.
-- Cần làm: tách điều kiện hết hạn thư gia sư và tổng hợp admin. Quy tắc tuổi thư admin phải tính theo vòng đời thư đó, không bị tuổi đợt cũ loại bỏ ngay; vẫn giữ snapshot, khóa chống trùng và giới hạn thử.
+- Bản 37: dùng `review_email_outbox.created_at` cho tuổi thư admin; giữ tuổi run/cửa sổ tháng cho thư gia sư, snapshot, khóa chống trùng và giới hạn thử.
 - Nghiệm thu: đợt hơn 7 ngày, tổng hợp admin mới tạo vẫn đủ điều kiện gửi; thử qua tháng, gọi trùng/đồng thời; không gửi lại thư đã accepted.
 
 ### MAIL-02 — giữ khoảng cách retry kể cả worker bị gián đoạn
 
 - Hiện tại: lease hết sau 3 phút có thể được claim lại; nhánh reclaim không kiểm tra `next_attempt_at`. Mốc 5 phút chỉ được ghi ở `finish`, nên khi worker dừng trước finish có thể thử lại quá sớm.
-- Cần làm: lưu mốc thử tiếp ngay lúc claim và áp dụng cho cả nhánh reclaim. Giữ tối đa 3 lần, cửa sổ 23 giờ, payload và idempotency key không đổi.
+- Bản 37: lưu mốc năm phút ngay lúc claim và kiểm cả nhánh reclaim, gồm khoảng đệm hai phút sau lease ba phút để bảo vệ job legacy. Giữ tối đa ba lần, cửa sổ 23 giờ, payload và idempotency key không đổi.
 - Nghiệm thu: worker dừng trước finish; tại hơn 3 phút nhưng chưa đủ 5 phút không claim lại; đủ 5 phút mới được thử; worker cũ hoàn thành trễ không ghi đè lease mới; không xóa/reset job để gửi lại.
 
-Sau hai sửa chữa: chạy kiểm thử database/API và concurrency, hồi quy email, TS/lint/build. Kiểm thử cũ không thay nghiệm thu hai lỗi này hoặc xác nhận hệ thống sẵn sàng bật gửi.
+Kiểm riêng trong `email-templates-receipts.test.cjs`: digest mới của run cũ, tuổi thư admin, qua tháng, lease crash/đủ năm phút, stale finish và payload không đổi. Local không thay nghiệm thu hộp thư production; đối soát riêng theo runbook.
 
 ## Hợp đồng hàng đợi cần giữ
 
 - Payload và idempotency key ổn định qua retry; From/recipient theo snapshot, không sửa job đã thử gửi.
-- Lease 3 phút, retry cách ít nhất 5 phút, tối đa 3 lần và cửa sổ tự động dưới 23 giờ; MAIL-02 còn phải sửa để reclaim cũng tuân thủ.
+- Email tháng/receipt bản 37: lease ba phút, retry cách ít nhất năm phút kể cả crash, tối đa ba lần và cửa sổ tự động dưới 23 giờ. Không sửa payload của run legacy.
 - `accepted` chỉ là nhà cung cấp tiếp nhận. Không tự retry accepted; hết cửa sổ/số lần hoặc kết quả chưa rõ chuyển kiểm tra thủ công.
 - Worker chỉ ghi finish nếu đúng lease, kiểm kết quả `updated`; dành thời gian cho ghi kết quả, không reset/xóa job để gửi lại.
 - Đợt tháng duy nhất từ ngày 28 theo giờ Việt Nam, một thư/gia sư. Phạm vi lấy từ roster và phân công hiện hành, không đồng nhất với học sinh đã điểm danh có mặt.

@@ -4,7 +4,7 @@ Cấu hình Google/grants ở [runbook hiện hành](PORTAL_GOOGLE_GRANTS_ROLLOU
 
 ## Phát hành giao diện công khai
 
-Trang chủ/lộ trình/catalog dùng Next.js trực tiếp. Ứng dụng có đăng ký API intake v2 (migration18/24), phân loại chương trình (25) và tra cứu số điện thoại phụ huynh (27, thay Auth26); học liệu vẫn xem lại/sao chép/liên hệ. Đọc [runbook ba luồng](BACKEND_COMPLETION.md) trước rollout. Chưa có staging Supabase, nghiệm thu còn chờ; người dùng tự chạy SQL production khi đủ điều kiện. Môi trường mới giữ tiếp nhận tắt đến khi đủ schema/cấu hình và được cho phép. Production hiện đã bật tiếp nhận theo quyết định; không tắt lại chỉ vì đọc runbook này. `CONSULTATIONS_EMAIL_ENABLED=false` và email tháng tiếp tục tắt. Tài nguyên/QA xem [PUBLIC_WEBSITE](PUBLIC_WEBSITE.md).
+Trang chủ/lộ trình/catalog dùng Next.js trực tiếp. Ứng dụng có đăng ký API intake v2 (migration18/24), phân loại chương trình (25) và tra cứu số điện thoại phụ huynh (27, thay Auth26); học liệu vẫn xem lại/sao chép/liên hệ. Đọc [runbook ba luồng](BACKEND_COMPLETION.md) trước rollout. Chưa có staging Supabase, nghiệm thu còn chờ; người dùng tự chạy SQL production khi đủ điều kiện. Môi trường mới giữ tiếp nhận tắt đến khi đủ schema/cấu hình và được cho phép. Production hiện đã bật tiếp nhận theo quyết định; không tắt lại chỉ vì đọc runbook này. Thông báo nhân sự đã hoạt động theo xác nhận người dùng; schema 37 hỗ trợ receipt/tháng đã áp, trạng thái phát hành xem PROJECT_STATUS. Môi trường mới giữ công tắc tắt cho đến khi sẵn sàng. Tài nguyên/QA xem [PUBLIC_WEBSITE](PUBLIC_WEBSITE.md).
 
 Phát hành qua project Vercel hiện phục vụ `portal.csatoj.vn`. Trước deploy xác minh đúng project/domain, giữ nguyên các biến nghiệp vụ và không tạo project thứ hai. Nếu dùng CLI: đăng nhập tại máy, `vercel link` tới project hiện có rồi `vercel deploy --prod` sau khi kiểm thử bản cuối. Không đưa token vào chat hoặc lệnh được lưu trong tài liệu. `.vercelignore` loại tài nguyên nguồn lớn và tài liệu nội bộ. [Tham khảo Vercel CLI](https://vercel.com/docs/cli/deploy).
 
@@ -26,7 +26,7 @@ Dùng tài liệu này làm đầu mối cấu hình cho mã đến migration27.
 | Avatar | Có | Migration 22 và bucket/policy riêng bên dưới; không cần API CSATOJ |
 | Form đăng ký lưu Portal | Đã phát hành; nghiệm thu đơn hợp lệ đến admin còn chờ | Migration18/24/34, hash key, cờ tiếp nhận và admin xử lý |
 | Thông báo đơn mới | Migration 36 đã áp, cần kiểm deployment/cờ gửi và thực nhận | Resend do người dùng xác nhận thành công; theo [runbook](EMAIL_VERCEL_SETUP_20260914.md), kiểm cả ba Gmail |
-| Nhắc tháng, tổng hợp admin | Chưa bật | Sửa MAIL-01/02 và nghiệm thu riêng; không thuộc thông báo đơn |
+| Nhắc tháng, tổng hợp admin | Schema 37 đã áp; bật cờ DB sau deployment tương thích | MAIL-01/02 đã sửa; nghiệm thu hộp thư và theo dõi ngày 28 riêng |
 | Số bài/ranking CSATOJ | Adapter đã có, nghiệm thu thật còn chờ | Cấu hình grants/accounts, mapping và quyền hợp lệ; nhập API key đơn thuần chưa đủ |
 
 Thiếu Resend không làm hỏng build hay các tính năng không gửi thư khi giữ công tắc tắt. Thiếu schema hoặc Supabase key lại ảnh hưởng các chức năng dùng database. Thiếu bucket khiến thao tác tải ảnh thất bại; lưu hồ sơ chữ không cần bucket.
@@ -62,6 +62,7 @@ Vào Settings → Environment Variables, chọn **Production**. Nhập giá tr�
 | `TURNSTILE_SITE_KEY` | Site Key công khai của widget Managed | Truyền có chọn lọc vào trang login |
 | `TURNSTILE_SECRET_KEY` | Secret Key cùng widget, chỉ server | Không NEXT_PUBLIC; xem [CAPTCHA](LOGIN_CAPTCHA.md) |
 | `CONSULTATIONS_EMAIL_ENABLED` | `false`, sau cấu hình chuyển `true` và Redeploy | Theo [rollout thông báo đơn](EMAIL_VERCEL_SETUP_20260914.md); không bật email tháng |
+| `CONSULTATIONS_RECEIPT_ENABLED` | Production `true` sau 37/mã mới; môi trường khác `false` | Thư cảm ơn riêng tới email người điền đơn |
 | `CSAT_EMAIL_FROM` | `CSAT <thongbao@portal.csatoj.vn>` khi domain verified | Dùng domain gửi được Resend xác minh; không dùng Gmail làm From |
 | `CSAT_EMAIL_REPLY_TO` | `csattutor@gmail.com` | Đặt trước khi bật email tháng |
 | `RESEND_API_KEY` | Khóa Sending access, giới hạn domain đã xác minh | Chưa kiểm chứng cấu hình hiện tại; không dùng khóa giả để vượt kiểm tra cấu hình |
@@ -169,7 +170,7 @@ Repository đã có `/api/cron/monthly-reviews`, lịch `0 1 28 * *` (UTC), tứ
 - Không bấm Run để thử email toàn hệ thống. Sau này dùng công cụ thư mẫu riêng.
 - Vercel không tự retry cron thất bại. Hobby có thể chạy trong khoảng 08:00–08:59; kiểm tra sau 09:00. [Quản lý cron](https://vercel.com/docs/cron-jobs/manage-cron-jobs), [giới hạn lịch](https://vercel.com/docs/cron-jobs/usage-and-pricing).
 
-**Chưa bật email tháng trước khi sửa hai lỗi còn mở trong migration 21**: tuổi đợt cũ làm tổng hợp admin mới tạo bị quá hạn; khôi phục lease sau gián đoạn có thể retry sớm hơn 5 phút. Xem tiêu chí sửa trong [FUTURE_INTEGRATIONS.md](FUTURE_INTEGRATIONS.md).
+**Chưa bật email tháng trước khi duyệt và phát hành bản 37**: bản local sửa tuổi tổng hợp admin và khoảng cách retry sau crash, bổ sung nhắc điểm danh/nhận xét/thu học phí cho mọi gia sư có lớp hoạt động. Chủ trung tâm sửa lời văn tại `content/emails/templates.json`; xem [mẫu và bước bật sau duyệt](EMAIL_VERCEL_SETUP_20260914.md), [MAIL-01/02](FUTURE_INTEGRATIONS.md). Không suy migration local đã áp production.
 
 ## 6. Checklist phát hành không gửi email
 

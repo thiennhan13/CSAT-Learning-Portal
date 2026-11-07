@@ -4,6 +4,8 @@ Gói nguồn và checksum khi công bố sẽ nằm tại [GitHub Releases](http
 
 ## Chưa phát hành
 
+- Bản email 37: mẫu HTML/văn bản có logo csat-mark đầy đủ, căn giữa; lời văn tập trung, giữ sửa đổi chủ trung tâm. Receipt riêng cho đơn mới có email, nhắc gia sư ngày 28 theo lớp, sửa tuổi digest và retry sau crash. Migration 37 đã áp production sau backup/diễn tập; mã/cấu hình và thực nhận đối soát riêng. [Hướng dẫn](EMAIL_VERCEL_SETUP_20260914.md).
+
 - Thông báo đơn đăng ký mới tới ba Gmail được chỉ định: migration 36 lưu hàng đợi cùng đơn, gửi sau phản hồi, chống trùng và cron ngày dự phòng. Đã áp SQL production ngày 07/11 sau backup/diễn tập và đối soát bảo toàn 92 bảng; có hướng dẫn cấu hình Resend/Vercel. Thực nhận ba Gmail cần nghiệm thu riêng. Email tháng vẫn tắt.
 
 - Thu gọn tài liệu ở gốc: CONTRIBUTING/SECURITY vào `.github/`, changelog vào `docs/`; gom hướng dẫn phát triển và quy định motion, bỏ theo dõi hướng dẫn agent/workflow local. Repo guard và đóng gói nguồn chặn force-add các tệp local.

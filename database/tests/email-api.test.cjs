@@ -9,6 +9,7 @@ function load(relative,s={}){const filename=path.resolve(__dirname,'../..',relat
  if(n==='@/lib/business-api')return {businessSession:async()=>s.denied?{response:Response.json({error:'denied'},{status:s.denied})}:{supabase:{rpc},user:{id:'test-admin'}},businessError:e=>Response.json({error:e.message},{status:409})};
  if(n==='@/lib/review-email'&&s.mockProcess)return {mailConfiguration:()=>({origin:'https://test.example',sender:'test@example.test',replyTo:'csattutor@gmail.com'}),processReviewEmails:async()=>{s.processed=true;return {accepted:0};}};
  if(n==='@/lib/consultation-email'&&s.mockProcess)return {processConsultationEmails:async()=>{s.processed=true;return {state:'processed',accepted:1};}};
+ if(n.startsWith('@/')&&n.endsWith('.json'))return require(path.resolve(__dirname,'../..',n.slice(2)));
  if(n.startsWith('@/'))return load(n.slice(2)+'.ts',s);
  return req(n);
  };m._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,filename);return m.exports;}

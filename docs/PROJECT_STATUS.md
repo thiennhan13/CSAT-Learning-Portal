@@ -11,9 +11,10 @@
 | CI | [Run `42258236117` của `16bf24a`](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/runs/42258236117): cả Quality Node 24 và PostgreSQL 17 Windows đạt khi kiểm 07/11; bản ghi bằng chứng docs được push riêng sau đó |
 | Deploy 07/11 | Push main tự kích hoạt Vercel; GitHub ghi deployment Production `7605990698` của `16bf24a` success. [Deployment](https://csat-learning-portal-9v3ua5866-thiennhan13s-projects.vercel.app). Chưa đọc runtime/env Vercel hoặc nghiệm thu phiên thật |
 | Domain 07/11 | `/`, `/team`, `/login`, sitemap và năm `/roadmap/a,b,c,e,k` 200; admin/gia sư chưa phiên 307 tới login nhân sự, `/parents` 307 tới `/login`; các cổng/login giữ no-store |
-| Database | Supabase hiện tại đã áp 19/21/22/29–32 ngày 03/11, 33–34 ngày 06/11 và 35–36 ngày 07/11 theo quyền người dùng; registry 31 phiên bản, mới nhất `20261107_36`. Không chạy lại |
+| Database | Supabase đã áp đến **37** ngày 07/11 theo quyền người dùng; registry 32 phiên bản, mới nhất `20261107_37`. Không chạy lại migration/reset đã áp |
 | Migration 35 | Đã áp production sau backup và phục hồi/diễn tập trên PostgreSQL local riêng; không restore đè production. Đối soát dữ liệu 90 bảng, RLS và quyền RPC đạt, không có operation xóa mới lúc áp. Ứng dụng tương thích `16bf24a` đã có deployment success; nghiệm thu Auth/Storage thật còn riêng |
-| Migration 36 | Đã áp production ngày 07/11 sau backup và diễn tập restore local riêng; dữ liệu 92 bảng giữ nguyên, registry tăng đúng một dòng, trigger/marker/RLS/quyền đạt. Không tạo hàng đợi cho đơn cũ; email tháng vẫn tắt. Chủ trung tâm xác nhận đã triển khai Resend; chưa kiểm nhận ba Gmail trong đợt áp SQL |
+| Migration 36 | Đã áp production ngày 07/11 sau backup và diễn tập restore local riêng; dữ liệu 92 bảng giữ nguyên, registry tăng đúng một dòng, trigger/marker/RLS/quyền đạt. Không tạo hàng đợi cho đơn cũ; email tháng vẫn tắt. Sau triển khai, chủ trung tâm xác nhận đã gửi email thành công; không gửi thử thật trong đợt áp SQL |
+| Bản email 37 | Đã áp migration 37 trên production sau backup/diễn tập; bảo toàn dữ liệu 92 bảng cũ, không backfill receipt. Logo `csat-mark.png` đầy đủ, căn giữa; giữ lời văn chủ trung tâm sửa trong `content/emails/templates.json`. Người dùng xác nhận đã lưu hai biến Vercel; mã đang phát hành, bật cờ tháng sau deployment Ready |
 | Staging | Chưa có Supabase/OJ thử riêng. Fixture, PGlite/PostgreSQL và CI không được ghi thành nghiệm thu hosted |
 | Release | Package/lockfile giữ nền 2.1.0; repo mới chưa có tag/Release khi kiểm 06/11. Tag lịch sử `v2.1.0` ở `4963d06` không chứa bản merge; phần mới ở [Chưa phát hành](CHANGELOG.md#chưa-phát-hành) |
 
@@ -32,7 +33,7 @@
 | Lưu trữ/xóa tài khoản | Hai nút riêng cho học sinh/gia sư; phụ huynh xóa cứng, operation Auth/Storage thử lại; học sinh cả hai mode giải phóng phụ huynh/số. Xóa hoàn toàn có thể thay đổi lịch sử/báo cáo riêng | DB 35 đã áp; nghiệm thu Supabase Auth/Storage thật trên môi trường thử; dọn phụ huynh cũ bằng cùng luồng sau khi được phép |
 | Module lớp | Ba cụm lịch, học sinh/học phí và điều kiện lớp; hook snapshot/error/retry, request ID và ngày hiệu lực Việt Nam; đã kiểm Edge | Theo dõi tích hợp khi phát hành, không đồng nghĩa đã nghiệm thu nghiệp vụ dữ liệu thật |
 | Website | URL tiếng Anh/308, footer, đội ngũ 10 hồ sơ chọn lọc, chương trình/đăng ký, thành tích/bài viết, Tự học, chính sách riêng tư | Search Console/index/CWV, một đơn hợp lệ đến admin; không CMS hoặc form gửi giả |
-| Email | Migration 36 đã áp; mã xếp hàng nguyên tử cho đơn mới, gửi sau phản hồi tới ba Gmail đã chốt; chống trùng, cron ngày dự phòng và retry admin | Đối chiếu deployment đúng SHA và cờ Vercel; Resend do người dùng xác nhận đã triển khai, thực nhận cả ba Gmail chưa kiểm. Email tháng/MAIL-01/02 giữ riêng |
+| Email | Thông báo ba Gmail đã gửi thành công theo xác nhận người dùng. Schema 37 production hỗ trợ HTML/văn bản, receipt cho đơn mới và nhắc gia sư theo lớp ngày 28; đã sửa MAIL-01/02 | Kiểm deployment/cờ gửi và hộp thư thực tế của mẫu mới; theo dõi đợt ngày 28 |
 
 Luồng/quyền ở [ARCHITECTURE](ARCHITECTURE.md), [PORTAL_ACCESS_AND_ROUTES](PORTAL_ACCESS_AND_ROUTES.md); giao diện chi tiết ở [PARENT_UI_AUDIT](PARENT_UI_AUDIT.md), dữ liệu OJ ở [contract](CSATOJ_PARENT_DATA_CONTRACT.md). Không suy đã nghiệm thu toàn bộ chỉ vì có mã hoặc deployment success.
 
@@ -45,6 +46,10 @@ Luồng/quyền ở [ARCHITECTURE](ARCHITECTURE.md), [PORTAL_ACCESS_AND_ROUTES](
 Backup đã phục hồi/đối soát và diễn tập trước thao tác; biên bản [DATABASE_REINITIALIZATION_20261104](DATABASE_REINITIALIZATION_20261104.md) giữ phạm vi và bằng chứng. Đây không phải quyền reset định kỳ.
 
 ## Bằng chứng kiểm chứng
+
+- **Supabase production migration 37, ngày 07/11:** backup bốn schema `public`/`csat_internal`/`auth`/`storage` (metadata), kiểm checksum/archive, restore vào PostgreSQL local riêng rồi diễn tập đúng SQL SHA-256 `351be2314ab65505d0152b13203f94c466abcfe808e67c2b62be20c0fd5b5242` đạt. Transaction production bảo toàn dữ liệu các cột cũ của **92 bảng**, registry **31→32**, mới nhất `20261107_37`; 13 kiểm tra cấu trúc/quyền/RLS/trigger/logo đạt. Không restore production, backfill receipt, đổi Auth/Storage policy hoặc áp lại 35/36. Backup/manifest/kết quả ở kho nội bộ ngoài Git.
+
+- **Bản email 37, local Node 24.22.1 ngày 07/11:** kiểm lại toàn bộ DB/API **336/336 không skip**, gồm PostgreSQL 17 cạnh tranh claim/budget; repo **52/52**, typecheck/lint strict/build placeholder Next 16.4.1 đạt. Edge năm mẫu ở 320/375/700px sáng/tối đạt **300 checks**, gồm logo đúng nguồn 1200×603, đầy đủ/căn giữa/đúng tỷ lệ, bàn phím và không overflow. UI quản trị đạt tám bố cục, preview trước tạo đợt, lớp không thiếu nhận xét, tạo không gửi và đối soát. Không gửi email thật hoặc tạo đơn giả để kiểm thử. Local/Edge không thay nghiệm thu Gmail/Outlook thật.
 
 - **Thông báo đơn mới 07/11, local Node 24.22.1:** repo/package 52/52; toàn bộ DB/API 330/330, không skip, gồm PostgreSQL 17 với hai submission cùng ID và hai worker claim một thư. Kiểm chọn lọc lại API sau thay đổi cuối đạt 11/11; kiểm migration/legacy queue đạt. Trước phát hành main chạy lại toàn bộ 52/330, typecheck, lint strict, build placeholder Next 16.4.1 và guard 724 tệp/0 finding đạt. Chỉ đổi backend/cấu hình/docs, không đổi UI nên không chạy lại browser QA. CI/deployment kiểm riêng theo SHA phát hành; không gửi email thử thật trong đợt này.
 - **Supabase production migration 36, ngày 07/11:** backup `public`/`csat_internal`/`auth`/`storage` (metadata), checksum và archive đọc được; restore vào PostgreSQL local loopback riêng rồi diễn tập cùng SQL SHA-256 `3273acdce7253df5fe7987d781109fb537524f63d15b2d9b487f0c2c061ae3cc` đạt. Transaction production bảo toàn dữ liệu các cột cũ của 92 bảng; registry 30→31, mới nhất `20261107_36`. Trigger, marker, ba Gmail, RLS, quyền worker/claim và thu hồi writer v1 đạt; không backfill hoặc reset dữ liệu. Backup/manifest/đối soát lưu ngoài Git tại kho đã chọn. Không restore production, không đổi Storage/Auth hoặc bật email tháng. Cấu hình và thực nhận email đối soát riêng theo [runbook](EMAIL_VERCEL_SETUP_20260914.md).
@@ -79,9 +84,9 @@ Log/ảnh/backup lưu nội bộ; lịch sử chi tiết từng lần sửa tron
 | GH-01 | Public và bảo vệ repo | Review dữ liệu/lịch sử/asset trước công khai; private hiện tại có API protection/ruleset 403, security alerts chưa xác minh |
 | RELEASE-01 | Release tiếp theo | Chọn phiên bản mới, package/lock/tag khớp, CI đúng commit đạt, gói/checksum và ghi chú; không dời tag 2.1.0 |
 | SEO-01 | Google Search | Người dùng xác minh/gửi sitemap, kiểm mẫu URL mới và index/CWV; chưa có quyền Search Console |
-| MAIL-01 | Tuổi thư tổng hợp admin | Kiểm vòng đời qua 7 ngày/qua tháng; chỉ nhận việc khi được mở phạm vi email |
-| MAIL-02 | Retry worker crash | Reclaim cách 5 phút, lease cũ không ghi đè mới |
-| MAIL-03 | Domain/mail/intake | Migration 36 đã áp production 07/11; người dùng xác nhận Resend thành công. Còn kiểm deployment/cờ Vercel và thực nhận ba Gmail theo [runbook](EMAIL_VERCEL_SETUP_20260914.md) |
+| MAIL-01 | Tuổi thư tổng hợp admin | Đã sửa trong 37 production: theo tuổi thư admin, giữ snapshot; kiểm qua tháng/7 ngày đạt |
+| MAIL-02 | Retry worker crash | Đã sửa trong 37 production: mốc năm phút tại claim, chặn reclaim sớm và stale finish |
+| MAIL-03 | Thực nhận thư mới | Mẫu/luồng đã duyệt, 37 đã áp; kiểm deployment/cờ gửi, receipt từ đơn hợp lệ và thư gia sư ngày 28 theo [runbook](EMAIL_VERCEL_SETUP_20260914.md) |
 | DEP-01 | Dependency | Giữ bản vá hiện có; kiểm advisory theo thời điểm thay đổi, không dùng audit cũ làm bằng chứng hiện tại |
 | DATA-01 | Hồ sơ vận hành | Admin xác nhận liên hệ/trạng thái, sửa có audit; không lấy số học sinh thay số phụ huynh |
 | ACCOUNT-01 | Nghiệm thu lưu trữ/xóa hosted | DB 35 đã áp; còn Auth/Storage thử thật, retry sau timeout/tải lại, bảo vệ tài khoản nhân sự và kiểm số được nhận lại; chỉ dọn dữ liệu cũ theo phạm vi được giao |

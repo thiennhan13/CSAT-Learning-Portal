@@ -48,7 +48,7 @@ Mỗi tài liệu sở hữu một loại thông tin. Bắt đầu từ README d
 | [Hồ sơ gia sư](TUTOR_PROFILES_20260923.md) | Hồ sơ/avatar, Storage và cleanup |
 | [Database README](../database/README.md) | Baseline, migration chain, verification và môi trường thử |
 | [Setup Vercel–Supabase](SETUP_VERCEL_SUPABASE.md), [CI/CD](CICD_SETUP.md) | Cấu hình, kiểm thử và phát hành; không tự chứng minh deployment |
-| [Thông báo đơn và email Vercel](EMAIL_VERCEL_SETUP_20260914.md) | Resend, ba Gmail, migration 36, bật gửi, cron và đối soát |
+| [Thông báo đơn và email Vercel](EMAIL_VERCEL_SETUP_20260914.md) | Resend/ba Gmail; mẫu csat-mark, receipt và nhắc gia sư ngày 28, cấu hình và đối soát bản 37 |
 | [Bảo vệ website](PUBLIC_SECURITY.md), [vận hành miễn phí](FREE_TIER_OPERATIONS.md) | HTTP/bot/dependency; quota, backup và các bước chờ |
 | [Tích hợp tương lai](FUTURE_INTEGRATIONS.md) | Email/CSATOJ, hợp đồng và điều kiện bật |
 

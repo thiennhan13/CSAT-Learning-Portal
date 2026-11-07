@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase/service';
 import { intakeSchema } from '@/lib/intake';
 import { sendConsultationEmail } from '@/lib/consultation-email';
 export const runtime='nodejs';
-export const maxDuration=30;
+export const maxDuration=60;
 function reply(body:object,status=200){return NextResponse.json(body,{status,headers:{'Cache-Control':'no-store'}});}
 async function boundedJson(request:Request){
  if(Number(request.headers.get('content-length'))>16000)throw new Error('large');
@@ -33,7 +33,7 @@ export async function POST(request:Request){
   if(result.data!==request_id)return reply({error:'Chưa xác nhận được việc lưu đơn. Vui lòng thử lại với thông tin hiện tại.'},503);
   // The durable outbox was committed with the registration. Email failure must
   // never turn a saved application into a failed submission or require resubmission.
-  const deadline=Date.now()+20000;
+  const deadline=Date.now()+50000;
   try{after(async()=>{
    try{await sendConsultationEmail(request_id,deadline);}
    catch{console.error('registration_email_processing_failed');}
