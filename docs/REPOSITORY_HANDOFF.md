@@ -22,7 +22,7 @@ Không sao chép settings hoặc phát hành tag chỉ để làm hai repo giố
 
 ## Phát triển
 
-Clone repo này hoặc đổi `origin` của workspace hiện có sang URL trên. Đọc [CONTRIBUTING](../CONTRIBUTING.md), dùng Node 24 và dữ liệu thử theo [CI](CICD_SETUP.md). Quyền sử dụng theo [LICENSE](../LICENSE.md), báo cáo bảo mật theo [SECURITY](../SECURITY.md).
+Clone repo này hoặc đổi `origin` của workspace hiện có sang URL trên. Đọc [CONTRIBUTING](../.github/CONTRIBUTING.md), dùng Node 24 và dữ liệu thử theo [CI](CICD_SETUP.md). Quyền sử dụng theo [LICENSE](../LICENSE.md), báo cáo bảo mật theo [SECURITY](../.github/SECURITY.md).
 
 Đổi Git remote không đổi tên hoặc di chuyển thư mục local. Dùng `git rev-parse --show-toplevel` để xác định thư mục và `git remote -v` để kiểm nguồn; tên thư mục không quyết định repository nhận commit.
 

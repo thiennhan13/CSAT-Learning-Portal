@@ -12,6 +12,6 @@ Migration 01 là nền phân quyền lịch sử. Quyền thực tế còn đư�
 
 ## Nguồn hiện hành
 
-[Kiến trúc và quyền](../docs/ARCHITECTURE.md) · [SECURITY](../SECURITY.md) · [Database README](README.md) · [Tiến độ](../docs/PROJECT_STATUS.md).
+[Kiến trúc và quyền](../docs/ARCHITECTURE.md) · [SECURITY](../.github/SECURITY.md) · [Database README](README.md) · [Tiến độ](../docs/PROJECT_STATUS.md).
 
 Kiểm quyền route/API/RPC/RLS bằng fixture cho các vai trò, tài khoản bị khóa và dữ liệu ngoài phạm vi. Production chỉ đọc khi nhiệm vụ cần; migration/ghi dữ liệu cần ủy quyền. Lịch sử lỗi preflight và bản sửa cũ tra Git, không dùng để chạy lại SQL trên môi trường đang vận hành.

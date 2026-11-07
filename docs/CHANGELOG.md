@@ -1,9 +1,10 @@
 # Thay đổi và phiên bản
 
-Gói nguồn và checksum khi công bố sẽ nằm tại [GitHub Releases](https://github.com/thiennhan13/CSAT-Learning-Portal/releases). Repo này chưa có tag/Release khi kiểm ngày 06/11/2026. Quy trình đóng gói ở [RELEASES](docs/RELEASES.md); nghiệm thu môi trường ở [PROJECT_STATUS](docs/PROJECT_STATUS.md).
+Gói nguồn và checksum khi công bố sẽ nằm tại [GitHub Releases](https://github.com/thiennhan13/CSAT-Learning-Portal/releases). Repo này chưa có tag/Release khi kiểm ngày 06/11/2026. Quy trình đóng gói ở [RELEASES](RELEASES.md); nghiệm thu môi trường ở [PROJECT_STATUS](PROJECT_STATUS.md).
 
 ## Chưa phát hành
 
+- Thu gọn tài liệu ở gốc: CONTRIBUTING/SECURITY vào `.github/`, changelog vào `docs/`; gom hướng dẫn phát triển và quy định motion, bỏ theo dõi hướng dẫn agent/workflow local. Repo guard và đóng gói nguồn chặn force-add các tệp local.
 - Tách **Lưu trữ** và **Xóa hoàn toàn** cho học sinh/gia sư; phụ huynh xóa cứng. Thao tác học sinh xóa phụ huynh/Auth đi kèm và giải phóng số. Migration 35 bổ sung operation thử lại Auth/Storage và ngoại lệ dọn lịch sử riêng có audit; đã áp production ngày 07/11/2026, nghiệm thu Auth/Storage thật còn chờ.
 - Gom lịch học, học sinh/học phí và điều kiện lớp vào module lớp; tải snapshot có xử lý lỗi/phản hồi cũ, giá theo ngày hiệu lực và lệnh ghi có request ID. Dùng chung catalog công khai, gỡ action không còn caller và sửa gia sư tạo/hủy buổi gọi nhầm API admin.
 - Tách quyền admin/gia sư/phụ huynh tại điều hướng, API và RPC; Google nhân sự trở về đúng cổng. Giữ phiên và sửa CAPTCHA khởi tạo lại sau đăng nhập thành công.

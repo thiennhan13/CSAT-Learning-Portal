@@ -10,6 +10,8 @@ Repository `thiennhan13/CSAT-Learning-Portal` là nguồn phát triển/phát h�
 
 Quy trình Git đã chốt: chỉ commit/push thẳng main khi người dùng yêu cầu; việc khác dùng nhánh `codex/<muc-tieu>`. Không bắt buộc mọi thay đổi phải qua PR. Không tự đổi lớn nghiệp vụ, kiến trúc, quy trình hoặc phạm vi dữ liệu; hỏi trước và tiếp tục phần độc lập đã được giao.
 
+Theo yêu cầu 07/11, hướng dẫn riêng cho agent/workflow chỉ lưu local, không đưa lên GitHub hoặc gói deploy. Gốc giữ README, giấy phép và cấu hình cần thiết; CONTRIBUTING/SECURITY đặt trong `.github/`, changelog trong `docs/`. Quy tắc phát triển chung gom trong CONTRIBUTING; nội dung thiết kế/nghiệp vụ giữ ở tài liệu sở hữu, không tách thành nhiều workflow Markdown. Giữ CI YAML trong `.github/workflows/`.
+
 - Phát triển trực tiếp bằng Next.js/React. Prototype phục vụ duyệt, không là dependency runtime.
 - Website công khai dùng **neobrutalism / playful edtech**: viền rõ, bóng cứng, typography mạnh, art code/mạch/pixel; phối editorial, bento, sơ đồ theo nội dung. Giữ Archivo, logo và bảng màu đã duyệt. Không dùng KVANT cho chữ UI.
 - Portal ưu tiên dữ liệu, thao tác và khả năng đọc; không áp hero/hiệu ứng marketing lên giao diện nghiệp vụ. Chi tiết ở [design system](PUBLIC_UI_DESIGN_SYSTEM.md).

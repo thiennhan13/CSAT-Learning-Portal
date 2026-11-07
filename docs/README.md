@@ -1,6 +1,6 @@
 # Danh mục tài liệu
 
-[Quản trị repository và bàn giao](REPOSITORY_HANDOFF.md) · [Đóng góp](../CONTRIBUTING.md) · [Bảo mật](../SECURITY.md)
+[Quản trị repository và bàn giao](REPOSITORY_HANDOFF.md) · [Đóng góp](../.github/CONTRIBUTING.md) · [Bảo mật](../.github/SECURITY.md)
 
 - [Google, CSATOJ grants và quyền nghiệp vụ: runbook hiện hành](PORTAL_GOOGLE_GRANTS_ROLLOUT.md).
 - [Chọn môi trường local, Google và cập nhật hồ sơ gia sư](LOCAL_DATABASE_GOOGLE_TUTOR_SETUP.md).
@@ -8,27 +8,26 @@
 - [Quyền ba cổng, URL tiếng Anh và nghiệm thu migration 33–34](PORTAL_ACCESS_AND_ROUTES.md).
 - [Dữ liệu OJ cho phụ huynh: nhãn Việt hóa, xếp hạng và contract lịch lượt nộp theo ngày](CSATOJ_PARENT_DATA_CONTRACT.md).
 
-Mỗi tài liệu sở hữu một loại thông tin. Bắt đầu từ [HANDOFF](HANDOFF.md), đọc sâu theo nhiệm vụ; không nạp toàn bộ hồ sơ lịch sử.
+Mỗi tài liệu sở hữu một loại thông tin. Bắt đầu từ README dự án → PROJECT_STATUS → DECISIONS → ARCHITECTURE, rồi đọc đúng tài liệu nghiệp vụ cần sửa. Hướng dẫn phát triển chung nằm trong CONTRIBUTING; quy tắc riêng cho agent/workflow chỉ lưu local.
 
 ## Tiếp nhận và quản trị
 
 | Tài liệu | Trách nhiệm |
 |---|---|
-| [README](../README.md), [HANDOFF](HANDOFF.md) | Tổng quan, chạy local, thứ tự đọc và nơi sửa |
+| [README](../README.md) | Tổng quan, chạy local và cấu trúc repository |
 | [DECISIONS](DECISIONS.md) | Quyết định đã chốt và giới hạn phạm vi |
 | [PROJECT_STATUS](PROJECT_STATUS.md) | Trạng thái theo môi trường, bằng chứng và backlog |
-| [AGENTS](../AGENTS.md), [CONTRIBUTING](../CONTRIBUTING.md) | Quy tắc làm việc, kiểm thử, review và bàn giao |
+| [CONTRIBUTING](../.github/CONTRIBUTING.md) | Hướng dẫn phát triển chung, kiểm thử, review và bàn giao |
 | [Release](RELEASES.md), [giấy phép](../LICENSE.md) | Gói nguồn, tag/checksum, quyền sử dụng nội bộ và cấu hình GitHub |
-| [SECURITY](../SECURITY.md) | Secret/dữ liệu nội bộ, quyền thao tác và xử lý lộ thông tin |
+| [SECURITY](../.github/SECURITY.md) | Secret/dữ liệu nội bộ, quyền thao tác và xử lý lộ thông tin |
 | [ARCHITECTURE](ARCHITECTURE.md) | Bản đồ website/route, ranh giới module, luồng dữ liệu và quyền |
 | [Đối chiếu Portal](PORTAL_DEVELOPMENT_REVIEW.md), [danh tính và database](PARENT_IDENTITY_DATABASE_DESIGN.md) | Phạm vi đã có, danh tính hiện hành, quan hệ học sinh–phụ huynh–OJ và điểm mã/RPC |
-| [Frontend](FRONTEND_WORKFLOW.md), [backend](BACKEND_WORKFLOW.md) | Workflow theo phạm vi |
 
 ## Website và nội dung
 
 | Tài liệu | Trách nhiệm |
 |---|---|
-| [Design system](PUBLIC_UI_DESIGN_SYSTEM.md), [motion](UI_MOTION_WORKFLOW.md) | Neobrutalism/playful edtech, token/font/palette, responsive, accessibility và vòng đời effect |
+| [Design system](PUBLIC_UI_DESIGN_SYSTEM.md) | Neobrutalism/playful edtech, token/font/palette, responsive, accessibility, chuyển động và vòng đời effect |
 | [Website](PUBLIC_WEBSITE.md) | Route, component, media, form và điều hướng |
 | [Catalog](PUBLIC_COURSE_CATALOG.md), [chương trình đào tạo](CHUONG_TRINH_DAO_TAO.md) | Dữ kiện tuyển sinh; mã, thứ tự và phạm vi kiến thức |
 | [Biên tập lộ trình](ROADMAP_CONTENT_RESEARCH.md) | Văn phong, nguồn và giới hạn diễn giải |
@@ -68,4 +67,4 @@ Giữ tên file có ngày khi đã được liên kết hoặc mô tả migratio
 - Thay trực tiếp đoạn hết hiệu lực, không nối nhật ký hoặc chép cùng quy định vào nhiều file.
 - Ngày chỉ giữ cho kiểm chứng môi trường, dữ kiện nguồn hoặc định danh migration. Log, ảnh QA, backup và dữ liệu thật ở kho nội bộ.
 - Đối chiếu quyết định trực tiếp với mã/RPC/test/schema. Không tự sửa quyết định chỉ vì implementation chưa theo kịp; ghi rõ sai khác.
-- Khi đổi tài liệu, kiểm liên kết tương đối và diff. Lịch sử chi tiết dùng Git; [CHANGELOG](../CHANGELOG.md) chỉ dẫn tới tiến độ phát hành.
+- Khi đổi tài liệu, kiểm liên kết tương đối và diff. Lịch sử chi tiết dùng Git; [CHANGELOG](CHANGELOG.md) chỉ dẫn tới tiến độ phát hành.

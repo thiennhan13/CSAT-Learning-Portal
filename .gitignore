@@ -70,6 +70,23 @@ database/tests/.runtime/
 .gemini/
 .agents/
 
+# Agent entry points and personal Markdown workflows stay local.
+AGENTS.md
+AGENTS.override.md
+CLAUDE.md
+GEMINI.md
+*_WORKFLOW.md
+*_WORKFLOWS.md
+WORKFLOW.md
+WORKFLOWS.md
+/docs/HANDOFF.md
+.claude/
+.cursor/
+.windsurf/
+.cursorrules
+.windsurfrules
+.github/copilot-instructions.md
+
 # Private design handoff; never commit prototypes.
 /docs/prototypes/
 

@@ -1,6 +1,6 @@
 # Hiệu năng và QA website công khai
 
-Phương pháp đo, thay đổi đã giữ và giới hạn kết luận. Trạng thái phát hành ở [PROJECT_STATUS](PROJECT_STATUS.md), quy trình UI ở [FRONTEND_WORKFLOW](FRONTEND_WORKFLOW.md). Không dùng điểm Lighthouse làm điều kiện CI mỗi commit.
+Phương pháp đo, thay đổi đã giữ và giới hạn kết luận. Trạng thái phát hành ở [PROJECT_STATUS](PROJECT_STATUS.md), quy trình UI ở [hướng dẫn frontend](../.github/CONTRIBUTING.md#frontend). Không dùng điểm Lighthouse làm điều kiện CI mỗi commit.
 
 ## Phạm vi kiểm tra thiết yếu
 

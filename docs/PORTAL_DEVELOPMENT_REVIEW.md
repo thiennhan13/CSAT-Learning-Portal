@@ -11,6 +11,6 @@ Bản nghiên cứu trước triển khai đã được thay bằng tài liệu 
 | Gia sư/học phí | Certificates, avatar registry, gia sư thu đủ dư nợ chứng từ theo phân công hiện tại | [Hồ sơ](TUTOR_PROFILES_20260923.md), [học phí](BILLING_LOGIC.md); nghiệm thu Storage/ledger thật |
 | Website và release | URL tiếng Anh, catalog đội ngũ chọn lọc, package nội bộ và CI | [Website](PUBLIC_WEBSITE.md), [release](RELEASES.md); public/release mới chưa thực hiện |
 
-Trạng thái theo môi trường và backlog duy nhất nằm tại [PROJECT_STATUS](PROJECT_STATUS.md). [ARCHITECTURE](ARCHITECTURE.md) sở hữu bản đồ module, [CONTRIBUTING](../CONTRIBUTING.md) sở hữu quy trình làm việc. Tài liệu đối chiếu này không cấp quyền chạy reset, migration hoặc phát hành.
+Trạng thái theo môi trường và backlog duy nhất nằm tại [PROJECT_STATUS](PROJECT_STATUS.md). [ARCHITECTURE](ARCHITECTURE.md) sở hữu bản đồ module, [CONTRIBUTING](../.github/CONTRIBUTING.md) sở hữu quy trình làm việc. Tài liệu đối chiếu này không cấp quyền chạy reset, migration hoặc phát hành.
 
 Không thêm đăng nhập học sinh Portal, thanh toán ngân hàng, email báo cáo phụ huynh, CMS hoặc tái cấu trúc toàn hệ thống từ backlog. Những việc đó cần yêu cầu/quyết định riêng.

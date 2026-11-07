@@ -13,7 +13,7 @@ Repository chính thức: [thiennhan13/CSAT-Learning-Portal](https://github.com/
 
 Repo hiện private và chưa có tag hoặc GitHub Release; người dùng xác nhận vẫn muốn public, chưa thực hiện đổi visibility trong đợt chuẩn hóa docs. Tag `v2.1.0` có sẵn tại máy trỏ `4963d06`, không bao gồm bản hợp nhất `7a0fcbf`. Không gán các thay đổi sau tag vào release 2.1.0 hoặc đẩy tag cũ lên rồi coi đó là bản hiện hành. Release draft, asset và settings của repository không tự chuyển khi merge Git.
 
-Package/lockfile đang giữ phiên bản nền 2.1.0. Các thay đổi tiếp theo được ghi tại [Chưa phát hành](../CHANGELOG.md#chưa-phát-hành); chọn phiên bản mới khi được giao phát hành, đồng bộ package/lockfile, chạy CI rồi tạo tag mới tại đúng commit. Chưa tăng phiên bản, công bố stable hoặc chuyển tag trong đợt rà soát này.
+Package/lockfile đang giữ phiên bản nền 2.1.0. Các thay đổi tiếp theo được ghi tại [Chưa phát hành](CHANGELOG.md#chưa-phát-hành); chọn phiên bản mới khi được giao phát hành, đồng bộ package/lockfile, chạy CI rồi tạo tag mới tại đúng commit. Chưa tăng phiên bản, công bố stable hoặc chuyển tag trong đợt rà soát này.
 
 ## Đóng gói
 

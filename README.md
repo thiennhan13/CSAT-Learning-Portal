@@ -45,7 +45,7 @@ npm run lint:strict
 npm run build
 ```
 
-Build và kiểm thử dùng môi trường thử/placeholder. UI cần thêm kiểm thử trình duyệt theo [CI](docs/CICD_SETUP.md): Edge ở local, Chromium trên GitHub Actions. [CONTRIBUTING](CONTRIBUTING.md) quy định cách mở rộng tính năng, kiểm thử và gửi PR; [SECURITY](SECURITY.md) quy định quyền truy cập và bảo vệ dữ liệu.
+Build và kiểm thử dùng môi trường thử/placeholder. UI cần thêm kiểm thử trình duyệt theo [CI](docs/CICD_SETUP.md): Edge ở local, Chromium trên GitHub Actions. [CONTRIBUTING](.github/CONTRIBUTING.md) quy định cách mở rộng tính năng, kiểm thử và gửi PR; [SECURITY](.github/SECURITY.md) quy định quyền truy cập và bảo vệ dữ liệu.
 
 ## Cấu trúc
 
@@ -60,7 +60,9 @@ scripts/      Kiểm tra, preview và công cụ vận hành
 docs/         Kiến trúc, nghiệp vụ và hướng dẫn phát triển
 ```
 
-[Danh mục tài liệu](docs/README.md) · [Tiếp nhận công việc](docs/HANDOFF.md) · [Frontend](docs/FRONTEND_WORKFLOW.md) · [Backend](docs/BACKEND_WORKFLOW.md).
+[Danh mục tài liệu](docs/README.md) · [Kiến trúc](docs/ARCHITECTURE.md) · [Đóng góp](.github/CONTRIBUTING.md).
+
+Gốc repository giữ README, giấy phép và các tệp cấu hình cần thiết. Chính sách cộng đồng ở `.github/`; tài liệu nghiệp vụ, kiến trúc và changelog ở `docs/`. Hướng dẫn riêng cho agent/workflow là cấu hình local, được loại khỏi Git và gói deploy; không cần các tệp này để build hoặc chạy CI.
 
 ## Quyền sử dụng và phát hành
 
@@ -68,6 +70,6 @@ Repo dành cho thành viên được cấp quyền; chưa cấp giấy phép ngu
 
 Repository chính thức duy nhất cho phát triển và phát hành là `thiennhan13/CSAT-Learning-Portal`, nhánh `main`. [Quy trình release](docs/RELEASES.md), [CI và triển khai](docs/CICD_SETUP.md).
 
-Định hướng đã chốt là **public**, với quyền sử dụng nội bộ CSAT; trạng thái visibility và release thực tế xem [PROJECT_STATUS](docs/PROJECT_STATUS.md). Package giữ nền 2.1.0; mã sau tag lịch sử nằm trong [Chưa phát hành](CHANGELOG.md#chưa-phát-hành). CI, GitHub Release và deployment Vercel được kiểm chứng riêng.
+Định hướng đã chốt là **public**, với quyền sử dụng nội bộ CSAT; trạng thái visibility và release thực tế xem [PROJECT_STATUS](docs/PROJECT_STATUS.md). Package giữ nền 2.1.0; mã sau tag lịch sử nằm trong [Chưa phát hành](docs/CHANGELOG.md#chưa-phát-hành). CI, GitHub Release và deployment Vercel được kiểm chứng riêng.
 
 Liên hệ trung tâm qua contact@csatoj.vn hoặc csattutor@gmail.com. Bảo trì mã nguồn qua phantranthiennhan1310@gmail.com. Quyền sử dụng nội bộ trong nhóm gia sư CSAT theo [LICENSE.md](LICENSE.md).

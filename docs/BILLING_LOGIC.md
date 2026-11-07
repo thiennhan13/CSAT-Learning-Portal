@@ -28,4 +28,4 @@
 - SQL: migration 06/08/09 và các migration bổ sung sau đó; 21 thêm phí từng buổi cho RPC phụ huynh.
 - Test: `database/tests/accounting.test.cjs`, `class-workflows.test.cjs`, `postgres-concurrency.test.cjs`, `parent-email-completion.test.cjs`.
 
-Đối soát production chứa thông tin học phí/hồ sơ phải lưu hành nội bộ theo [SECURITY.md](../SECURITY.md), không đính vào PR.
+Đối soát production chứa thông tin học phí/hồ sơ phải lưu hành nội bộ theo [SECURITY.md](../.github/SECURITY.md), không đính vào PR.

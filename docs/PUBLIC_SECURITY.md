@@ -1,6 +1,6 @@
 # Bảo vệ website
 
-Phạm vi: bảo vệ HTTP, chống tự động hóa, dependency và giới hạn quyền. [SECURITY](../SECURITY.md) quy định secret/dữ liệu; [PROJECT_STATUS](PROJECT_STATUS.md) giữ bằng chứng triển khai và backlog.
+Phạm vi: bảo vệ HTTP, chống tự động hóa, dependency và giới hạn quyền. [SECURITY](../.github/SECURITY.md) quy định secret/dữ liệu; [PROJECT_STATUS](PROJECT_STATUS.md) giữ bằng chứng triển khai và backlog.
 
 ## Các lớp bảo vệ hiện có
 

@@ -137,7 +137,7 @@ Tệp chuẩn bị riêng không thuộc dependency của repo. [Quy trình hồ
 
 1. Xác minh repository CSAT-Learning-Portal, commit, Vercel project/domain, Node 24, Supabase ref/registry và cờ tính năng. Không suy từ .env hoặc CI.
 2. Xác định migration còn thiếu trên đúng môi trường; Supabase hiện tại đã có đến34. Nếu thay schema/dữ liệu, chuẩn bị backup/restore và phương án triển khai tương thích theo phạm vi được duyệt. Reset không phải bước phát hành.
-3. Commit/push theo [quy trình Git](../CONTRIBUTING.md); Vercel Git có thể deploy độc lập CI. Kiểm CI của đúng SHA và deployment thực, không tự coi CI fail sẽ chặn deploy.
+3. Commit/push theo [quy trình Git](../.github/CONTRIBUTING.md); Vercel Git có thể deploy độc lập CI. Kiểm CI của đúng SHA và deployment thực, không tự coi CI fail sẽ chặn deploy.
 4. Nếu công việc cần bảo trì, kiểm PORTAL_MAINTENANCE và writer/cron theo runbook. Cờ này chặn cả Auth/admin, nên không thử đăng nhập hoặc nhập hồ sơ qua UI trong lúc đang bật.
 5. Nghiệm thu ba vai trò, parent link/thu hồi, OJ, avatar và pilot ledger trong phạm vi được phép; chưa đạt thì ghi rõ, không gắn nhãn nghiệm thu hoàn tất. Giữ email tắt.
 6. Kiểm alias/canonical/sitemap, theo dõi mã lỗi/số lượng; không ghi phone/token/mã OJ. Khi lỗi, dùng rollback/restore đã được chuẩn bị cho thay đổi đó.

@@ -50,7 +50,7 @@ Một khóa transaction chung tuần tự hóa các thao tác quản lý/tài ch
 
 ## Đối soát lịch sử — tài liệu nội bộ
 
-Chi tiết số liệu, sai lệch tài chính và kết quả đối soát của từng đợt không đưa vào GitHub. Người quản trị giữ biên bản riêng theo [SECURITY.md](../SECURITY.md). Truy vấn `verification/accounting_reconciliation.sql` có thể trả định danh; không đính output thật vào PR/CI.
+Chi tiết số liệu, sai lệch tài chính và kết quả đối soát của từng đợt không đưa vào GitHub. Người quản trị giữ biên bản riêng theo [SECURITY.md](../.github/SECURITY.md). Truy vấn `verification/accounting_reconciliation.sql` có thể trả định danh; không đính output thật vào PR/CI.
 
 ## Kiểm chứng và phục hồi
 

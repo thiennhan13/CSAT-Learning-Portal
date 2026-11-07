@@ -18,4 +18,4 @@ Registry được ghi nhận có 05–17 và 20; **18, 19, 21, 22 chưa áp dụ
 
 Bản đầy đủ, số lượng hồ sơ/lớp, định danh thao tác, checksum và đường dẫn backup nằm trong gói nội bộ do chủ hệ thống quản lý. Backup đợt này chỉ gồm schema/data ứng dụng, không phải đầy đủ Auth/Storage; không phục hồi đè làm mất dữ liệu mới.
 
-[Trạng thái hiện hành](PROJECT_STATUS.md) · [Quy tắc lưu hành nội bộ](../SECURITY.md)
+[Trạng thái hiện hành](PROJECT_STATUS.md) · [Quy tắc lưu hành nội bộ](../.github/SECURITY.md)

@@ -47,6 +47,6 @@ Thẻ reveal lướt lên 24 px/520 ms một lần; chữ hero rise 16 px. Hover
 2. Nếu nguồn mơ hồ, giữ ngoài runtime và ghi mục cần xác nhận trong PROJECT_STATUS.
 3. Chọn/tối ưu ảnh, giữ manifest nội bộ; chỉnh record với ID ổn định và srcSet đúng kích thước.
 4. Kiểm tra layout chữ dài, ảnh đủ lớn/vuông, tương phản, lazy load, no-JS/reduce, hover và client navigation/history.
-5. Node.js 24: TypeScript/lint/build theo [frontend workflow](FRONTEND_WORKFLOW.md); ghi kết quả local tại [tiến độ](PROJECT_STATUS.md).
+5. Node.js 24: TypeScript/lint/build theo [hướng dẫn frontend](../.github/CONTRIBUTING.md#frontend); ghi kết quả local tại [tiến độ](PROJECT_STATUS.md).
 
 JPG gốc, JSON agent, prototype và ảnh QA không đưa vào runtime/Git/gói deploy. Không tự commit/push/deploy sau kiểm thử.

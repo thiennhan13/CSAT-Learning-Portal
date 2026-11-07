@@ -5,6 +5,7 @@
 | Phạm vi | Trạng thái đã kiểm |
 |---|---|
 | Nguồn chính thức | `thiennhan13/CSAT-Learning-Portal`, main; mọi phát triển tiếp theo tại đây |
+| Cấu trúc tài liệu 07/11 | Gốc giữ README/LICENSE cùng cấu hình cần thiết; CONTRIBUTING/SECURITY ở `.github/`, changelog ở `docs/`. Quy tắc agent/workflow chỉ ở local, bị chặn khỏi Git/deploy/gói nguồn; CI YAML được giữ |
 | Đối chiếu Git 07/11/2026 | Mã module/lưu trữ/xóa đã commit và push `16bf24a` lên main từ nền `8967248`; local/remote khớp sau push, working tree sạch trước cập nhật bằng chứng phát hành |
 | Visibility | Định hướng người dùng xác nhận: **public**, giấy phép sử dụng nội bộ CSAT. Repo thực tế còn **private** khi kiểm 06/11; chưa đổi trong đợt rà docs |
 | CI | [Run `42258236117` của `16bf24a`](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/runs/42258236117): cả Quality Node 24 và PostgreSQL 17 Windows đạt khi kiểm 07/11; bản ghi bằng chứng docs được push riêng sau đó |
@@ -13,7 +14,7 @@
 | Database | Supabase hiện tại đã áp 19/21/22/29–32 ngày 03/11, 33–34 ngày 06/11 và 35 ngày 07/11 theo quyền người dùng; registry 30 phiên bản, mới nhất `20261106_35`. Không chạy lại |
 | Migration 35 | Đã áp production sau backup và phục hồi/diễn tập trên PostgreSQL local riêng; không restore đè production. Đối soát dữ liệu 90 bảng, RLS và quyền RPC đạt, không có operation xóa mới lúc áp. Ứng dụng tương thích `16bf24a` đã có deployment success; nghiệm thu Auth/Storage thật còn riêng |
 | Staging | Chưa có Supabase/OJ thử riêng. Fixture, PGlite/PostgreSQL và CI không được ghi thành nghiệm thu hosted |
-| Release | Package/lockfile giữ nền 2.1.0; repo mới chưa có tag/Release khi kiểm 06/11. Tag lịch sử `v2.1.0` ở `4963d06` không chứa bản merge; phần mới ở [Chưa phát hành](../CHANGELOG.md#chưa-phát-hành) |
+| Release | Package/lockfile giữ nền 2.1.0; repo mới chưa có tag/Release khi kiểm 06/11. Tag lịch sử `v2.1.0` ở `4963d06` không chứa bản merge; phần mới ở [Chưa phát hành](CHANGELOG.md#chưa-phát-hành) |
 
 [Đối soát repository](REPOSITORY_HANDOFF.md), [quy trình release](RELEASES.md). Đổi remote không di chuyển thư mục local hoặc chuyển settings/secrets/tag/Release của GitHub.
 
@@ -44,6 +45,7 @@ Backup đã phục hồi/đối soát và diễn tập trước thao tác; biên
 
 ## Bằng chứng kiểm chứng
 
+- **Chuẩn hóa tài liệu 07/11, Node 24 và dependency đúng lockfile:** repo/package 52/52, DB/API 325/325 không skip, typecheck, lint strict, build placeholder và guard 721 tệp/0 finding đạt. Index xác nhận 16 tệp gốc, chỉ README/LICENSE là Markdown, không còn tệp agent/workflow được theo dõi. Kiểm nguyên văn bảo toàn quy định motion và các liên kết mới đạt. Không chạy lại browser QA vì không đổi UI/runtime; không ghi production hoặc chạy migration trong đợt này. CI/deployment của commit dọn tài liệu được kiểm riêng sau push, không suy từ bằng chứng của `16bf24a`.
 - **Local bản merge, Node 24 ngày 06/11:** repo 50/50; database/API 294/294 không skip, gồm PostgreSQL thật; typecheck/lint strict/build đạt. Edge chuyên đề 39 nhóm/4.114 assertions.
 - **Kiểm chọn lọc trước merge ngày 06/11:** quyền/URL/footer/đội ngũ 206 checks ở 320–1440px; CAPTCHA giả 77 checks; Tự học 322 assertions/20 bố cục; public 41 nhóm/658 checks và HTTP 17 URL. Fixture OJ đạt tải chậm/phân trang/thu hồi và nghiệp vụ thu/chứng chỉ.
 - **Google thật 04/11:** người dùng xác nhận Google → nhập số → thấy đúng học sinh ở bản trước reset. Không thay nghiệm thu bộ dữ liệu mới hoặc mọi vai trò.
@@ -81,4 +83,4 @@ Log/ảnh/backup lưu nội bộ; lịch sử chi tiết từng lần sửa tron
 | ACCOUNT-01 | Nghiệm thu lưu trữ/xóa hosted | DB 35 đã áp; còn Auth/Storage thử thật, retry sau timeout/tải lại, bảo vệ tài khoản nhân sự và kiểm số được nhận lại; chỉ dọn dữ liệu cũ theo phạm vi được giao |
 | CONTENT-01 | E/K/PreVOI | Chờ nội dung được duyệt; hai poster thành tích chưa đủ xác minh tiếp tục ngoài runtime |
 
-Backlog ghi việc còn lại, không tự cấp quyền thực hiện. Quyết định thay đổi lớn cần hỏi người dùng; quy trình thực hiện ở [CONTRIBUTING](../CONTRIBUTING.md).
+Backlog ghi việc còn lại, không tự cấp quyền thực hiện. Quyết định thay đổi lớn cần hỏi người dùng; quy trình thực hiện ở [CONTRIBUTING](../.github/CONTRIBUTING.md).

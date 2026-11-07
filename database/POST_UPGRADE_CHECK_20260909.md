@@ -6,4 +6,4 @@ Lần kiểm tra chỉ đọc ngày 09/09 xác nhận migration 05–10, đối 
 
 Các trường hợp lịch sử thiếu roster/đơn giá, giờ học hoặc liên kết chứng từ vẫn cần đối soát riêng; không được migration tự xóa/sửa. Số lượng, thời điểm chi tiết và kết quả đối soát được chuyển vào gói nội bộ. Không suy nguyên nhân từ số liệu còn lại khi chưa có chứng cứ.
 
-Không chạy lại gói upgrade trên database đã có phiên bản. Không coi việc giữ dữ liệu cũ là bằng chứng dữ liệu cũ đã chính xác. [Quy trình database](README.md) · [Quy tắc nội bộ](../SECURITY.md).
+Không chạy lại gói upgrade trên database đã có phiên bản. Không coi việc giữ dữ liệu cũ là bằng chứng dữ liệu cũ đã chính xác. [Quy trình database](README.md) · [Quy tắc nội bộ](../.github/SECURITY.md).

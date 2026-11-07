@@ -1,6 +1,6 @@
 # Thiết kế website CSAT
 
-Nguồn quy định thiết kế hiện hành của website công khai. Áp dụng cùng [catalog](PUBLIC_COURSE_CATALOG.md), [cấu trúc website](PUBLIC_WEBSITE.md) và [motion](UI_MOTION_WORKFLOW.md). Quyết định trực tiếp đã duyệt của chủ trung tâm có ưu tiên hơn gợi ý tự động của skill và prototype cũ.
+Nguồn quy định thiết kế hiện hành của website công khai, gồm chuyển động và tương tác. Áp dụng cùng [catalog](PUBLIC_COURSE_CATALOG.md) và [cấu trúc website](PUBLIC_WEBSITE.md). Quyết định trực tiếp đã duyệt của chủ trung tâm có ưu tiên hơn mẫu và prototype cũ.
 
 ## Định hướng: neobrutalism và playful edtech
 
@@ -8,7 +8,7 @@ Thiết kế làm rõ tư duy lập trình, thứ tự phát triển và giá tr
 
 Kết hợp editorial cho nội dung dài/chặng học; bento khi nội dung cần ưu tiên khác nhau; timeline/sơ đồ khi có trình tự hoặc quan hệ thật. Không ép mọi section thành tiêu đề lớn → đoạn dẫn → hàng thẻ giống nhau. Art có thể dẫn nội dung, nhưng section vẫn có tên truy cập và thứ tự heading đúng.
 
-Không tự thay nhận diện bằng mẫu của skill. design định hướng art; ui-ux-pro-max hỗ trợ bố cục/UX; ui-styling hiện thực token/component; banner-design hỗ trợ phân cấp hero/banner. Tra cứu đúng ngữ cảnh, không cài thêm thư viện hay dịch vụ chỉ vì mẫu có dùng.
+Không thay nhận diện bằng mẫu thiết kế có sẵn; không cài thêm thư viện hoặc dịch vụ chỉ vì mẫu có dùng.
 
 ## Font, logo và màu
 
@@ -105,10 +105,56 @@ Tiêu đề lớp/tư vấn, menu, form, tên học sinh không glyph. Những n
 
 Nút lên/xuống ở lề phải là overlay, có thể đè nội dung theo yêu cầu, không dành thanh/cột dọc hoặc giảm wrap. Lightbox có đóng/Escape/focus-return, no-JS mở WebP trực tiếp; không khóa cuộn trang bằng sửa root.
 
-Chỉ đưa media đã chọn/tối ưu vào runtime. Raw poster/video, prototype/ảnh QA/manifest nội bộ ngoài Git và gói deploy. SVG/CSS trang trí không cần tạo bitmap. No-JS/reduced motion/print đọc đầy đủ; observer/listener/rAF có cleanup. Xem [motion workflow](UI_MOTION_WORKFLOW.md) và [frontend workflow](FRONTEND_WORKFLOW.md).
+Chỉ đưa media đã chọn/tối ưu vào runtime. Raw poster/video, prototype/ảnh QA/manifest nội bộ ngoài Git và gói deploy. SVG/CSS trang trí không cần tạo bitmap. No-JS/reduced motion/print đọc đầy đủ; observer/listener/rAF có cleanup. Chi tiết chuyển động ở mục dưới; kiểm giao diện theo [hướng dẫn đóng góp](../.github/CONTRIBUTING.md#frontend).
 
 ## Menu và nền dùng chung
 
 Menu theo thứ tự Lộ trình → Đăng ký học → Thành tích → Đội ngũ → Bài đăng → Tự học, sau đó Trang liên lạc/CSATOJ. Logo dẫn về giới thiệu, không có nút Giới thiệu riêng. Icon Lucide 18 px, nét 2.4, màu theo mục; nhãn chữ đậm 700 và trạng thái hiện tại không chỉ dùng màu. Caption cạnh logo luôn có trên desktop, ẩn ở mobile <=600 px. Menu thu gọn <=1280 px, max-width 1619.2 px (tăng 15%), giới hạn viewport trừ 32 px; chiều cao desktop/tablet/mobile 81/78/68 px. Khi không JS, cho menu tăng chiều cao để mọi liên kết truy cập được.
 
 `SiteBackground` dùng CSS Module riêng cho public và ParentShell, không mang typography marketing vào báo cáo. Lưới chấm 16.5 px, alpha sáng/tối .054/.0675; watermark rộng 66.5vw, alpha .0765/.162. Hai hình tròn bên phải: hình lớn top -12vw, hình nhỏ 16.5vw/top 19vw; hạ xuống và giảm phần giao so với demo đã duyệt. Mobile <=760 px giữ một hình; nền không tương tác và ẩn khi in. Thẻ phụ huynh giữ mặt đặc.
+
+## Chuyển động và tương tác
+
+Chuyển động dẫn mắt và phản hồi thao tác; nội dung, liên kết và focus luôn sử dụng được.
+
+### Ràng buộc
+
+- Cuộn gốc, không scroll lock/cảnh cuộn trống; không trì hoãn điều hướng hoặc gửi form để chạy animation.
+- Ưu tiên opacity/transform, không animate blur/layout liên tục. Gradient/orb/line/mạch ở phía sau là trang trí tĩnh.
+- Chỉ arm nội dung ngoài viewport sau hydrate; phần đã nhìn thấy không bị che lại. Reveal chạy một lần, focus mở ngay; no-JS/reduced motion/print luôn đọc đầy đủ.
+- Observer/listener/timer/rAF có cleanup khi đổi route; gộp rAF, dừng tác vụ khi tab ẩn/ngoài viewport.
+- Hover chỉ bật với thiết bị phù hợp; có bàn phím/touch cho thao tác thật. Art không là nút giả hoặc nhận focus.
+- Glyph chỉ là lớp aria-hidden, giữ văn bản DOM/copy/chiều rộng; không ở tên lớp, tiêu đề tư vấn, tên học sinh, menu hoặc form. Tắt touch/selection/reduce/thiếu CSS Highlight API.
+- Không thêm thư viện cho vài transition, không lấy hiệu ứng template thay nội dung đã duyệt.
+
+### Hành vi hiện hành
+
+| Vùng | Chuyển động | Fallback và giới hạn |
+|---|---|---|
+| Hero/đội ngũ | Portrait trong khung, icon/pixel hover nhẹ; thẻ gia sư reveal lệch nhịp | Không che tên/thành tích; reduce giữ yên |
+| Bốn lý do | Panel mở bằng hover/focus/click; bóng đèn reveal khi tới | Nội dung không phụ thuộc hover, bàn phím/no-JS dùng được |
+| Hệ sinh thái | Reveal rise, icon bốn nhánh phản hồi hover khác nhau | Mạch/blob/chip tĩnh sau thẻ, không animation lặp |
+| Sáu bước buổi học | Điều hướng tới bước theo đường đọc, art cạnh desktop | Mobile từng bước độc lập; không ép chiều cao màn hình thấp |
+| Học liệu/video | Reveal trái/phải; video lazy/mute/loop trong viewport | Pause/play; poster no-JS/reduce/save-data/lỗi, dừng tab ẩn |
+| Mở đầu lộ trình | Art trước ảnh blur cố định; 9 icon hội tụ theo cuộn | No-JS/reduce bố cục hoàn chỉnh; không phải trạng thái xếp lớp |
+| Từ chọn điểm bắt đầu tới tư vấn | Reveal slide/fade 16–18 px/520 ms một lần ở wrapper | Section ngoài cố định để spacing/nút mục đúng; không wipe/glyph |
+| Ảnh nền lớp tổng quan | Zoom 110%, hover ảnh/bóng rung hữu hạn khoảng 500 ms | Không click, không parallax/sticky/chạy cùng cuộn; reduce giữ yên |
+| Thành tích | Thẻ lướt lên 24 px/520 ms, hero rise 16 px; hover thẻ 220 ms/art 260 ms | Reveal một lần, art trở về khi rời chuột; reduce tắt, no-JS/print hiện |
+| Menu/select | Disclosure/select với focus rõ, Escape trả focus; chevron 180 ms | No-JS menu native; không chờ animation để đi link |
+| Nút lên/xuống | Tới section/header liền kề, offset menu | Overlay không dành cột; reduce cuộn tức thời, cleanup khi unmount |
+| Poster chi tiết/đăng ký | Mở native dialog theo thao tác, ảnh lớn chỉ khi cần | Đóng/Escape/focus-return; no-JS link WebP, không khóa root scroll |
+| Glyph còn được phép | Tối đa 7 grapheme gần chuột/~420 ms | Không đổi text thật; dọn khi scroll/selection/resize/blur/tab ẩn |
+| Phản hồi click | Pixel ngắn, không chặn hành động | Reduce tắt hoàn toàn |
+
+Reveal chung ở nơi khác có slide 820 ms, wipe 700 ms khi phù hợp ảnh; không áp nhịp đó đè lên lộ trình/Thành tích đã duyệt 520 ms. Wipe chỉ che khi thanh đã phủ kín, timeline CSS thống nhất; không dùng timer riêng để thay nội dung.
+
+### Nghiệm thu
+
+Kiểm tra Next.js cuối, không dùng prototype HTML thay bằng chứng:
+desktop/mobile, sáng/tối, no-JS/reduce, zoom 200%, focus/bàn phím; scroll nhanh hai chiều, resize, tab ẩn/hiện, client navigation/history. Không mất nội dung/focus, chồng CTA hoặc tích lũy effect.
+
+Ảnh tổng quan phải vẫn ở nền sau đổi route và đảo thứ tự CSS; chi tiết/đăng ký mở/đóng ảnh và trả focus đúng. Chữ thật chọn/copy được. Form dùng dữ liệu giả, không gửi request ngoài quyền.
+
+Hiệu năng là mục tiêu đo trên build (LCP ≤2,5 giây, CLS ≤0,1), không là bảo đảm production. Không tắt test để né lỗi hoặc gọi kiểm tra vài trạng thái là chứng nhận WCAG. Kết quả/phạm vi ở [PROJECT_STATUS](PROJECT_STATUS.md).
+
+Tham khảo nguyên tắc: [W3C giảm chuyển động tương tác](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html), [web.dev animation](https://web.dev/articles/animations-guide). Các hiệu ứng mới như SVG path draw/shared-layout chỉ là khả năng, không là yêu cầu đã duyệt.

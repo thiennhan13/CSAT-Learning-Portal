@@ -10,7 +10,7 @@ Liên hệ chủ repo **thiennhan13** qua kênh nội bộ được cung cấp k
 
 Báo cáo gồm: commit/môi trường bị ảnh hưởng, mô tả tác động, bước tái hiện tối thiểu bằng dữ liệu giả và hướng khắc phục nếu có. Chỉ chia sẻ bằng chứng cần thiết cho người xử lý; không gửi mật khẩu, token hoặc hồ sơ thật. Người quản trị xác nhận tiếp nhận, phân loại và thống nhất cách khắc phục/công bố; không cam kết thời hạn chưa được phê duyệt.
 
-Người dùng đã chốt định hướng public, nhưng repo còn private theo lần kiểm 06/11/2026. Không suy tính năng báo cáo bảo mật hoặc visibility từ tài liệu; kiểm riêng khi công khai. Review dữ liệu/lịch sử/asset trước khi đổi visibility và tiếp tục dùng kênh báo cáo riêng ở trên.
+Người dùng đã chốt định hướng public, nhưng repo còn private theo lần kiểm 06/11/2026. Không suy tính năng báo cáo bảo mật hoặc visibility từ tài liệu; kiểm riêng khi công khai. Review dữ liệu/lịch sử/asset trước khi đổi visibility và tiếp tục dùng kênh báo cáo riêng ở trên. Chính sách đặt trong `.github/` để GitHub nhận diện cùng các tài liệu cộng đồng.
 
 ## Dữ liệu và secret
 
@@ -19,7 +19,7 @@ Người dùng đã chốt định hướng public, nhưng repo còn private the
 | Mã, lockfile, migration không chứa dữ liệu thật, fixture giả và nội dung đã duyệt | Secret, `.env` thật, phiên/token, private key, backup/dump và hồ sơ cá nhân |
 | Media đã chọn/tối ưu; tài liệu đã lược thông tin riêng | Excel nguồn, prototype, chứng từ, export/audit và ảnh QA có dữ liệu thật |
 
-Chỉ `.env.example` chứa placeholder được theo dõi. Không đưa service role vào biến `NEXT_PUBLIC`, trình duyệt, log, PR hoặc CI artifact. `scratch/`, `internal/`, `private-data/` và cấu hình tài khoản/công cụ local không thuộc Git/runtime. Giữ ngoại lệ media được phê duyệt cùng kiểm tra đường dẫn, kích thước và checksum; không mở allowlist để vượt guard.
+Chỉ `.env.example` chứa placeholder được theo dõi. Không đưa service role vào biến `NEXT_PUBLIC`, trình duyệt, log, PR hoặc CI artifact. `scratch/`, `internal/`, `private-data/` và cấu hình tài khoản/công cụ local không thuộc Git/runtime. Hướng dẫn agent/workflow chỉ lưu local; ignore và repo guard chặn đưa chúng vào Git/gói nguồn. Giữ ngoại lệ media được phê duyệt cùng kiểm tra đường dẫn, kích thước và checksum; không mở allowlist để vượt guard.
 
 Secret dùng kho quản lý riêng. Backup và dữ liệu nghiệp vụ dùng nơi lưu được phân quyền/mã hóa, có người phụ trách và thời hạn lưu; không dùng Actions artifact hoặc Releases làm kho dữ liệu thật.
 
@@ -30,7 +30,7 @@ Secret dùng kho quản lý riêng. Backup và dữ liệu nghiệp vụ dùng n
 - Ghi production, migration, Storage policy, gửi thư và phát hành cần ủy quyền đúng phạm vi. Không chạy lại các đợt reset lịch sử.
 - Google xác thực tài khoản Google, không chứng minh sở hữu số tự khai hoặc quan hệ phụ huynh. Giữ kiểm tra một–một và thu hồi ở database; không phục hồi lookup hoặc provisioning mật khẩu đã ngừng.
 
-Các rủi ro **SEC-01** (mật khẩu khởi tạo gia sư) và **SEC-02** (không xác minh sở hữu số điện thoại) tiếp tục mở. Chi tiết và bằng chứng môi trường ở [PROJECT_STATUS](docs/PROJECT_STATUS.md), [quyết định](docs/DECISIONS.md) và [kiến trúc](docs/ARCHITECTURE.md); chỉnh tài liệu không đồng nghĩa đã khắc phục.
+Các rủi ro **SEC-01** (mật khẩu khởi tạo gia sư) và **SEC-02** (không xác minh sở hữu số điện thoại) tiếp tục mở. Chi tiết và bằng chứng môi trường ở [PROJECT_STATUS](../docs/PROJECT_STATUS.md), [quyết định](../docs/DECISIONS.md) và [kiến trúc](../docs/ARCHITECTURE.md); chỉnh tài liệu không đồng nghĩa đã khắc phục.
 
 ## Khi phát hiện sự cố
 

@@ -32,18 +32,20 @@ URL chuẩn tiếng Anh; URL cũ và `/parent/**` có alias 308 tại `lib/route
 
 ### Vị trí tệp và phụ thuộc đường dẫn
 
-Tại commit `8967248`, Git theo dõi 20 tệp ngay ở gốc: sáu tài liệu dự án, mười ba tệp cấu hình/manifest (gồm lockfile và mẫu môi trường), cùng `proxy.ts`. Proxy nằm cùng cấp với `app/` theo quy ước Next.js của dự án. README, hướng dẫn đóng góp, bảo mật và giấy phép là điểm vào cho người đọc; công cụ đóng gói còn kiểm tra đích danh `LICENSE.md`. Nên giữ nhóm này ở gốc. Khi kiểm kê, dùng `git ls-files` để phân biệt nguồn với kết quả build, dependency, cấu hình máy và dữ liệu nội bộ.
+Gốc repository giữ 16 tệp được theo dõi: `README.md`, `LICENSE.md`, mười ba cấu hình/manifest (gồm lockfile và mẫu môi trường), cùng `proxy.ts`. Proxy nằm cùng cấp với `app/` theo quy ước Next.js; giấy phép giữ ở gốc vì manifest/công cụ đóng gói tham chiếu `LICENSE.md`. `.github/` chứa CONTRIBUTING, SECURITY, template và CI YAML; `docs/` chứa kiến trúc/nghiệp vụ/trạng thái/changelog. Khi kiểm kê, dùng `git ls-files` để phân biệt nguồn với build, dependency và cấu hình máy.
+
+`AGENTS.md` là entry point local cho một tài liệu quy tắc trong `.agents/`; cả hai không theo dõi trong Git, không đóng gói deploy. Không yêu cầu công cụ agent để đóng góp hoặc chạy ứng dụng. Các workflow Markdown rời và handoff dành cho agent được thay bằng hướng dẫn đóng góp chung, danh mục docs và kiến trúc; ràng buộc chuyển động nằm trong design system. Repo guard từ chối force-add lại hướng dẫn agent/workflow, còn CI YAML vẫn được quản lý tại `.github/workflows/`.
 
 | Khu vực | Phụ thuộc cần kiểm trước khi dời tệp |
 |---|---|
 | `app/`, `features/`, `components/` | Route và layout quyết định URL và ranh giới client/server. Năm miền hiện có trong `features/` là lớp, điểm danh, học phí, học sinh và gia sư. UI riêng của một miền có thể đặt cạnh action/query như `features/billing/components/`; giữ các thành phần UI dùng chung tại `components/ui/`. |
-| `lib/`, `types/` | Có 65 tệp trực tiếp trong `lib/` tại commit trên, gồm cả catalog tĩnh, mã dùng trong trình duyệt và adapter máy chủ. Nhóm theo caller và quyền dùng. Kiểm alias `@/*` trong `tsconfig.json`, cấu hình `components.json`, import từ route, script và test trước khi chuyển. |
+| `lib/`, `types/` | Catalog tĩnh, mã dùng trong trình duyệt, adapter máy chủ và hợp đồng dữ liệu dùng chung. Nhóm theo caller và quyền dùng. Kiểm alias `@/*` trong `tsconfig.json`, cấu hình `components.json`, import từ route, script và test trước khi chuyển. |
 | `content/`, `public/` | Markdown phụ huynh đi qua reader có kiểm quyền và được đóng gói bằng `outputFileTracingIncludes` trong `next.config.ts`. Media ở `public/` có URL trực tiếp và quy tắc riêng trong repo guard. Đổi đường dẫn phải kiểm bản build, reader, URL và các tham chiếu nội dung. |
 | `scripts/`, `database/`, `docs/` | Đối chiếu lệnh trong `package.json`, đường dẫn gọi trực tiếp trong CI và runbook, kể cả cách script tìm gốc từ `__dirname`. Giữ migration, fixture nâng cấp và SQL lịch sử theo [database README](../database/README.md). Tra tài liệu qua [danh mục](README.md) trước khi đổi tên hoặc gom thư mục. |
 
 ### Tổ chức module lớp, điểm danh và học phí
 
-Trang chi tiết lớp admin ở `app/admin/classes/[id]/page.tsx` có 1.041 dòng tại commit trên. Cùng một trang đang đọc dữ liệu, quản lý học sinh/lịch học, sửa giá theo ngày hiệu lực và xuất báo cáo. Danh sách lớp lại dùng `features/classes/queries.ts` để đọc `class_current_state`. Có hai đường ghi cần phân biệt khi tách module:
+Trang chi tiết lớp admin ở `app/admin/classes/[id]/page.tsx` điều phối hook tải chi tiết và ba cụm giao diện trong module lớp, giữ header/lịch sử/xuất báo cáo. Danh sách lớp dùng `features/classes/queries.ts` để đọc `class_current_state`. Có hai đường ghi cần phân biệt:
 
 | Thao tác từ giao diện | Điểm vào và quyền | Kiểm thử liên quan trong `database/tests/` |
 |---|---|---|
@@ -109,7 +111,7 @@ flowchart LR
 | OJ | student_oj_accounts, oj_connection_operations, class organizations/session contests | Grant revision tách Portal revision, pending không cấp dữ liệu |
 | Nội bộ | csat_internal schema_migrations, budgets/operation results | Không mở bảng nội bộ trực tiếp cho client |
 
-SQL là nguồn schema/chữ ký hàm; type trong ứng dụng không chứng minh DB môi trường đã đúng. [Database workflow](BACKEND_WORKFLOW.md), [học phí](BILLING_LOGIC.md).
+SQL là nguồn schema/chữ ký hàm; type trong ứng dụng không chứng minh DB môi trường đã đúng. [Database workflow](../.github/CONTRIBUTING.md#backend), [học phí](BILLING_LOGIC.md).
 
 ### Từ màn hình đến dữ liệu
 
@@ -153,7 +155,7 @@ Public catalog tại `lib/public-courses.ts`, nội dung roadmap/outcomes và pu
 
 Giữ Archivo; CSS public trong scope public, Portal có layout/palette riêng và nền phụ huynh trắng. Media tối ưu được chọn; prototype/log/ảnh QA ngoài runtime/Git. Listener/observer/rAF dọn khi unmount; giữ bàn phím/reduced motion/no-JS theo tính năng. [Design system](PUBLIC_UI_DESIGN_SYSTEM.md).
 
-Turnstile chỉ ở login, server Siteverify kiểm token/hostname/action. CSP Report-Only; Bot Protection Log theo quyết định hiện hành. Không tự enforce/nới quyền. [Bảo mật](../SECURITY.md), [CAPTCHA](LOGIN_CAPTCHA.md).
+Turnstile chỉ ở login, server Siteverify kiểm token/hostname/action. CSP Report-Only; Bot Protection Log theo quyết định hiện hành. Không tự enforce/nới quyền. [Bảo mật](../.github/SECURITY.md), [CAPTCHA](LOGIN_CAPTCHA.md).
 
 Cron trong vercel.json là `0 1 28 * *` UTC (08:00 Việt Nam), chỉ nhắc/tổng hợp khi được bật. Intake v2 không tạo mail, MAIL-01/02 còn mở. [Email/vận hành](FREE_TIER_OPERATIONS.md).
 
@@ -161,4 +163,4 @@ Test/preview dùng dữ liệu giả, Edge local/Chromium CI. Script audit/maint
 
 ## Tài liệu và quy trình
 
-DECISIONS giữ lựa chọn, PROJECT_STATUS giữ bằng chứng/backlog, tài liệu này giữ kiến trúc. [CONTRIBUTING](../CONTRIBUTING.md) quy định nhánh, kiểm thử và bàn giao; [CI](CICD_SETUP.md) chạy kiểm tra, [RELEASES](RELEASES.md) quản lý version/gói/tag. Vercel Git có thể deploy độc lập CI; deployment không tự áp SQL hoặc chứng minh nghiệm thu nghiệp vụ.
+DECISIONS giữ lựa chọn, PROJECT_STATUS giữ bằng chứng/backlog, tài liệu này giữ kiến trúc. [CONTRIBUTING](../.github/CONTRIBUTING.md) quy định nhánh, kiểm thử và bàn giao; [CI](CICD_SETUP.md) chạy kiểm tra, [RELEASES](RELEASES.md) quản lý version/gói/tag. Vercel Git có thể deploy độc lập CI; deployment không tự áp SQL hoặc chứng minh nghiệm thu nghiệp vụ.

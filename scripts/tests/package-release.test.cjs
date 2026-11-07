@@ -53,3 +53,12 @@ test('release rejects a version-mismatched tag and committed internal material',
   assert.notEqual(run('HEAD').status, 0);
   assert.equal(fs.existsSync(path.join(directory, 'dist')), false);
 }));
+
+test('release refuses force-added local agent instructions', () => fixture(({ directory, git, run }) => {
+  fs.writeFileSync(path.join(directory, 'AGENTS.md'), 'Synthetic local instructions, outside the distributable source.');
+  fs.writeFileSync(path.join(directory, '.gitignore'), 'AGENTS.md\n');
+  git('add', '--force', '--', 'AGENTS.md');
+  git('-c', 'user.name=Release Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--quiet', '-m', 'Force-added local fixture');
+  assert.notEqual(run('HEAD').status, 0);
+  assert.equal(fs.existsSync(path.join(directory, 'dist')), false);
+}));

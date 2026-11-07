@@ -8,7 +8,12 @@ const { pathRule, contentFindings, markdownFindings, checkRepository } = require
 
 test('private paths stay blocked even if force-added; approved source stays allowed', () => {
   for (const p of ['.env.production', 'folder/.env.example', 'internal/report.md', 'docs/prototypes/view.html', 'data/people.xlsx', 'backup.dump', '.codex/auth.json', 'report.csv', 'keys/private.pem']) assert.ok(pathRule(p), p);
-  for (const p of ['.env.example', 'AGENTS.md', 'database/migrations/20260923_22_tutor_profiles.sql', 'database/tests/fixtures/schema-before-accounting.sql', 'public/images/csat-mark.png']) assert.equal(pathRule(p), null, p);
+  for (const p of ['.env.example', '.github/CONTRIBUTING.md', '.github/SECURITY.md', 'database/migrations/20260923_22_tutor_profiles.sql', 'database/tests/fixtures/schema-before-accounting.sql', 'public/images/csat-mark.png']) assert.equal(pathRule(p), null, p);
+});
+
+test('agent instructions and personal Markdown workflows cannot enter Git or release archives', () => {
+  for (const p of ['AGENTS.md', 'features/classes/AGENTS.override.md', 'CLAUDE.md', 'docs/GEMINI.md', '.github/copilot-instructions.md', '.cursor/rules/project.mdc', '.claude/settings.json', 'docs/FRONTEND_WORKFLOW.md', 'docs/BACKEND_WORKFLOW.md', 'docs/UI_MOTION_WORKFLOW.md', 'docs/HANDOFF.md', 'WORKFLOW.md']) assert.ok(pathRule(p), p);
+  for (const p of ['.github/workflows/ci.yml', '.github/pull_request_template.md', 'docs/ARCHITECTURE.md', 'docs/REPOSITORY_HANDOFF.md']) assert.equal(pathRule(p), null, p);
 });
 test('source media and local IDE state cannot enter Git; selected derivatives remain allowed', () => {
   for (const file of ['public/videos/writing.mp4', 'public/images/tutors/poster.png', 'public/images/courses/A.jpg', 'public/images/students/poster.jpg', 'public/images/3D/orb.jpg', 'public/images/books.jpg', 'public/images/light-bulb.svg', '.idea/workspace.xml', '.vscode/settings.json']) assert.ok(pathRule(file), file);
@@ -42,6 +47,10 @@ test('staged guard reads the index, not a cleaned working copy', () => {
     fs.writeFileSync(path.join(root, 'example.ts'), '// Clean working copy does not clean the index.');
     assert.equal(checkRepository(root, true).findings[0].rule, 'provider-token');
     assert.equal(checkRepository(root, false).findings.length, 0);
+    fs.writeFileSync(path.join(root, 'AGENTS.md'), 'Synthetic local agent instructions.');
+    fs.writeFileSync(path.join(root, '.gitignore'), 'AGENTS.md\n');
+    git('add', '--force', '--', 'AGENTS.md');
+    assert.ok(checkRepository(root, true).findings.some(f => f.file === 'AGENTS.md' && f.rule === 'local-agent-or-workflow-file'));
     fs.writeFileSync(path.join(root, '.env.production'), 'PLACEHOLDER=true');
     git('add', '--', '.env.production');
     assert.ok(checkRepository(root, true).findings.some(f => f.rule === 'environment-file'));
