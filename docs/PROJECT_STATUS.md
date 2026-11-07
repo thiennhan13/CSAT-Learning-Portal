@@ -6,15 +6,15 @@
 |---|---|
 | Nguồn chính thức | `thiennhan13/CSAT-Learning-Portal`, main; mọi phát triển tiếp theo tại đây |
 | Cấu trúc tài liệu 07/11 | Gốc giữ README/LICENSE cùng cấu hình cần thiết; CONTRIBUTING/SECURITY ở `.github/`, changelog ở `docs/`. Quy tắc agent/workflow chỉ ở local, bị chặn khỏi Git/deploy/gói nguồn; CI YAML được giữ |
-| Đối chiếu Git 07/11/2026 | Mã module/lưu trữ/xóa đã commit và push `16bf24a` lên main từ nền `8967248`; local/remote khớp sau push, working tree sạch trước cập nhật bằng chứng phát hành |
+| Đối chiếu Git 07/11/2026 | Bản email `4b2faf1` đã commit/push fast-forward lên main từ `4a63668`; giữ lời văn chủ trung tâm sửa, không đổi migration 35/36. Bằng chứng triển khai ghi bằng commit tài liệu riêng |
 | Visibility | Định hướng người dùng xác nhận: **public**, giấy phép sử dụng nội bộ CSAT. Repo thực tế còn **private** khi kiểm 06/11; chưa đổi trong đợt rà docs |
-| CI | [Run `42258236117` của `16bf24a`](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/runs/42258236117): cả Quality Node 24 và PostgreSQL 17 Windows đạt khi kiểm 07/11; bản ghi bằng chứng docs được push riêng sau đó |
-| Deploy 07/11 | Push main tự kích hoạt Vercel; GitHub ghi deployment Production `7605990698` của `16bf24a` success. [Deployment](https://csat-learning-portal-9v3ua5866-thiennhan13s-projects.vercel.app). Chưa đọc runtime/env Vercel hoặc nghiệm thu phiên thật |
-| Domain 07/11 | `/`, `/team`, `/login`, sitemap và năm `/roadmap/a,b,c,e,k` 200; admin/gia sư chưa phiên 307 tới login nhân sự, `/parents` 307 tới `/login`; các cổng/login giữ no-store |
+| CI | [Run `42342358730` của `4b2faf1`](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/runs/42342358730): **success**, cả Quality Node 24 và PostgreSQL 17 Windows đạt. Bản ghi nghiệm thu sau đó chỉ đổi tài liệu, có guard/diff check riêng |
+| Deploy 07/11 | `4b2faf1`: GitHub/Vercel ghi Production `7617032677` **success**. [Deployment](https://csat-learning-portal-r84aeyjyg-thiennhan13s-projects.vercel.app). Node 24; người dùng xác nhận đã lưu receipt/reply-to trước push. Không đọc giá trị env Vercel |
+| Domain 07/11 | Sau bản email: `/` và `/enroll` 200; `/admin/learning` chưa phiên 307; hai cron không Bearer 401; `/content/emails/templates.json` 404; logo PNG public 200, checksum khớp file repo đầy đủ |
 | Database | Supabase đã áp đến **37** ngày 07/11 theo quyền người dùng; registry 32 phiên bản, mới nhất `20261107_37`. Không chạy lại migration/reset đã áp |
 | Migration 35 | Đã áp production sau backup và phục hồi/diễn tập trên PostgreSQL local riêng; không restore đè production. Đối soát dữ liệu 90 bảng, RLS và quyền RPC đạt, không có operation xóa mới lúc áp. Ứng dụng tương thích `16bf24a` đã có deployment success; nghiệm thu Auth/Storage thật còn riêng |
 | Migration 36 | Đã áp production ngày 07/11 sau backup và diễn tập restore local riêng; dữ liệu 92 bảng giữ nguyên, registry tăng đúng một dòng, trigger/marker/RLS/quyền đạt. Không tạo hàng đợi cho đơn cũ; email tháng vẫn tắt. Sau triển khai, chủ trung tâm xác nhận đã gửi email thành công; không gửi thử thật trong đợt áp SQL |
-| Bản email 37 | Đã áp migration 37 trên production sau backup/diễn tập; bảo toàn dữ liệu 92 bảng cũ, không backfill receipt. Logo `csat-mark.png` đầy đủ, căn giữa; giữ lời văn chủ trung tâm sửa trong `content/emails/templates.json`. Người dùng xác nhận đã lưu hai biến Vercel; mã đang phát hành, bật cờ tháng sau deployment Ready |
+| Bản email 37 | 37 đã áp, mã `4b2faf1` production success; logo csat-mark đầy đủ/căn giữa, nội dung giữ sửa đổi người dùng. Người dùng xác nhận hai biến Vercel đã lưu. Cờ DB tháng **true**, revision 2, ba Gmail tổng hợp, có audit; hai lớp/hai gia sư hiệu lực đều có email. Chưa tạo run/gửi tháng sớm; thực nhận receipt/mẫu mới và lịch Vercel đối soát riêng |
 | Staging | Chưa có Supabase/OJ thử riêng. Fixture, PGlite/PostgreSQL và CI không được ghi thành nghiệm thu hosted |
 | Release | Package/lockfile giữ nền 2.1.0; repo mới chưa có tag/Release khi kiểm 06/11. Tag lịch sử `v2.1.0` ở `4963d06` không chứa bản merge; phần mới ở [Chưa phát hành](CHANGELOG.md#chưa-phát-hành) |
 
@@ -46,6 +46,8 @@ Luồng/quyền ở [ARCHITECTURE](ARCHITECTURE.md), [PORTAL_ACCESS_AND_ROUTES](
 Backup đã phục hồi/đối soát và diễn tập trước thao tác; biên bản [DATABASE_REINITIALIZATION_20261104](DATABASE_REINITIALIZATION_20261104.md) giữ phạm vi và bằng chứng. Đây không phải quyền reset định kỳ.
 
 ## Bằng chứng kiểm chứng
+
+- **Sau deployment bản email 37:** bật riêng `parent_portal_settings.email_enabled`, revision 1→2, thêm ba Gmail trung tâm vào danh sách trước đó trống, có audit; không sửa liên hệ hoặc dữ liệu học/tài chính. Kiểm renderer trên Supabase bằng dữ liệu giả chỉ đọc: cả năm mẫu đúng logo/căn giữa, escape, HTML/văn bản và dưới ngưỡng cắt thư. Sáu kiểm HTTP/domain và checksum logo đạt. Review run/outbox và receipt đều 0 sau kiểm; không gửi thử hoặc tạo đơn giả. Thử cron bằng khóa local trả 401 do khác khóa Vercel; không đổi secret hoặc tắt bảo vệ, chờ chủ tài khoản xác nhận Cron Jobs Enabled/chạy ngoài lịch. Trước đợt phát hành đã có một thông báo accepted và một thông báo failed `provider_http_401`; giữ nguyên để admin đối soát theo request ID, không reset/gửi lại mù.
 
 - **Supabase production migration 37, ngày 07/11:** backup bốn schema `public`/`csat_internal`/`auth`/`storage` (metadata), kiểm checksum/archive, restore vào PostgreSQL local riêng rồi diễn tập đúng SQL SHA-256 `351be2314ab65505d0152b13203f94c466abcfe808e67c2b62be20c0fd5b5242` đạt. Transaction production bảo toàn dữ liệu các cột cũ của **92 bảng**, registry **31→32**, mới nhất `20261107_37`; 13 kiểm tra cấu trúc/quyền/RLS/trigger/logo đạt. Không restore production, backfill receipt, đổi Auth/Storage policy hoặc áp lại 35/36. Backup/manifest/kết quả ở kho nội bộ ngoài Git.
 

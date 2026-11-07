@@ -54,13 +54,7 @@ Chủ trung tâm thực hiện tài khoản/DNS và giữ secret; developer chu�
 4. Tạo API key **Sending access**, giới hạn domain nếu có lựa chọn. Lưu key vào Vercel Production; không cấp khóa production cho Preview/CI. [Resend API keys](https://resend.com/docs/api-reference/api-keys/create-api-key).
 5. Điền `RESEND_API_KEY`, `CSAT_EMAIL_FROM`, `CSAT_EMAIL_REPLY_TO=csattutor@gmail.com`, kiểm tra `APP_ORIGIN`, `CRON_SECRET`. Giữ các công tắc gửi tắt và Redeploy.
 6. Kiểm tra hạn mức gửi/ngày, tốc độ và giới hạn tài khoản thực. Số gia sư dưới 100 không đảm bảo mọi đợt luôn nằm trong hạn mức khi cộng thư tư vấn/tổng hợp/retry.
-7. Sau khi được phép gửi thật, dùng `scripts/email-smoke.cjs`: mẫu giả, người nhận cố định Gmail trung tâm, không đọc học sinh hoặc xử lý toàn bộ hàng đợi. Xem trước bằng lệnh bên dưới; thêm `--send` mới gửi thật. Mỗi mẫu dùng một UUID-v4 mới; khi retry giữ UUID, kind và trạng thái trong `scratch/email-smoke`, không xóa để lách khóa chống trùng.
-
-```sh
-node scripts/email-smoke.cjs --id=<UUID-v4> --kind=reminder
-```
-
-Các kind: `consultation`, `reminder`, `digest`. Công cụ dùng biến môi trường của tiến trình, không tự nạp file `.env`; truyền secret bằng cơ chế quản lý secret, không ghi lên dòng lệnh. Công cụ gửi mẫu riêng không dựa vào công tắc email tháng; chỉ thêm `--send` sau khi được phép. Nếu đổi sender khác mẫu đã duyệt, cần sửa guard và test của công cụ trước, không bỏ guard tùy tiện.
+7. Duyệt nội dung hiện hành bằng `node scripts/preview-emails.cjs` theo [runbook](EMAIL_VERCEL_SETUP_20260914.md). `scripts/email-smoke.cjs` chỉ là công cụ văn bản cũ/guard domain cũ, không đại diện mẫu HTML 37 và không dùng nghiệm thu bản mới. Không tạo đơn giả trên production hoặc gửi toàn bộ hàng đợi để thử; không reset UUID/payload để lách chống trùng.
 
 8. Kiểm tra Resend tiếp nhận và Gmail thực nhận (cả Spam), tiếng Việt, link Portal, From/Reply-To; không coi accepted là đã tới Inbox.
 9. Thông báo đơn mới hiện theo migration 36 và [runbook riêng](EMAIL_VERCEL_SETUP_20260914.md): ba Gmail cố định, không backfill hoặc tự gửi hàng chờ legacy. Chỉ bật `CONSULTATIONS_EMAIL_ENABLED` sau khi schema/mã/domain/key sẵn sàng. Không cần sửa MAIL-01/02 của email tháng để gửi thông báo đơn.

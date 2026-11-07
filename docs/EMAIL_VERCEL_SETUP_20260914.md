@@ -35,7 +35,7 @@ Dùng Node 24 và dependency `database/tests`. Công cụ chỉ dùng fixture, k
 5. Kiểm lịch Vercel tháng vẫn enabled. Cron ngày `/api/cron/consultation-emails` chỉ phục hồi thông báo/receipt, không chạy thư tháng. Đợt tháng dài hoặc lỗi cần admin **Xử lý thư đang chờ** sau thời gian chờ; cron tháng không bảo đảm tự xử lý hết backlog hoặc retry nhanh. Kiểm sau 09:00 ngày 28; giới hạn 35 lượt/50 giây và thời gian thực tế có thể xử lý ít hơn.
 6. Nghiệm thu một đơn mới có email, đúng hai loại thư độc lập, tiếng Việt/logo/nút và thực nhận. Với thư tháng, dùng mẫu hoặc môi trường thử được phép rồi kiểm danh sách thật trước bật lịch. Không giả production local hoặc gọi toàn bộ queue để gửi mẫu. `scripts/email-smoke.cjs` là công cụ văn bản cũ, không đại diện các mẫu HTML này và còn guard domain cũ; không dùng để nghiệm thu nội dung mới.
 
-Production đã áp 37 sau backup/diễn tập theo quyền người dùng. Hai biến `CONSULTATIONS_RECEIPT_ENABLED=true`, `CSAT_EMAIL_REPLY_TO=csattutor@gmail.com` do người dùng xác nhận đã lưu trước push; deployment mới nhận cấu hình này. Cờ tháng bật riêng sau deployment Ready và điền ba Gmail trung tâm khi danh sách admin còn trống. Dừng riêng receipt bằng `CONSULTATIONS_RECEIPT_ENABLED=false` + Redeploy; dừng tháng bằng bỏ checkbox trong admin; không ảnh hưởng tiếp nhận đơn. Thư nhà cung cấp đã nhận không thu hồi được.
+Production đã áp 37 sau backup/diễn tập theo quyền người dùng. Hai biến `CONSULTATIONS_RECEIPT_ENABLED=true`, `CSAT_EMAIL_REPLY_TO=csattutor@gmail.com` do người dùng xác nhận đã lưu trước push; deployment mới nhận cấu hình này. Cờ tháng **đã bật** sau deployment Ready, ba Gmail trung tâm đã được lưu làm người nhận tổng hợp vì danh sách trước đó trống; thay đổi có audit/revision. Không tạo run hoặc gửi đợt tháng sớm. Dừng riêng receipt bằng `CONSULTATIONS_RECEIPT_ENABLED=false` + Redeploy; dừng tháng bằng bỏ checkbox trong admin; không ảnh hưởng tiếp nhận đơn. Thư nhà cung cấp đã nhận không thu hồi được.
 
 ## Hành vi
 
@@ -71,6 +71,7 @@ Project → Settings → Environment Variables, chọn **Production**; nhập gi
 | `CONSULTATIONS_EMAIL_ENABLED` | Ban đầu `false`, đổi `true` ở bước bật gửi |
 | `CONSULTATIONS_RECEIPT_ENABLED` | `true` trên Production sau schema 37 và mã đã duyệt; người dùng xác nhận đã lưu |
 | `CSAT_EMAIL_FROM` | `CSAT <thongbao@portal.csatoj.vn>` sau xác minh domain |
+| `CSAT_EMAIL_REPLY_TO` | `csattutor@gmail.com` — email tháng; người dùng xác nhận đã lưu trên Production |
 | `RESEND_API_KEY` | Key Sending access của đúng domain |
 | `CRON_SECRET` | Giữ secret cron hiện có; môi trường mới tạo chuỗi ngẫu nhiên riêng ≥32 ký tự |
 | Supabase URL / anon / service role | Giữ cấu hình cùng project theo [setup](SETUP_VERCEL_SUPABASE.md); service role chỉ phía server |
