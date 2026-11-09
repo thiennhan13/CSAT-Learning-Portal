@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Trash2 } from 'lucide-react';
 import { Combobox } from '@/components/ui/combobox';
 import { useAlert } from '@/components/ui/use-dialog';
-import { CLASS_PROGRAMS, classProgramOptions as CLASS_TYPE_OPTIONS, type ClassProgramCode } from '@/lib/class-programs';
+import { CLASS_PROGRAMS, classProgramTags, classCodeFromTags, type ClassProgramCode } from '@/lib/class-programs';
+import { CurriculumSources } from '@/components/learning/CurriculumSources';
+import { ClassProgramTags } from '@/features/classes/components/ClassProgramTags';
 
 export default function NewClassPage() {
   const router = useRouter();
@@ -20,6 +22,8 @@ export default function NewClassPage() {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const request = useRef<{ fingerprint: string; id: string } | null>(null);
+  const inFlight = useRef(false);
   const { alert: showAlert, AlertDialog } = useAlert();
 
   // Data needed for forms
@@ -29,6 +33,7 @@ export default function NewClassPage() {
   // Step 1: Class Info & Students
   const [className, setClassName] = useState('');
   const [classType, setClassType] = useState('AB');
+  const [sourceParts,setSourceParts]=useState<('A'|'B'|'C')[]>([]);
   const [teachingFormat, setTeachingFormat] = useState('group');
   const [tutorId, setTutorId] = useState('');
   const [csatFee, setCsatFee] = useState<number>(0);
@@ -106,9 +111,9 @@ export default function NewClassPage() {
     let currentDate = parseLocalDate(startDate);
     const endGenerationDate = parseLocalDate(endDate);
     
-    const diffTime = Math.abs(endGenerationDate.getTime() - currentDate.getTime());
+    const diffTime = endGenerationDate.getTime() - currentDate.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    const valid = diffDays <= 93; // Approx 3 months
+    const valid = Number.isFinite(diffDays) && diffDays >= 0 && diffDays <= 93;
 
     let count = 0;
     if (valid) {
@@ -123,8 +128,9 @@ export default function NewClassPage() {
   }, [startDate, endDate, schedules]);
 
   const checkConflictAndSubmit = async () => {
-    if (!className || !tutorId) {
-      await showAlert({ title: 'Thiếu thông tin', description: 'Vui lòng điền tên lớp và chọn gia sư.', variant: 'warning' });
+    if (inFlight.current) return;
+    if (!className.trim() || !tutorId || !classType) {
+      await showAlert({ title: 'Thiếu thông tin', description: 'Vui lòng điền tên lớp, chọn tag loại lớp và gia sư.', variant: 'warning' });
       return;
     }
     if (schedules.length === 0) {
@@ -132,10 +138,11 @@ export default function NewClassPage() {
       return;
     }
     if (!isValidDuration) {
-      await showAlert({ title: 'Khoảng thời gian quá dài', description: 'Thời gian tạo lịch không được vượt quá 3 tháng (90 ngày) để đảm bảo an toàn hệ thống.', variant: 'warning' });
+      await showAlert({ title: 'Khoảng thời gian không hợp lệ', description: 'Ngày kết thúc phải từ ngày bắt đầu, trong tối đa 93 ngày.', variant: 'warning' });
       return;
     }
 
+    inFlight.current = true;
     setSubmitting(true);
     
     // Ensure timezone-safe parsing: YYYY-MM-DD to local Midnight
@@ -169,6 +176,7 @@ export default function NewClassPage() {
         name: className,
         class_type: CLASS_PROGRAMS[classType as ClassProgramCode].classType,
         program_code: classType,
+        ...(classType==='K'&&sourceParts.length?{source_parts:sourceParts}:{}),
         program: CLASS_PROGRAMS[classType as ClassProgramCode].program,
         teaching_format: teachingFormat,
         tutor_id: tutorId,
@@ -182,10 +190,12 @@ export default function NewClassPage() {
         sessions: generatedSessions
       };
 
+      const fingerprint = JSON.stringify(payload);
+      if (request.current?.fingerprint !== fingerprint) request.current = { fingerprint, id: crypto.randomUUID() };
       const res = await fetch('/api/admin/classes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ ...payload, requestId: request.current.id })
       });
       
       const data = await res.json();
@@ -200,6 +210,7 @@ export default function NewClassPage() {
     } catch (error: any) {
       await showAlert({ title: 'Lỗi', description: error.message, variant: 'error' });
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   };
@@ -221,10 +232,11 @@ export default function NewClassPage() {
             <CardDescription>Chọn gia sư phụ trách và các học viên tham gia.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Tên lớp học <span className="text-destructive">*</span></label>
+                <label htmlFor="class-name" className="text-sm font-medium">Tên lớp học <span className="text-destructive">*</span></label>
                 <Input 
+                  id="class-name"
                   placeholder="Ví dụ: TOAN_01" 
                   value={className} 
                   onChange={(e) => setClassName(e.target.value)} 
@@ -232,14 +244,8 @@ export default function NewClassPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Loại lớp <span className="text-destructive">*</span></label>
-                <Combobox
-                  options={CLASS_TYPE_OPTIONS}
-                  value={classType}
-                  onValueChange={(val) => val && setClassType(val)}
-                  placeholder="Chọn loại lớp"
-                  searchPlaceholder="Tìm loại lớp..."
-                />
+                <ClassProgramTags value={classProgramTags(classType)} onChange={tags => setClassType(classCodeFromTags(tags))} disabled={submitting}/>
+                {classType==='K'&&<CurriculumSources value={sourceParts} onChange={setSourceParts} disabled={submitting}/>}
               </div>
               <div className="space-y-2">
                 <label className="mb-4 block space-y-2 text-sm font-medium">Hình thức học<select className="block min-h-11 w-full rounded-lg border bg-background px-3" value={teachingFormat} onChange={e=>setTeachingFormat(e.target.value)}><option value="group">Học nhóm</option><option value="individual">Học 1–1</option></select></label>
@@ -319,6 +325,7 @@ export default function NewClassPage() {
             <div className="flex justify-end pt-4">
                <Button onClick={async () => {
                  if (!className) { await showAlert({ title: 'Thiếu thông tin', description: 'Vui lòng nhập tên lớp.', variant: 'warning' }); return; }
+                 if (!classType) { await showAlert({ title: 'Thiếu thông tin', description: 'Chọn ít nhất một tag loại lớp.', variant: 'warning' }); return; }
                  if (!tutorId) { await showAlert({ title: 'Thiếu thông tin', description: 'Vui lòng chọn gia sư.', variant: 'warning' }); return; }
                  setStep(2);
                }}>Tiếp tục Lên Lịch Dạy</Button>
@@ -334,20 +341,20 @@ export default function NewClassPage() {
              <CardDescription>Thiết lập lịch dạy cố định hàng tuần. Hệ thống sẽ tự kiểm tra trùng lịch của Gia sư.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Bắt đầu học từ ngày</label>
-                <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
+                <label htmlFor="class-start-date" className="text-sm font-medium">Bắt đầu học từ ngày</label>
+                <Input id="class-start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Kết thúc ngày</label>
-                <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
+                <label htmlFor="class-end-date" className="text-sm font-medium">Kết thúc ngày</label>
+                <Input id="class-end-date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
               </div>
             </div>
 
             {!isValidDuration ? (
               <div className="bg-destructive/10 text-destructive p-4 rounded-md border border-destructive/20 text-sm">
-                ⚠️ Thời gian tạo lịch vượt quá 3 tháng. Vui lòng rút ngắn khoảng thời gian để đảm bảo an toàn tải dữ liệu.
+                Ngày kết thúc phải từ ngày bắt đầu, trong tối đa 93 ngày.
               </div>
             ) : (
               <div className="bg-primary/10 text-primary p-4 rounded-md border border-primary/20 flex justify-between items-center">
@@ -358,8 +365,8 @@ export default function NewClassPage() {
 
             <div className="space-y-4">
               {schedules.map((schedule, index) => (
-                <div key={index} className="flex items-center gap-4 bg-secondary/50 p-4 rounded-lg border border-border">
-                  <div className="space-y-1.5 flex-1">
+                <div key={index} className="flex flex-wrap items-center gap-3 bg-secondary/50 p-4 rounded-lg border border-border">
+                  <div className="space-y-1.5 w-full sm:w-auto sm:flex-1 min-w-0">
                     <label className="text-xs font-semibold uppercase text-muted-foreground tracking-wider">Ngày Trong Tuần</label>
                     <Combobox
                       options={daysOfWeek.map(d => ({ value: d.value, label: d.label }))}
@@ -369,16 +376,16 @@ export default function NewClassPage() {
                       searchPlaceholder="Tìm ngày..."
                     />
                   </div>
-                  <div className="space-y-1.5 w-32">
+                  <div className="space-y-1.5 flex-1 sm:flex-none sm:w-32 min-w-0">
                     <label className="text-xs font-semibold uppercase text-muted-foreground tracking-wider">Bắt Đầu</label>
                     <Input type="time" value={schedule.startTime} onChange={(e) => updateSchedule(index, 'startTime', e.target.value)} className="bg-card" />
                   </div>
-                  <div className="space-y-1.5 w-32">
+                  <div className="space-y-1.5 flex-1 sm:flex-none sm:w-32 min-w-0">
                     <label className="text-xs font-semibold uppercase text-muted-foreground tracking-wider">Kết Thúc</label>
                     <Input type="time" value={schedule.endTime} onChange={(e) => updateSchedule(index, 'endTime', e.target.value)} className="bg-card" />
                   </div>
                   <div className="pt-6">
-                    <Button variant="ghost" size="icon" onClick={() => removeSchedule(index)} className="text-destructive hover:text-destructive hover:bg-destructive/10">
+                    <Button variant="ghost" size="icon" aria-label="Xóa lịch cố định" onClick={() => removeSchedule(index)} className="text-destructive hover:text-destructive hover:bg-destructive/10">
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>

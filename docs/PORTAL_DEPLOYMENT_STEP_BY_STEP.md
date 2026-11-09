@@ -1,8 +1,6 @@
 # Triển khai và nghiệm thu CSAT Portal
 
-Hướng dẫn cho môi trường mới hoặc phần cấu hình còn thiếu. Trên Supabase hiện tại, migration đến 34, reset/nhập lớp mẫu và 10 hồ sơ/avatar đã thực hiện; không chạy lại để cập nhật ứng dụng. Google provider đã bật. Trạng thái kiểm chứng, không lấy từ file local, ở [PROJECT_STATUS](PROJECT_STATUS.md).
-
-Hiện chưa có Supabase/OJ thử riêng; tiếp tục fixture/mã/docs khi môi trường chưa sẵn sàng và ghi phần nghiệm thu thật còn thiếu. Hướng dẫn này không cấp quyền thay production, reset hoặc nhập trùng tám hồ sơ đang chờ admin.
+Hướng dẫn dựng môi trường thử và nghiệm thu Google, CSATOJ, hồ sơ gia sư. Xem mốc migration đã áp, lần nhập dữ liệu 04/11 và bằng chứng theo môi trường tại [PROJECT_STATUS](PROJECT_STATUS.md). Khi chưa có Supabase/OJ thử riêng, dùng fixture cho phần kiểm local và ghi riêng các ca còn chờ phiên thật.
 
 ## Bước 1 — Xác định Supabase hiện tại; môi trường thử cho tính năng
 
@@ -24,17 +22,15 @@ Hiện chưa có Supabase/OJ thử riêng; tiếp tục fixture/mã/docs khi mô
 
 Supabase thử → SQL Editor → New query. Mở file SQL trong repo, sao chép toàn bộ nội dung vào query rồi Run. Mỗi file chạy riêng; lỗi thì dừng, không bỏ qua precondition.
 
-1. Chạy [CSAT_master_schema.sql](../database/CSAT_master_schema.sql) **một lần, chỉ trên project thử trống**. Baseline này đến10.
-2. Chạy từng migration11 →27 trong [thư mục migrations](../database/migrations), tăng dần theo số cuối tên file.
-3. Bỏ28 cũ; chạy29 →30 →31 →32 →33 →34 theo precondition. Adapter mới không cần28; môi trường đã có28 vẫn giữ lịch sử.
-4. Chạy [avatar storage setup](../database/verification/20260923_tutor_avatar_storage_setup.sql). Đây là SQL có ghi bucket/policy. Chỉ dùng sau22 ở project được phép.
-5. Chạy [kiểm tra Google/gia sư](../database/verification/20261031_google_tutor_readiness.sql) và [kiểm tra profile/avatar](../database/verification/20260923_tutor_profiles.sql).
+1. Dựng schema theo [hướng dẫn khởi tạo database thử mới](../database/README.md) trên **project thử trống**. Chuỗi cho mã hiện hành gồm baseline đến 10, các migration 11–27 rồi 29–37.
+2. Chạy [avatar storage setup](../database/verification/20260923_tutor_avatar_storage_setup.sql). Đây là SQL có ghi bucket/policy. Chỉ dùng sau 22 ở project được phép.
+3. Chạy [kiểm tra Google/gia sư](../database/verification/20261031_google_tutor_readiness.sql) và [kiểm tra profile/avatar](../database/verification/20260923_tutor_profiles.sql).
 
-**Đạt khi:** registry có30–34 cùng dependency19/21/22/29; có cột `certificates`, RPC `save_tutor_profile`, bảng identity/grants và bucket `tutor-avatars`. `invalid_avatar_links=0`; quyền ghi/cleanup không bị mở cho anon. Xem [database README](../database/README.md) nếu registry khác dự kiến.
+**Đạt khi** registry khớp chuỗi đã dựng đến `20261107_37`. Riêng phần Google/gia sư cần cột `certificates`, RPC `save_tutor_profile`, bảng identity/grants và bucket `tutor-avatars`. Kiểm `invalid_avatar_links=0` và quyền ghi/cleanup bị chặn với anon.
 
 ## Bước 3 — Đăng ký Google OAuth
 
-Google provider của project đang cấu hình đã bật. Nếu trung tâm quản lý được OAuth client hiện có, kiểm lại client đó; không cần tạo trùng. Project thử nên có client thử riêng.
+Kiểm Google provider trên đúng project Supabase. Nếu project thử đã có OAuth client thử do trung tâm quản lý, dùng lại client đó.
 
 1. Mở [Google Cloud Console](https://console.cloud.google.com/), chọn/tạo project của trung tâm.
 2. Vào **Google Auth Platform → Branding**. Điền tên CSAT Portal, email hỗ trợ và email quản trị. Khi console yêu cầu website/chính sách, dùng URL thực đã công bố của trung tâm.
@@ -77,6 +73,7 @@ Cloudflare Turnstile: tạo/chọn widget dành cho phát triển, cho phép hos
    TURNSTILE_SECRET_KEY="<SECRET_KEY_LOCAL>"
    CSAT_OJ_ENABLED="false"
    CONSULTATIONS_EMAIL_ENABLED="false"
+   CONSULTATIONS_RECEIPT_ENABLED="false"
    PORTAL_MAINTENANCE="false"
    ```
 
@@ -136,10 +133,10 @@ Tệp chuẩn bị riêng không thuộc dependency của repo. [Quy trình hồ
 ## Bước 9 — Triển khai production khi được giao
 
 1. Xác minh repository CSAT-Learning-Portal, commit, Vercel project/domain, Node 24, Supabase ref/registry và cờ tính năng. Không suy từ .env hoặc CI.
-2. Xác định migration còn thiếu trên đúng môi trường; Supabase hiện tại đã có đến34. Nếu thay schema/dữ liệu, chuẩn bị backup/restore và phương án triển khai tương thích theo phạm vi được duyệt. Reset không phải bước phát hành.
+2. Đối chiếu registry của project đích với [bằng chứng lần triển khai trước](PROJECT_STATUS.md) để xác định migration còn thiếu. Khi cần đổi schema hoặc dữ liệu, chuẩn bị backup, kiểm phục hồi và diễn tập thay đổi theo phạm vi được duyệt. Bỏ qua các migration đã có trong registry.
 3. Commit/push theo [quy trình Git](../.github/CONTRIBUTING.md); Vercel Git có thể deploy độc lập CI. Kiểm CI của đúng SHA và deployment thực, không tự coi CI fail sẽ chặn deploy.
 4. Nếu công việc cần bảo trì, kiểm PORTAL_MAINTENANCE và writer/cron theo runbook. Cờ này chặn cả Auth/admin, nên không thử đăng nhập hoặc nhập hồ sơ qua UI trong lúc đang bật.
-5. Nghiệm thu ba vai trò, parent link/thu hồi, OJ, avatar và pilot ledger trong phạm vi được phép; chưa đạt thì ghi rõ, không gắn nhãn nghiệm thu hoàn tất. Giữ email tắt.
+5. Nghiệm thu ba vai trò, liên kết/thu hồi quyền phụ huynh, OJ, avatar và pilot ledger trong phạm vi được phép. Ghi các ca còn chờ và giữ cấu hình gửi thư đã duyệt của production theo [runbook email](EMAIL_VERCEL_SETUP_20260914.md).
 6. Kiểm alias/canonical/sitemap, theo dõi mã lỗi/số lượng; không ghi phone/token/mã OJ. Khi lỗi, dùng rollback/restore đã được chuẩn bị cho thay đổi đó.
 
 [CI/CD](CICD_SETUP.md), [cấu hình Vercel–Supabase](SETUP_VERCEL_SUPABASE.md), [release mã nguồn](RELEASES.md). GitHub Release là bước riêng với version/tag/gói/checksum.

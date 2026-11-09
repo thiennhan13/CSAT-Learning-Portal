@@ -1,5 +1,9 @@
 # Database: đọc và thay đổi đúng phiên bản
 
+Migrations **39–41** đã áp production ngày09/11 theo yêu cầu: 39 xóa hai template V1 không có tham chiếu, giữ hai nguồn V2 và default; 40 cho phép gộp A/B/C, E riêng, K chọn nguồn/nội dung riêng và lưu snapshot nguồn theo lớp. 41 chặn đổi lớp còn nguồn A/B/C sang E. Không đổi Auth/cấu hình/email. 39 chỉ phù hợp môi trường đã làm mới, tự chặn khi còn tham chiếu V1 trong giáo án/lịch sử/snapshot; không xóa lịch sử của môi trường khác để vượt guard. Giao diện mới vẫn cần phát hành ứng dụng theo PROJECT_STATUS.
+
+Migration **38** (`20261109_38_access_and_fees.sql`) sửa quyền hồ sơ/nhận xét, ACL avatar và quyền thu học phí từ đính chính, chặn số tiền không hữu hạn. Trạng thái áp dụng xem PROJECT_STATUS. Đợt làm mới 09/11 dùng công cụ riêng `scripts/portal-fresh-start.cjs`, giữ admin/hồ sơ, cấu hình và bộ mẫu theo [kế hoạch được duyệt](../docs/DATABASE_REFRESH_PLAN_20261109.md). Không dùng lại reset 04/11, master schema hoặc migration cũ. Công cụ chỉ xuất hàm bảo trì để operator gọi trong cửa sổ đã được cho phép, không chạy khi khởi động ứng dụng.
+
 Bản sửa ba cổng có migration 33–34. Đã áp trên Supabase production ngày 06/11/2026, kiểm lại registry và quyền sau khi áp. Không chạy lại. [Quy trình nghiệm thu](../docs/PORTAL_ACCESS_AND_ROUTES.md).
 
 Migration **35** bổ sung Lưu trữ/Xóa hoàn toàn theo lựa chọn admin, operation bền vững cho Auth/Storage, gỡ phân công và ngoại lệ dọn lịch sử riêng có audit. Đã áp production ngày **07/11/2026**, sau backup, phục hồi và diễn tập; registry 30 phiên bản, mới nhất `20261106_35`, đối soát dữ liệu 90 bảng và quyền/RLS đạt. Không chạy lại; nghiệm thu Auth/Storage thật vẫn còn chờ. Migration không tự dọn các học sinh/phụ huynh đã xóa trước đó. [Chính sách và cách đối soát](../docs/PARENT_IDENTITY_DATABASE_DESIGN.md#lưu-trữ-xóa-hoàn-toàn-và-đối-soát).
@@ -54,6 +58,10 @@ Registry bắt đầu từ 05; thiếu dòng 01–04 không có nghĩa phải ch
 | 35 | Lưu trữ/xóa hoàn toàn học sinh/gia sư/phụ huynh; operation Auth/Storage và dọn dữ liệu riêng có audit; cần 34 |
 | 36 | Hàng đợi thông báo nguyên tử cho đơn mới, ba Gmail, marker tách legacy và RPC worker service-only; cần 19/34/35 |
 | 37 | Mẫu HTML/văn bản/logo csat-mark, receipt riêng, nhắc gia sư theo lớp và sửa retry/digest; cần 36 |
+| 38 | Quyền hồ sơ hiện hành/nhận xét công bố, ACL avatar, hóa đơn từ đính chính và kiểm tiền hữu hạn; cần 37 |
+| 39 | Bỏ V1 sau làm mới, chặn nếu còn tham chiếu, giữ V2/default và bất biến template; cần38 |
+| 40 | AB/AC/BC/ABC, E riêng, K nguồn A/B/C hoặc riêng; snapshot nguồn V2 trong giáo án lớp; cần39 |
+| 41 | Chặn đổi lớp còn nguồn A/B/C sang E, giữ nguyên nội dung khi đổi phân loại; cần40 |
 
 20 chỉ phụ thuộc 17, nên có thể có 20 trong khi 18/19 chưa áp dụng. 21 cần 19 và 20; 22 cần 21; 23 chỉ cần 20 và bảo toàn các trường 21/22 nếu có. Có thể phát hành 23 độc lập; kiểm thử xác nhận 21/22 áp sau vẫn giữ aggregate. Dependency hồ sơ là **19 →21 →22** (cần18/20 theo precondition); chuỗi này đã có trong registry hiện tại, không chạy lại. Xác minh registry trước mọi thao tác. Không chỉnh migration đã phát hành; sửa bằng migration mới sau số cuối thực tế. Migration26 đã áp cùng RLS, mọi sửa đổi tiếp theo dùng migration mới.
 
@@ -61,9 +69,9 @@ Registry bắt đầu từ 05; thiếu dòng 01–04 không có nghĩa phải ch
 
 Dùng project Supabase thử **trống**, có schema Auth và roles chuẩn. Không chạy trên production hoặc project chứa dữ liệu cần giữ.
 
-1. Đọc `CSAT_master_schema.sql`: hiện là baseline tổng hợp **đến 10**, không phải schema hiện hành đến 34.
+1. [CSAT_master_schema.sql](CSAT_master_schema.sql) là baseline tổng hợp **đến migration 10**.
 2. Chạy baseline một lần trên project trống; kiểm tra registry 05–10. Không chạy lại 01–10 sau đó.
-3. Áp11–27, rồi29–35 theo precondition/verification để dựng mã hiện hành; 28 là adapter cũ tùy chọn, giữ khi kiểm chuỗi nâng cấp có28. `upgrade-learning-portal.sql` là gói lịch sử11–15; chỉ chọn gói hoặc từng file, không cả hai. Cần22 trước31, 32 trước33 và24 trước34. Kiểm chuỗi đầy đủ/tối thiểu theo registry đích; Auth mock không thay nghiệm thu Supabase thật.
+3. Áp từng migration **11–27, rồi 29–41** theo thứ tự và kiểm điều kiện trong từng file trên database thử trống. Chuỗi này bỏ qua adapter OJ cũ ở 28. 39 chặn nếu có giáo án/lịch sử tham chiếu V1; không xóa lịch sử để vượt guard trên database đã vận hành. Nếu kiểm thử nâng cấp từ môi trường đã có 28, giữ bản ghi lịch sử đó. Nếu dùng gói lịch sử `upgrade-learning-portal.sql` cho 11–15, tiếp tục từ 16. Đối chiếu registry sau cùng với chuỗi đã chọn, bao gồm `20261109_41`.
 4. Tạo tài khoản và fixture giả qua luồng được phép; không seed dump production. Bucket avatar/policy là bước Supabase Storage riêng sau 22.
 5. Kiểm tra API/RLS theo vai trò và UI. Bộ test cục bộ có Auth helper giả, không thay thế Supabase thật.
 
@@ -71,12 +79,12 @@ Dùng project Supabase thử **trống**, có schema Auth và roles chuẩn. Kh�
 
 ## Kiểm chứng và maintenance
 
-Intake hiện hành dùng18/24/34, chương trình dùng23/25, Google và phân quyền dùng30/33 cùng các dependency; profiles/thu tiền/OJ dùng31/32. Các chuỗi tối thiểu26/27 và verification lookup là hợp đồng lịch sử, không phải trạng thái đích. Google không dùng provisioning26 hoặc lookup27. Chưa có staging Supabase; nghiệm thu thật còn chờ. Task sửa mã/docs không tự cấp quyền SQL production; chỉ thực hiện khi được giao đúng phạm vi.
+Luồng lưu đơn dùng 18/24/34 và hàng đợi email dùng 36–37. Chương trình dùng 23/25, Google và phân quyền dùng 30/33, hồ sơ gia sư/thu tiền/OJ dùng 31/32 cùng các dependency. Phần nghiệm thu đã thực hiện theo từng môi trường nằm trong [PROJECT_STATUS](../docs/PROJECT_STATUS.md).
 
-[Preflight](verification/20261012_backend_preflight.sql) và [postflight](verification/20261012_backend_postflight.sql) đều READ ONLY, trả aggregate/grants/digest, không PII. Lưu kết quả nội bộ; chạy lại preflight sau thay đổi schema để đối chiếu digest lịch sử/nháp/công bố/tài chính. Digest classes bỏ cột program mới, parent_accounts bỏ auth_uid; các phần còn lại phải giữ nguyên khi không có ghi nghiệp vụ. Postflight backend mô tả hợp đồng tại migration 26, không dùng nguyên kỳ vọng Auth cũ để kết luận 27 lỗi. Sau 27 dùng thêm [verification hiện hành](verification/20261014_parent_phone_access.sql) cho quyền RPC/phiên lookup; provisioning Auth đã ngừng. Giữ kiểm chứng không có outbox từ đơn mới và digest bảo toàn. Không dùng SQL kiểm tra để cấp user hoặc sửa hồ sơ.
+[Preflight](verification/20261012_backend_preflight.sql) và [postflight](verification/20261012_backend_postflight.sql) đều READ ONLY, trả aggregate/grants/digest, không PII. Lưu kết quả nội bộ; chạy lại preflight sau thay đổi schema để đối chiếu digest lịch sử/nháp/công bố/tài chính. Digest classes bỏ cột program mới, parent_accounts bỏ auth_uid; các phần còn lại phải giữ nguyên khi không có ghi nghiệp vụ. Postflight mô tả hợp đồng tại migration 26. [Kiểm tra lookup](verification/20261014_parent_phone_access.sql) dành cho chuỗi lịch sử ở 27. Với Google từ 30 và quyền ba cổng từ 33, xem [runbook Google](../docs/PORTAL_GOOGLE_GRANTS_ROLLOUT.md) và [ma trận quyền](../docs/PORTAL_ACCESS_AND_ROUTES.md).
 
 - `verification/`: đọc từng file trước khi chạy. Phần lớn là SQL kiểm tra; **`20260923_tutor_avatar_storage_setup.sql` có ghi**, tạo bucket và policy, cần cho phép đúng môi trường.
-  Kỳ vọng `registration_outbox_rows=0` của postflight 24/26 chỉ áp dụng trước migration 36. Sau 36, đơn v2 mới phải có đúng một hàng đợi; kiểm marker/recipient và bảo toàn dữ liệu theo [runbook email](../docs/EMAIL_VERCEL_SETUP_20260914.md).
+  Kỳ vọng `registration_outbox_rows=0` của postflight 24/26 chỉ áp dụng trước migration 36. Từ 36, mỗi đơn v2 mới có một dòng thông báo nhân sự trong `consultation_email_outbox`. Từ 37, đơn mới có email hợp lệ còn được xếp thư cảm ơn vào `registration_receipt_outbox` nếu địa chỉ còn trong hạn mức ba thư mỗi 24 giờ. Hai hàng đợi được ghi ngay cả khi cờ gửi đang tắt. Kiểm marker và người nhận theo [runbook email](../docs/EMAIL_VERCEL_SETUP_20260914.md).
 - `maintenance/20260923_student_phone_fallback.sql`: thao tác dữ liệu một lần đã dùng, có guard/audit; không phải chính sách tự copy số cho hồ sơ mới và không chạy mặc định khi onboarding.
 - `tests/`: dữ liệu giả + kiểm tra quyền/bảo toàn/concurrency. Giữ fixture cũ vì kiểm tra nâng cấp, không xóa vì trông giống schema trùng.
 - `upgrade-*.sql`, baseline, seed/tag cũ: có vai trò kiểm thử/khởi tạo/lịch sử; không xóa trước khi xác minh mọi nơi tham chiếu.

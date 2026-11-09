@@ -9,6 +9,8 @@
 3. Database kiểm tra quyền, bản xem trước còn hợp lệ, yêu cầu trùng và điều kiện buổi học; lưu kỳ, buổi và các dòng học phí trước khi trả kết quả.
 4. Thu/hoàn là sự kiện ghi nhận giao dịch bên ngoài, không tự chuyển tiền. Điều chỉnh có lý do và audit; giữ chứng từ/điểm danh gốc.
 
+Migration 38 dùng chung quan hệ phân quyền cho danh sách và ghi nhận thu: hóa đơn có thể liên kết qua dòng chốt gốc hoặc khoản đính chính (kể cả học sinh ban đầu vắng/chưa có hóa đơn). Tất cả dòng liên quan phải khớp học sinh, lớp và kỳ của chứng từ, gia sư vẫn phải đang phụ trách lớp. Giữ kiểm expected balance, request ID, khóa giao dịch và khả năng retry. RPC và 19 CHECK trên cột tiền từ chối NaN/Infinity, giữ phí bằng 0, snapshot NULL và dấu âm hợp lệ của các khoản điều chỉnh/hoàn.
+
 ## Các điều không được thay đổi tùy tiện
 
 - Giá/gia sư lấy từ snapshot hoặc nguồn lịch sử đã xác minh, không lấy giá hôm nay áp ngược vào lịch sử. Thiếu giá cần đối soát; không đổi thành 0 để chốt được.

@@ -1,6 +1,6 @@
 # Catalog khóa học công khai
 
-Nguồn chuẩn cho tên lớp/dữ kiện tuyển sinh và hợp đồng intake hiện hành. Nội dung học ở [chương trình](CHUONG_TRINH_DAO_TAO.md); UI ở [website](PUBLIC_WEBSITE.md). Intake v2 đã phát hành; nghiệm thu đơn hợp lệ đến admin còn chờ theo PROJECT_STATUS; cơ chế K phối nguồn chéo chương trình vẫn là đề xuất.
+Nguồn chuẩn cho tên lớp/dữ kiện tuyển sinh và hợp đồng intake hiện hành. Nội dung học ở [chương trình](CHUONG_TRINH_DAO_TAO.md); UI ở [website](PUBLIC_WEBSITE.md). Intake v2 đã phát hành; nghiệm thu đơn hợp lệ đến admin còn chờ theo PROJECT_STATUS; quyết định 09/11 cho phép gộp A/B/C và K chọn nguồn hoặc nội dung riêng.
 
 ## Quyết định hiện hành
 
@@ -35,13 +35,13 @@ CSATOJ luyện/chấm bài; CSAT Portal theo dõi quá trình. Không tự tạo
 | Khái niệm | Giá trị | Quy tắc |
 |---|---|---|
 | Khóa công khai | A/B/C/E/K | Lựa chọn tìm hiểu; không tự chuyển lớp người học |
-| Mã chương trình lớp | A/B/AB/C/E/PREVOI/K | Mã phân loại mới có revision/audit; AB hiển thị A+B |
+| Mã chương trình lớp mới | A/B/C/E/K và AB/AC/BC/ABC nội bộ | Tạo/tìm bằng năm tag; tìm theo OR; revision/audit, PREVOI chỉ đọc lịch sử |
 | Chương trình quản lý | basic/advanced/voi/custom | Gán qua thao tác có quyền, không tự map mã public |
 | Hình thức | group/individual | Độc lập với chương trình |
 | Scope Cơ bản hiện hành | A/B/A+B, mặc định A+B | Không tự suy học sinh đã thành thạo A khi chọn B |
 | Phiên bản giáo án | template_id/version | Nháp/công bố, revision và lịch sử |
 
-A/B lấy phần tương ứng basic, AB mặc định A+B; C lấy advanced C+D. PREVOI (PreVOI/HSGQG/Ôn thi VOI) dùng voi và giáo án riêng, không E; E/K dùng custom trong luồng tạo lớp mới. Một lớp 1–1 vẫn có thể dùng basic/advanced với individual. Migration25 chỉ thêm phân loại cho lớp cũ, giữ tên/giáo án/giá/lịch sử; đổi phân loại có revision và audit không tự chuyển nội dung đã công bố.
+A/B lấy phần tương ứng basic, AB mặc định A+B; C lấy advanced C+D. AC/BC/ABC và K phối nguồn dùng custom với snapshot riêng; E dùng custom nhưng không gộp. PREVOI/voi chỉ phục vụ dữ liệu lịch sử, không E. Một lớp 1–1 vẫn có thể dùng basic/advanced với individual. Migration25 chỉ thêm phân loại cho lớp cũ, giữ tên/giáo án/giá/lịch sử; đổi phân loại có revision và audit không tự chuyển nội dung đã công bố.
 
 ## Selector, tag và đăng ký
 
@@ -73,21 +73,16 @@ Hashtag tổng quan:
 
 API kiểm tra Origin/content type/body/rate limit; chỉ nhận khi `CONSULTATIONS_ENABLED=true`. Sau migration 36, RPC lưu đơn đồng thời xếp hàng thông báo tới ba Gmail đã chốt; gửi sau phản hồi, không làm mất đơn khi lỗi email. Trước 36, intake 24/34 không tạo outbox. Admin đọc dữ liệu cũ/mới và đổi trạng thái có revision/audit. Không viết lại payload cũ hoặc suy rằng hồ sơ legacy thiếu consent đã đồng ý. Học liệu không gửi API trong phạm vi này. Xem [backend](BACKEND_COMPLETION.md) và [email Vercel](EMAIL_VERCEL_SETUP_20260914.md).
 
-## K tùy chỉnh — thiết kế nguồn, phiên bản và lịch sử
+## Phối nội dung — quyết định 09/11
 
-**Đề xuất kỹ thuật chờ duyệt:** cơ chế sao chép, phối nguồn và cập nhật phiên bản bên dưới chưa được duyệt để triển khai. Quyết định hiện hành chỉ xác nhận K học theo nhu cầu với nội dung trung tâm đã duyệt; không tự coi đó là phê duyệt toàn bộ cơ chế dữ liệu này.
-
-Chương trình K có thể chọn/phối nội dung từ các khung được trung tâm duyệt. Phiên bản đầu của cơ chế này cần:
-
-1. Gia sư/admin có quyền chọn một hoặc nhiều phiên bản nguồn đã được duyệt/công bố, cùng các chủ đề cần dùng. Chỉ lấy danh mục kiến thức, không sao chép nhận xét hoặc thông tin riêng của học sinh/lớp nguồn.
-2. Tạo **bản nháp riêng cho lớp K** bằng nội dung tại thời điểm chọn. Lưu nguồn cho từng phần: ID/phiên bản template, mã chặng/chủ đề gốc, thời điểm và người thực hiện; định danh của bản đích không đè mã nguồn hoặc trùng khi phối nhiều bản.
-3. Người phụ trách chỉnh mục tiêu, thứ tự và nội dung phù hợp rồi chủ động công bố. Kiểm tra revision khi ghi, lưu audit và giữ nguyên bản đã công bố đến khi lần mới thành công.
-4. Chương trình nguồn cập nhật không tự đổi lớp K. Nếu muốn nhận phiên bản mới, xem thay đổi, chọn nhập vào bản nháp mới và công bố riêng. Có thể truy lại bản nguồn đã dùng trước đó.
-5. Nội dung PreVOI chỉ trở thành nguồn khi giáo trình được cung cấp và duyệt; không tự sáng tác phần chưa có hoặc đổi K thành HSGQG.
-
-Đây là **thiết kế chưa triển khai**. Hiện UI chỉ liệt kê template cùng `program`; RPC `save_learning_record` cũng buộc chương trình template trùng chương trình lớp. Validation TypeScript và trigger migration 20 không cho template có mã A/B/CD thuộc `custom`. Cần migration mới và thay đổi validation/RPC/UI có kiểm thử trước khi K dùng nguồn chéo chương trình. Không lách bằng việc bỏ mã hoặc đổi `program` của template nguồn.
-
-Các thay đổi public không thay schema, default, curriculum JSON, template hoặc lớp thật; không chạy lại migration 20.
+- Chỉ giữ hai nguồn giáo trình V2: basic chứa A01–A09/B01–B15; advanced chứa C01–D07. C gồm đủ 19 chủ đề C/D.
+- Lớp gộp hỗ trợ A+B, A+C, B+C, A+B+C theo thứ tự nguồn. Số chủ đề tương ứng 24, 28, 34, 43 trước khi người phụ trách loại nội dung theo lớp.
+- E không gộp; chờ bổ sung nội dung riêng. Phụ huynh tạm thấy “Đang cá nhân hoá lộ trình theo trình độ học viên.” Không suy E là PreVOI.
+- K là kèm riêng, chọn một/nhiều nguồn A/B/C hoặc bỏ chọn tất cả để viết nội dung riêng. Có thể loại/khôi phục chặng, chủ đề và ghi mục tiêu riêng, giữ mã và thứ tự nguồn.
+- Database tạo `source_snapshot` riêng trong giáo án lớp: toàn bộ nội dung, danh sách `sources` gồm mã phần/template ID/version 2. Không tạo thêm template chuẩn hoặc sửa template nguồn. `source_parts` ghi lựa chọn A/B/C theo thứ tự chuẩn.
+- RPC tự dựng snapshot từ nguồn DB, bỏ qua snapshot giả do client gửi. Lần lưu sau cùng nguồn dùng lại snapshot đã lưu; thay nguồn tạo snapshot mới. Revision, nháp/công bố và learning_history giữ mọi lần thay đổi, actor và thời điểm. Nguồn cập nhật không tự thay lớp.
+- Phụ huynh chỉ nhận snapshot đã công bố qua RPC. Bài đọc/luyện tập chỉ mở cho mã chủ đề thực sự thuộc bản phối đã công bố và chưa bị loại. Không lấy dữ liệu người học từ lớp khác.
+- Hai V1 được xóa bằng migration 39 khi không còn tham chiếu, V2 giữ nguyên. Migration 40 bổ sung contract gộp và E/K. Trạng thái database, local và deployment được ghi riêng trong PROJECT_STATUS; không chạy lại migration 20 hoặc reset.
 
 ## Nguồn và kiểm chứng
 

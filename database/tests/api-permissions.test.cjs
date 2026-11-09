@@ -154,3 +154,14 @@ test('retired class deletion does not call a mutating RPC',async()=>{
  const s=state();const response=await load('app/api/admin/classes/route.ts',s).POST(req({action:'hard_delete',class_id:id(42)}));
  assert.equal(response.status,409);assert.equal(s.calls.length,0);
 });
+
+test('admin classification sends every approved combined code to the revision-protected RPC', async () => {
+ const s=state(),api=load('app/api/admin/classes/route.ts',s);
+ for(const code of ['A','B','AB','C','AC','BC','ABC','E','K']){
+  assert.equal((await api.POST(req({action:'set_program',class_id:id(42),code,revision:1,reason:'Approved fixture change'}))).status,200);
+  assert.deepEqual(s.calls.at(-1),{name:'admin_set_class_program',params:{p_class_id:id(42),p_code:code,p_revision:1,p_reason:'Approved fixture change'}});
+ }
+ const before=s.calls.length;
+ for(const code of ['PREVOI','D','ABCD',''])assert.equal((await api.POST(req({action:'set_program',class_id:id(42),code,revision:1,reason:'Approved fixture change'}))).status,422);
+ assert.equal(s.calls.length,before);
+});

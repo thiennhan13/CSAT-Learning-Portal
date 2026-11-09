@@ -10,7 +10,8 @@ import { defaultProgram, emptyLearningBody, PROGRAMS, type LearningBody, type Le
 import { REVIEW_TAGS } from '@/lib/student-reviews';
 import { getVietnamMonthRange } from '@/lib/calendar';
 import { CurriculumEditor } from './CurriculumEditor';
-import { curriculumError, effectiveStages, isStructuredCurriculum } from '@/lib/curriculum';
+import { curriculumError, effectiveStages, isStructuredCurriculum, composedCurriculumPreview } from '@/lib/curriculum';
+import { CurriculumSources } from './CurriculumSources';
 import { classProgramLabel } from '@/lib/class-programs';
 import { Roadmap } from './Roadmap';
 import { AdminClassReviews } from './AdminClassReviews';
@@ -59,9 +60,9 @@ export function LearningWorkspace({ admin = false, initialMonth }: { admin?: boo
  function update(patch:Partial<LearningBody>){setBody(v=>({...v,...patch}));setNotice('');}
  const kind = target.split(':')[0] as LearningRecord['kind'];
  const subject = target.split(':')[1] || null;
- const template = data?.templates.find(t=>t.template_id===body.template_id);
+ const template = body.source_snapshot ?? (body.source_parts?.length ? composedCurriculumPreview(data?.templates??[],body.source_parts):data?.templates.find(t=>t.template_id===body.template_id));
  const classBody=data?.records.find(r=>r.kind==='class')?.draft;
- const sessionTopics=classBody?effectiveStages(data?.templates.find(t=>t.template_id===classBody.template_id),classBody).flatMap(s=>s.lessons):[];
+ const sessionTopics=classBody?effectiveStages(classBody.source_snapshot??data?.templates.find(t=>t.template_id===classBody.template_id),classBody).flatMap(s=>s.lessons):[];
  async function save(publish:boolean) {
   if(busy || !data)return;
   const issue=kind==='class'?curriculumError(template,body,publish):null;
@@ -74,7 +75,7 @@ export function LearningWorkspace({ admin = false, initialMonth }: { admin?: boo
       expected_revision:record?.revision || 0,publish,body
     })});
     const next=await response.json();if(!response.ok)throw new Error(next.error);
-    setRecord(next);setBaseline(JSON.stringify(body));setData({...data,records:[...data.records.filter(r=>r.record_id!==next.record_id),next]});
+    setRecord(next);setBody(next.draft);setBaseline(JSON.stringify(next.draft));setData({...data,records:[...data.records.filter(r=>r.record_id!==next.record_id),next]});
     setNotice(publish?'Đã công bố thông tin cho phụ huynh.':'Đã lưu nháp. Nội dung phụ huynh đang xem được giữ nguyên.');
   }catch(e){setError(e instanceof Error?e.message:'Chưa lưu được nội dung.');}finally{setBusy(false);}
  }
@@ -89,9 +90,9 @@ export function LearningWorkspace({ admin = false, initialMonth }: { admin?: boo
   <div className="grid items-start gap-6 lg:grid-cols-2">
    <fieldset disabled={busy} className="min-w-0 space-y-5 rounded-2xl border bg-card p-5"><legend className="sr-only">Soạn nội dung</legend>
     {kind==='class' && <>
-      <label className="block space-y-2 text-sm font-medium">Chương trình<select className={control} value={body.program||''} onChange={e=>{const program=e.target.value as LearningBody['program'];update({program,template_id:data.defaults.find(d=>d.program===program)?.template_id||null,stage_index:null,curriculum:undefined});}}><option value="">Chưa xác nhận</option>{Object.entries(PROGRAMS).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+      <label className="block space-y-2 text-sm font-medium">Chương trình<select className={control} disabled={data.class.program_code==='E'} value={body.program||''} onChange={e=>{const program=e.target.value as LearningBody['program'];update({program,template_id:data.defaults.find(d=>d.program===program)?.template_id||null,stage_index:null,curriculum:undefined,source_parts:undefined,source_snapshot:undefined});}}><option value="">Chưa xác nhận</option>{Object.entries(PROGRAMS).filter(([id])=>id!=='voi'||body.program==='voi').map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
       <label className="block space-y-2 text-sm font-medium">Hình thức học<select className={control} value={body.format||''} onChange={e=>update({format:e.target.value as LearningBody['format']})}><option value="">Chọn hình thức</option><option value="group">Học nhóm</option><option value="individual">Học 1–1</option></select></label>
-      <label className="block space-y-2 text-sm font-medium">Phiên bản giáo án<select className={control} value={body.template_id||''} onChange={e=>update({template_id:e.target.value||null,stage_index:null,curriculum:undefined})}><option value="">Chưa có phiên bản</option>{data.templates.filter(t=>t.program===body.program).map(t=><option key={t.template_id} value={t.template_id}>{t.title} · v{t.version}</option>)}</select></label>
+      {body.program==='custom'?<>{data.class.program_code!=='E'&&<CurriculumSources value={body.source_parts??[]} onChange={parts=>update({source_parts:parts.length?parts:undefined,source_snapshot:undefined,template_id:null,stage_index:null,curriculum:parts.length?{parts:['A','B'],excluded_stage_ids:[],excluded_topic_codes:[],current_stage_id:null}:undefined})}/>}<label className="block space-y-2 text-sm font-medium">Nội dung riêng của lớp<Textarea maxLength={5000} value={body.content} onChange={e=>update({content:e.target.value})}/></label>{data.class.program_code==='E'&&<p className="text-sm">Đang cá nhân hoá lộ trình theo trình độ học viên.</p>}</>:<label className="block space-y-2 text-sm font-medium">Phiên bản giáo án<select className={control} value={body.template_id||''} onChange={e=>update({template_id:e.target.value||null,stage_index:null,curriculum:undefined})}><option value="">Chưa có phiên bản</option>{data.templates.filter(t=>t.program===body.program).map(t=><option key={t.template_id} value={t.template_id}>{t.title} · v{t.version}</option>)}</select></label>}
       <p className="text-xs leading-6 text-muted-foreground">Đổi template chỉ áp dụng khi bạn lưu. Lớp khác tiếp tục dùng phiên bản đã chọn.</p>
       {template && isStructuredCurriculum(template) ? <CurriculumEditor body={body} template={template} onChange={update}/> : <label className="block space-y-2 text-sm font-medium">Chặng đang tập trung<select className={control} value={body.stage_index ?? ''} onChange={e=>update({stage_index:e.target.value===''?null:Number(e.target.value)})}><option value="">Chưa ghi nhận</option>{template?.stages.map((s,i)=><option key={i} value={i}>{i+1}. {s.title}</option>)}</select></label>}
 

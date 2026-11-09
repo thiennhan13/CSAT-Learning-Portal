@@ -10,6 +10,127 @@ module.exports = async function backendUi({ context, origin, run, check, output 
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), name + ' no overflow at ' + width);
     await page.screenshot({ path: path.join(output, name + '-' + width + '.png'), fullPage: true });
   }
+  for (const width of [375, 1440]) await run('backend class search combined types and pagination ' + width, async () => {
+    const c = await context('valid', { viewport: { width, height: 900 } }, 'admin'), p = await c.newPage();
+    try {
+      await p.goto(origin + '/admin/classes?page=2', { waitUntil: 'networkidle' });
+      await p.getByText(/Trang 2 \/ 2/).waitFor();
+      const tags = p.getByRole('group', { name: 'Lọc theo tag loại lớp' });
+      const a = tags.getByRole('checkbox', { name: 'A · Nhập môn', exact: true });
+      const b = tags.getByRole('checkbox', { name: 'B · Thi đấu cơ bản', exact: true });
+      const e = tags.getByRole('checkbox', { name: 'E · Chủ lực', exact: true });
+      await a.click();
+      await p.waitForURL(u => u.searchParams.get('classType') === 'A' && !u.searchParams.has('page'));
+      await p.getByText(/Hiển thị 12 trên tổng 12/).waitFor();
+      check(await e.isDisabled(), 'E cannot be selected alongside A');
+      check(await tags.getByRole('checkbox', { name: 'K · Kèm riêng / tùy chỉnh', exact: true }).isDisabled(), 'K remains a separate class tag');
+      await b.click();
+      await p.waitForURL(u => u.searchParams.get('classType') === 'AB');
+      await p.getByText(/Hiển thị 18 trên tổng 18/).waitFor();
+      check(await p.locator('tbody tr').count() === 18, 'A or B includes single and combined classes');
+      for (const row of await p.locator('tbody tr td:nth-child(2)').allTextContents()) check(row.includes('A') || row.includes('B'), 'Every result has at least one selected tag');
+      check(await p.getByText('Lớp fixture A 0', { exact: true }).isVisible() && await p.getByText('Lớp fixture B 1', { exact: true }).isVisible(), 'Selecting A and B includes both single-tag classes');
+      await layout(p, 'admin-class-tags', width);
+      await tags.getByRole('button', { name: 'Bỏ lọc loại lớp', exact: true }).click();
+      await p.waitForURL(u => !u.searchParams.has('classType'));
+      await e.click();
+      await p.getByText(/Hiển thị 3 trên tổng 3/).waitFor();
+      check(await a.isDisabled(), 'Selecting E dims and disables A/B/C');
+      for (const row of await p.locator('tbody tr td:nth-child(2)').allTextContents()) check(row === 'E', 'E filter returns E only');
+      await p.goto(origin + '/admin/classes?page=2&classType=ABC', { waitUntil: 'networkidle' });
+      await p.getByText(/Trang 2 \/ 2/).waitFor();
+      await p.getByLabel('Tìm theo tên lớp').fill('fixture ABC 6');
+      await p.waitForURL(u => u.searchParams.get('search') === 'fixture ABC 6' && !u.searchParams.has('page'));
+      await p.getByText(/Hiển thị 1 trên tổng 1/).waitFor();
+      check(await p.locator('tbody tr').count() === 1, 'Name search combines with selected tags and resets pagination');
+      await p.getByLabel('Tìm theo tên lớp').fill('Không có lớp này');
+      await p.getByText('Không tìm thấy lớp học nào phù hợp.', { exact: true }).waitFor();
+      check(await p.getByRole('button', { name: 'Sau', exact: true }).isDisabled(), 'Empty result disables next page');
+      await layout(p, 'admin-class-search', width);
+      await p.goto(origin + '/admin/classes?page=2', { waitUntil: 'networkidle' });
+      await p.getByLabel('Tìm theo tên lớp').fill('fixture B 1');
+      await p.waitForURL(u => u.searchParams.get('search') === 'fixture B 1' && !u.searchParams.has('page'));
+      await p.getByText(/Hiển thị 3 trên tổng 3/).waitFor();
+      check(!new URL(p.url()).searchParams.has('classType'), 'Direct navigation clears previous classification');
+    } finally { await c.close(); }
+  });
+  for (const width of [375, 1440]) await run('backend create class combined types and stable retry ' + width, async () => {
+    const c = await context('valid', { viewport: { width, height: 900 } }, 'admin'), p = await c.newPage();
+    try {
+      const tutorId = '30000000-0000-4000-8000-000000000040';
+      const mockOrigin = 'http://127.0.0.1:' + (process.env.PARENT_TOPICS_QA_RPC_PORT || '54329');
+      await p.route(mockOrigin + '/rest/v1/**', route => {
+        const url = new URL(route.request().url());
+        if (url.pathname === '/rest/v1/tutors') return json(route, 200, [{ tutor_id: tutorId, name: 'Gia sư dữ liệu giả' }]);
+        if (url.pathname === '/rest/v1/students') return json(route, 200, []);
+        throw Error('Unexpected new-class fixture request: ' + url.pathname);
+      });
+      const attempts = [];
+      await p.route(origin + '/api/admin/classes', async route => {
+        attempts.push(route.request().postDataJSON()); await pause();
+        return json(route, 503, { error: 'Lỗi mạng dữ liệu giả. Thử lại cùng thao tác.' });
+      });
+      await p.goto(origin + '/admin/classes/new', { waitUntil: 'networkidle' });
+      await p.getByLabel('Tên lớp học', { exact: false }).fill('Lớp ABC dữ liệu giả');
+      const tags = p.getByRole('group', { name: 'Loại lớp', exact: true });
+      check(await tags.getByRole('checkbox').count() === 5, 'New class offers exactly five selectable tags');
+      check(await tags.getByRole('checkbox', { name: 'A · Nhập môn', exact: true }).getAttribute('aria-checked') === 'true', 'Default curriculum includes A');
+      check(await tags.getByRole('checkbox', { name: 'B · Thi đấu cơ bản', exact: true }).getAttribute('aria-checked') === 'true', 'Default curriculum includes B');
+      check(await tags.getByRole('checkbox', { name: 'E · Chủ lực', exact: true }).isDisabled(), 'E is visibly unavailable while A/B are selected');
+      await tags.getByRole('checkbox', { name: 'C · Nâng cao', exact: true }).focus();
+      await p.keyboard.press('Space');
+      await tags.getByRole('checkbox', { name: 'C · Nâng cao', exact: true, checked: true }).waitFor();
+      await p.waitForFunction(() => {
+        const selected = [...document.querySelectorAll('fieldset button[role="checkbox"][aria-checked="true"]')];
+        return selected.length === 3 && selected.every(b => getComputedStyle(b).backgroundColor === getComputedStyle(selected[0]).backgroundColor);
+      });
+      await layout(p, 'admin-create-tags', width);
+      await p.getByRole('button', { name: 'Chọn gia sư', exact: true }).click();
+      await p.getByRole('option', { name: 'Gia sư dữ liệu giả', exact: true }).click();
+      await p.getByRole('button', { name: 'Tiếp tục Lên Lịch Dạy', exact: true }).click();
+      await p.getByLabel('Bắt đầu học từ ngày').fill('2026-11-09');
+      await p.getByLabel('Kết thúc ngày').fill('2026-11-30');
+      await p.getByRole('button', { name: '+ Thêm Lịch Cố Định', exact: true }).click();
+      for (let n = 0; n < 2; n++) {
+        await p.getByRole('button', { name: 'Hoàn tất & Tạo Lớp', exact: true }).click();
+        await p.getByRole('button', { name: 'Đang xử lý...', exact: true }).waitFor();
+        check(await p.getByRole('button', { name: 'Đang xử lý...', exact: true }).isDisabled(), 'Pending create disables repeat submit');
+        await p.getByText('Lỗi mạng dữ liệu giả. Thử lại cùng thao tác.', { exact: true }).waitFor();
+        await p.getByRole('button', { name: 'Đóng', exact: true }).click();
+      }
+      check(attempts.length === 2 && attempts[0].requestId === attempts[1].requestId, 'Same create retry reuses request identity');
+      check(attempts[0].program_code === 'ABC' && attempts[0].program === 'custom' && attempts[0].class_type === 'Lớp A+B+C', 'Combined type matches database creator contract');
+      check(attempts[0].sessions.length === 4 && attempts[0].tutor_id === tutorId, 'Schedule and tutor are preserved');
+      await layout(p, 'admin-create-class', width);
+    } finally { await c.close(); }
+  });
+  for(const width of [375,1440])await run('backend curriculum source selection '+width,async()=>{
+    const c=await context('valid',{viewport:{width,height:900}},'admin'),p=await c.newPage();
+    try{
+      const standards=require('../../lib/learning-curriculum-20260922.json');
+      const templates=standards.map((t,i)=>({...t,version:2,template_id:`30000000-0000-4000-8000-00000000003${i}`}));
+      const classId='30000000-0000-4000-8000-000000000020';
+      const workspace={class:{class_id:classId,name:'Lớp K dữ liệu giả',class_type:'Lớp K',program_code:'K'},templates,defaults:[],records:[],students:[],sessions:[],queue:[]};
+      let saved;
+      await p.route(origin+'/api/admin/learning/reviews**', route => json(route,200,[]));
+      await p.route(origin+'/api/learning**',async route=>{
+        if(route.request().method()==='GET')return json(route,200,workspace);
+        saved=route.request().postDataJSON();
+        return json(route,200,{record_id:classId,class_id:classId,kind:'class',student_id:null,session_id:null,draft:saved.body,published:null,revision:1,published_at:null});
+      });
+      await p.goto(origin+'/admin/learning/'+classId,{waitUntil:'networkidle'});
+      const sources=p.getByRole('group',{name:'Nguồn nội dung V2'});
+      await sources.getByLabel('A · Nhập môn',{exact:true}).check();
+      await sources.getByLabel('C · Nâng cao',{exact:true}).check();
+      check(await p.getByText('D07 · QHĐ: Mở rộng',{exact:true}).count()>0,'K editor previews the complete C source');
+      await p.getByLabel('Nội dung riêng của lớp',{exact:true}).fill('Mục tiêu và bài luyện riêng đã thống nhất.');
+      await p.getByRole('button',{name:'Lưu bản nháp',exact:true}).click();
+      await p.getByText('Đã lưu nháp. Nội dung phụ huynh đang xem được giữ nguyên.',{exact:true}).waitFor();
+      check(JSON.stringify(saved.body.source_parts)==='["A","C"]','Save carries selected A/C sources');
+      check(saved.body.content==='Mục tiêu và bài luyện riêng đã thống nhất.'&&!saved.publish,'Own content remains a draft');
+      await layout(p,'curriculum-source-selection',width);
+    }finally{await c.close();}
+  });
   for (const width of widths) await run('backend registration retry and stable request ID ' + width, async () => {
     const c = await context(null, { viewport: { width, height: 900 } }), p = await c.newPage();
     try {
@@ -155,7 +276,7 @@ module.exports = async function backendUi({ context, origin, run, check, output 
     const c = await context('valid', { viewport: { width, height: 900 } }, 'admin'), p = await c.newPage();
     try {
       const classId = '30000000-0000-4000-8000-000000000020';
-      const row = { class_id: classId, name: 'Lớp dữ liệu giả', program_code: 'AB', program_revision: 0, status: 'active', tutors: { name: 'Gia sư giả' }, csat_fee_per_session: 0 };
+      const row = { class_id: classId, name: 'Lớp dữ liệu giả', program_code: 'AB', program_revision: 1, status: 'active', tutors: { name: 'Gia sư giả' }, csat_fee_per_session: 0 };
       const mockOrigin = 'http://127.0.0.1:' + (process.env.PARENT_TOPICS_QA_RPC_PORT || '54329');
       await p.route(mockOrigin + '/rest/v1/**', route => {
         const url = new URL(route.request().url());
@@ -166,16 +287,16 @@ module.exports = async function backendUi({ context, origin, run, check, output 
       let writes = 0;
       await p.route(origin + '/api/admin/classes', async route => {
         const body = route.request().postDataJSON(); writes++;
-        check(body.action === 'set_program' && body.class_id === classId && body.code === 'K' && body.revision === 0 && body.reason === 'Lý do dữ liệu giả', 'Program mutation carries explicit code, revision and reason');
+        check(body.action === 'set_program' && body.class_id === classId && body.code === 'K' && body.revision === 1 && body.reason === 'Lý do dữ liệu giả', 'Program mutation carries explicit code, revision and reason');
         await pause(); if (writes === 1) return json(route, 409, { error: 'Phân loại đã thay đổi. Hãy tải lại.' });
-        row.program_code = 'K'; row.program_revision = 1; return json(route, 200, { ok: true });
+        row.program_code = 'K'; row.program_revision = 2; return json(route, 200, { ok: true });
       });
       await p.goto(origin + '/admin/classes/' + classId, { waitUntil: 'networkidle' });
       await p.getByRole('button', { name: 'Đổi phân loại' }).click();
       const section = p.locator('section').filter({ has: p.getByRole('button', { name: 'Đổi phân loại' }) });
       await section.getByRole('combobox').waitFor();
-      check((await section.getByRole('combobox').locator('option').allTextContents()).join('|').includes('PreVOI'), 'PreVOI remains separate from E');
-      check(await section.getByRole('combobox').locator('option').count() === 8, 'Explicit A/B/AB/C/E/PREVOI/K plus placeholder');
+      check(!(await section.getByRole('combobox').locator('option').allTextContents()).join('|').includes('PreVOI'), 'PreVOI is historical and not offered as a new classification');
+      check(await section.getByRole('combobox').locator('option').count() === 10, 'A/B/C combinations, separate E/K, plus placeholder');
       await section.getByRole('combobox').selectOption('K');
       await section.getByLabel('Lý do', { exact: true }).fill('Lý do dữ liệu giả');
       check(await section.getByRole('button', { name: 'Xác nhận thay đổi' }).isDisabled(), 'Explicit confirmation required');

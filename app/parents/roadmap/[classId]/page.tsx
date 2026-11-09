@@ -29,5 +29,5 @@ export default async function ParentRoadmapPage({ params, searchParams }: { para
   if (!plan) notFound();
   const navigation = { student: context.data.student, classId: classId.data, month: portal.month, page: portal.reviewPage };
   const progress = resolveParentCurriculumProgress(plan.template, plan.body, portal.class_progress?.find(item => item.class_id === classId.data));
-  return <ParentShell navigationEnabled={false}><section className="parent-card parent-map-page"><Link className="parent-map-back" href={parentTopicReturnHref(navigation)}>← Về lộ trình học tập</Link><h1>Bản đồ kiến thức</h1><p className="mb-5">{plan.class_name}</p><ParentKnowledgeMap body={plan.body} template={plan.template} progress={progress} {...parentRoadmapLinks(plan,navigation)}/></section></ParentShell>;
+  return <ParentShell navigationEnabled={false}><section className="parent-card parent-map-page"><Link className="parent-map-back" href={parentTopicReturnHref(navigation)}>← Về lộ trình học tập</Link><h1>Bản đồ kiến thức</h1><p className="mb-5">{plan.class_name}</p><ParentKnowledgeMap programCode={plan.program_code} body={plan.body} template={plan.template} progress={progress} {...parentRoadmapLinks(plan,navigation)}/></section></ParentShell>;
 }

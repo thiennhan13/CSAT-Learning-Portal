@@ -23,7 +23,7 @@ interface Props {
 }
 
 /** Receives only the published, effective curriculum and authorized actions from its server caller. */
-export function ParentKnowledgeMap({body, template, progress, canonical = false, articleLinks = {}, practiceLinks = {}, mobileMapHref}: Props) {
+export function ParentKnowledgeMap({body, template, progress, canonical = false, articleLinks = {}, practiceLinks = {}, mobileMapHref,programCode}: Props & {programCode?:string|null}) {
  const prefix = 'parent-map-' + useId().replace(/:/g, '') + '-';
  const viewport = useRef<HTMLDivElement>(null);
  const drawer = useRef<HTMLDialogElement>(null);
@@ -100,6 +100,7 @@ export function ParentKnowledgeMap({body, template, progress, canonical = false,
   if (!box) return;
   viewport.current.scrollTo({top: Math.max(0, box.y * scale - 16), left: Math.max(0, (box.x + box.width / 2) * scale - viewport.current.clientWidth / 2), behavior: 'instant'});
  }
+ if(programCode==='E'&&!stages.length)return <div className="parent-knowledge-map"><p className="pkm-empty whitespace-pre-wrap">{body.content||'Đang cá nhân hoá lộ trình theo trình độ học viên.'}</p>{body.goal&&<p>{body.goal}</p>}</div>;
  return <div className={'parent-knowledge-map' + (mobileMapHref ? ' pkm-inline-report' : '')}>
   <noscript><style>{'.parent-knowledge-map .pkm-paper,.parent-knowledge-map .pkm-jump{display:none!important}'}</style></noscript>
   <div className="pkm-program">{body.program && <span>{PROGRAMS[body.program]}</span>}{body.format && <span>{body.format === 'individual' ? 'Học 1–1' : 'Học nhóm'}</span>}</div>
@@ -122,7 +123,8 @@ export function ParentKnowledgeMap({body, template, progress, canonical = false,
     </div>
    </div>
    <details className="pkm-readable" ref={readable} open={!!mobileMapHref}><summary>Nội dung học của lớp</summary><div>{stages.map(stage => <section key={stage.id ?? stage.originalIndex}><h4>{stage.title}</h4>{stage.description && <p>{stage.description}</p>}{stage.lessons.map((lesson, index) => <details key={lesson.code ?? index}><summary>{lesson.code ? lesson.code + ' · ' : ''}{lesson.title}</summary><div>{lesson.description && <p>{lesson.description}</p>}{actions(lesson.code, lesson.title)}</div></details>)}</section>)}</div></details>
-  </> : <p className="pkm-empty">{body.program === 'voi' ? 'Khung PreVOI chờ giáo án riêng được trung tâm xác nhận.' : 'Gia sư chưa công bố nội dung học của lớp.'}</p>}
+  </> : <p className="pkm-empty whitespace-pre-wrap">{body.content || (programCode==='E'?'Đang cá nhân hoá lộ trình theo trình độ học viên.':body.program === 'voi' ? 'Khung PreVOI chờ giáo án riêng được trung tâm xác nhận.' : 'Gia sư chưa công bố nội dung học của lớp.')}</p>}
+  {graph.nodes.length>0&&body.content&&<p className="pkm-empty whitespace-pre-wrap">{body.content}</p>}
   <aside className="pkm-focus"><h4>Trọng tâm đồng hành</h4><p>{body.goal || 'Gia sư sẽ bổ sung mục tiêu sau khi trao đổi và ghi nhận quá trình học.'}</p>{body.focus_tags.length > 0 && <div>{body.focus_tags.map(id => <span key={id}>{getReviewTag(id)?.label || id}</span>)}</div>}{body.next_step && <p><strong>Bước tiếp theo: </strong>{body.next_step}</p>}</aside>
   <dialog className="pkm-drawer" ref={drawer} aria-labelledby={prefix + 'detail-title'} onClose={() => {setSelected(null); returnFocus.current?.focus({preventScroll: true});}} onClick={event => {if (event.target === event.currentTarget) drawer.current?.close();}}>
    <div className="pkm-drawer-inner"><button type="button" className="pkm-close" aria-label="Đóng nội dung chủ đề" onClick={() => drawer.current?.close()}><X size={22}/></button>{detail && <><p className="pkm-detail-code">{detail.lesson.code ?? 'NỘI DUNG HỌC'}</p><h4 ref={detailHeading} tabIndex={-1} id={prefix + 'detail-title'}>{detail.lesson.title}</h4><p className="pkm-detail-stage">{detail.stage.title}</p>{detail.stage.description && <p>{detail.stage.description}</p>}{detail.lesson.description && <p>{detail.lesson.description}</p>}{actions(detail.lesson.code, detail.lesson.title)}</>}</div>

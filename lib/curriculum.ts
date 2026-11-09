@@ -1,6 +1,13 @@
 import type { LearningBody, LearningTemplate } from './learning';
 export type CurriculumSelection = NonNullable<LearningBody['curriculum']>;
 export const defaultCurriculum = (): CurriculumSelection => ({parts:['A','B'],excluded_stage_ids:[],excluded_topic_codes:[],current_stage_id:null});
+export function composedCurriculumPreview(templates:LearningTemplate[],parts:('A'|'B'|'C')[]):LearningTemplate|undefined {
+ if(!parts.length)return undefined;
+ const ordered=[...parts].sort();
+ const sources=ordered.map(part=>({part,template:templates.find(t=>t.version===2&&t.program===(part==='C'?'advanced':'basic'))}));
+ if(sources.some(s=>!s.template))return undefined;
+ return {template_id:'00000000-0000-4000-8000-000000000000',version:2,program:'custom',title:'CSAT · '+ordered.join(' + '),source:'Phối từ giáo trình CSAT V2 đã duyệt.',stages:sources.flatMap(s=>s.template!.stages.filter(stage=>stage.part===(s.part==='C'?'CD':s.part)))};
+}
 export const isStructuredCurriculum = (template?: LearningTemplate | null) => !!template?.stages.length && template.stages.every(s=>s.id && s.part && s.lessons.every(l=>l.code));
 export function effectiveStages(template: LearningTemplate | null | undefined, body: LearningBody) {
  if(!template)return [];

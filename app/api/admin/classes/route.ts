@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: 'Thao tác hoặc định danh không hợp lệ.' }, { status: 422 });
   const { action, class_id, requestId, ...details } = parsed.data;
   if (action === 'set_program') {
-    const input = z.object({ code: z.enum(['A','B','AB','C','E','PREVOI','K']), revision: z.number().int().positive(), reason: z.string().trim().min(5).max(500) }).safeParse(details);
+    const input = z.object({ code: z.enum(['A','B','AB','C','AC','BC','ABC','E','K']), revision: z.number().int().positive(), reason: z.string().trim().min(5).max(500) }).safeParse(details);
     if (!class_id || !input.success) return NextResponse.json({ error: 'Thiếu mã chương trình, phiên bản hoặc lý do.' }, { status: 422 });
     if (session.user?.app_metadata?.role !== 'admin') return NextResponse.json({ error: 'Cần quyền admin.' }, { status: 403 });
     const result = await session.supabase.rpc('admin_set_class_program', { p_class_id: class_id, p_code: input.data.code, p_revision: input.data.revision, p_reason: input.data.reason });

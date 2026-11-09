@@ -6,7 +6,7 @@ Chạy Next.js trên máy không có nghĩa database là localhost. URL Supabase
 
 - Preview public: Node 24 → `npm ci` → `node scripts/preview-public-site.cjs`; dùng fixture, không cần DB thật.
 - Phát triển Portal: fixture hoặc Supabase thử riêng theo [.env.example](../.env.example) và [hướng dẫn từng bước](PORTAL_DEPLOYMENT_STEP_BY_STEP.md).
-- Supabase hiện tại: migration đến 34, bucket và 10 hồ sơ/avatar đã áp/nhập theo bằng chứng PROJECT_STATUS. Không chạy lại SQL/import từ các ghi chú 31/10–03/11.
+- Registry production, bucket và đợt nhập hồ sơ/avatar đã được đối soát tại [PROJECT_STATUS](PROJECT_STATUS.md). Khi dựng project thử trống, dùng chuỗi migration trong [database README](../database/README.md#khởi-tạo-database-thử-mới) và fixture giả.
 - Môi trường thử chưa sẵn sàng thì tiếp tục mã/fixture/docs và ghi phần tích hợp chưa nghiệm thu; không dùng tài khoản/dump production làm dữ liệu test.
 
 ## Google và liên kết

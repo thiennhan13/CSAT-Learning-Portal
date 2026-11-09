@@ -23,8 +23,11 @@ export const templateSchema = z.object({ program: programSchema, title: text(200
   for(const l of s.lessons){if(!l.code || codes.has(l.code) || (s.part==='CD'?!['C','D'].includes(l.code[0]):l.code[0]!==s.part))ctx.addIssue({code:'custom',message:'Mỗi chủ đề cần mã duy nhất thuộc đúng tầng kiến thức.'});if(l.code)codes.add(l.code);}
  }
 });
+const sourcePartsSchema=z.array(z.enum(['A','B','C'])).min(1).max(3).refine(p=>new Set(p).size===p.length,'Mỗi nguồn chỉ chọn một lần.');
 export type LearningTemplate = z.infer<typeof templateSchema> & { template_id: string; version: number };
+const snapshotSchema=z.object({template_id:z.uuid(),version:z.literal(2),program:z.literal('custom'),title:text(200),source:text(1000),stages:z.array(stageSchema).min(1).max(30),sources:z.array(z.object({part:z.enum(['A','B','C']),template_id:z.uuid(),version:z.literal(2)}).strict()).min(1).max(3)}).strict();
 export const learningBodySchema = z.object({
+  source_parts:sourcePartsSchema.optional(),source_snapshot:snapshotSchema.optional(),
   curriculum: z.object({ parts: z.array(z.enum(['A','B'])).min(1).max(2), excluded_stage_ids: z.array(z.string().max(64)).max(30), excluded_topic_codes: z.array(z.string().regex(/^[A-D][0-9]{2}$/)).max(100), current_stage_id: z.string().max(64).nullable() }).strict().optional(),
   goal: text(), focus_tags: z.array(z.string().max(64)).max(16),
   next_step: text(), stage_index: z.number().int().min(0).max(29).nullable(),

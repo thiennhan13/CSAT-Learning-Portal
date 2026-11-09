@@ -47,6 +47,7 @@ Mỗi tài liệu sở hữu một loại thông tin. Bắt đầu từ README d
 | [Học phí](BILLING_LOGIC.md) | Chốt sổ, snapshot, đính chính và lịch sử |
 | [Hồ sơ gia sư](TUTOR_PROFILES_20260923.md) | Hồ sơ/avatar, Storage và cleanup |
 | [Database README](../database/README.md) | Baseline, migration chain, verification và môi trường thử |
+| [Kế hoạch làm mới database](DATABASE_REFRESH_PLAN_20261109.md) | Kiểm tra production ngày 09/11, phạm vi xóa, tài khoản admin, giáo trình và điều kiện mở lại Portal |
 | [Setup Vercel–Supabase](SETUP_VERCEL_SUPABASE.md), [CI/CD](CICD_SETUP.md) | Cấu hình, kiểm thử và phát hành; không tự chứng minh deployment |
 | [Thông báo đơn và email Vercel](EMAIL_VERCEL_SETUP_20260914.md) | Resend/ba Gmail; mẫu csat-mark, receipt và nhắc gia sư ngày 28, cấu hình và đối soát bản 37 |
 | [Bảo vệ website](PUBLIC_SECURITY.md), [vận hành miễn phí](FREE_TIER_OPERATIONS.md) | HTTP/bot/dependency; quota, backup và các bước chờ |

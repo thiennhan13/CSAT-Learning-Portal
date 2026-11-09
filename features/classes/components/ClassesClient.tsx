@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,17 +12,14 @@ import { Badge } from '@/components/ui/badge';
 import { Combobox } from '@/components/ui/combobox';
 import { useAlert, useConfirm } from '@/components/ui/use-dialog';
 import { updateClassStatus } from '@/features/classes/actions';
-import { classProgramOptions as LEARNING_CLASS_TYPES, classProgramLabel } from '@/lib/class-programs';
+import { classProgramTags, classCodeFromTags, CLASS_PROGRAMS } from '@/lib/class-programs';
+import { ClassProgramTags } from './ClassProgramTags';
 
 const STATUS_OPTIONS = [
   { value: 'Tất cả', label: 'Tất cả trạng thái' },
   { value: 'active', label: 'Hoạt động' },
   { value: 'inactive', label: 'Ngừng hoạt động' },
-];
-
-const CLASS_TYPE_OPTIONS = [
-  { value: 'Tất cả', label: 'Tất cả loại lớp' },
-  ...LEARNING_CLASS_TYPES,
+  { value: 'archived', label: 'Đã lưu trữ' },
 ];
 
 interface ClassesClientProps {
@@ -45,33 +42,42 @@ export function ClassesClient({
   classTypeFilter: initialType,
 }: ClassesClientProps) {
   const router = useRouter();
-  const [classes, setClasses] = useState<any[]>(initialClasses);
+  const searchParams = useSearchParams();
+  const classes = initialClasses;
   
   // Search & Filter
   const [localSearch, setLocalSearch] = useState(initialSearch);
-  const [statusFilter, setStatusFilter] = useState(initialStatus);
-  const [classTypeFilter, setClassTypeFilter] = useState(initialType);
-  const [currentPage, setCurrentPage] = useState(initialPage);
+  const [classTags, setClassTags] = useState(() => classProgramTags(initialType));
+  const statusFilter = initialStatus;
+  const currentPage = initialPage;
   
   const { alert: showAlert, AlertDialog } = useAlert();
   const { confirm, ConfirmDialog } = useConfirm();
 
-  // Đồng bộ props với state khi data thay đổi (server re-render)
   useEffect(() => {
-    setClasses(initialClasses);
-    setCurrentPage(initialPage);
-  }, [initialClasses, initialPage]);
+    setLocalSearch(initialSearch);
+  }, [initialSearch]);
+  useEffect(() => { setClassTags(classProgramTags(initialType)); }, [initialType]);
 
-  // Cập nhật URL parameters khi user thao tác
-  useEffect(() => {
-    const params = new URLSearchParams();
-    if (currentPage > 1) params.set('page', currentPage.toString());
-    if (localSearch) params.set('search', localSearch);
-    if (statusFilter !== 'Tất cả') params.set('status', statusFilter);
-    if (classTypeFilter !== 'Tất cả') params.set('classType', classTypeFilter);
-    
+  function navigate(patch: Record<string, string>) {
+    const params = new URLSearchParams(searchParams.toString());
+    for (const [key, value] of Object.entries(patch)) {
+      if (!value || value === 'Tất cả' || (key === 'page' && value === '1')) params.delete(key);
+      else params.set(key, value);
+    }
     router.replace(`/admin/classes?${params.toString()}`, { scroll: false });
-  }, [currentPage, localSearch, statusFilter, classTypeFilter, router]);
+  }
+  useEffect(() => {
+    if (localSearch === initialSearch) return;
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete('page');
+      if (localSearch.trim()) params.set('search', localSearch.trim());
+      else params.delete('search');
+      router.replace(`/admin/classes?${params.toString()}`, { scroll: false });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [localSearch, initialSearch, searchParams, router]);
 
   async function handleArchiveClass(classId: string) {
     const ok = await confirm({
@@ -94,13 +100,14 @@ export function ClassesClient({
 
   const statusColor = (status: string) => {
     if (status === 'active') return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20';
-    if (status === 'inactive') return 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20';
+    if (status === 'inactive' || status === 'archived') return 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20';
     return 'bg-secondary text-foreground';
   };
 
   const translateStatus = (status: string) => {
     if (status === 'active') return 'Hoạt động';
     if (status === 'inactive') return 'Ngừng hoạt động';
+    if (status === 'archived') return 'Đã lưu trữ';
     return status;
   };
 
@@ -122,6 +129,7 @@ export function ClassesClient({
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/70" />
               <Input 
+                aria-label="Tìm theo tên lớp"
                 placeholder="Tìm theo tên..." 
                 className="pl-8" 
                 value={localSearch}
@@ -133,22 +141,14 @@ export function ClassesClient({
               <Combobox
                 options={STATUS_OPTIONS}
                 value={statusFilter}
-                onValueChange={(val) => setStatusFilter(val || 'Tất cả')}
+                onValueChange={(val) => navigate({ status: val, page: '' })}
                 placeholder="Trạng thái"
                 searchPlaceholder="Tìm trạng thái..."
               />
             </div>
 
-            <div className="w-full sm:w-[200px]">
-              <Combobox
-                options={CLASS_TYPE_OPTIONS}
-                value={classTypeFilter}
-                onValueChange={(val) => setClassTypeFilter(val || 'Tất cả')}
-                placeholder="Loại lớp"
-                searchPlaceholder="Tìm loại lớp..."
-              />
-            </div>
           </div>
+          <div className="mb-6"><ClassProgramTags mode="search" value={classTags} onChange={tags => { setClassTags(tags); navigate({ classType: classCodeFromTags(tags), page: '' }); }}/></div>
 
           <div className="rounded-md border border-border bg-card overflow-x-auto pb-2">
             <Table>
@@ -179,7 +179,7 @@ export function ClassesClient({
                     >
                       <TableCell className="font-medium text-foreground">{c.name}</TableCell>
                       <TableCell className="text-muted-foreground">
-                        <Badge variant="outline">{classProgramLabel(c.program_code, c.class_type)}</Badge>
+                        <div className="flex flex-wrap gap-1">{classProgramTags(c.program_code).length ? classProgramTags(c.program_code).map(tag => <Badge key={tag} variant="outline" title={CLASS_PROGRAMS[tag].label}>{tag}</Badge>) : <Badge variant="outline">{c.class_type || 'Chưa phân loại'}</Badge>}</div>
                       </TableCell>
                       <TableCell className="text-muted-foreground">{c.tutors?.name || '---'}</TableCell>
                       <TableCell>
@@ -191,7 +191,7 @@ export function ClassesClient({
                          <Link href={`/admin/classes/${c.class_id}`}>
                            <Button variant="outline" size="sm">Chi tiết</Button>
                          </Link>
-                         {c.status !== 'inactive' && (
+                         {c.status === 'active' && (
                            <Button variant="ghost" size="sm" onClick={() => handleArchiveClass(c.class_id)} title="Dừng dạy lớp này" className="text-amber-600 hover:text-amber-800 hover:bg-amber-500/10 dark:text-amber-400">
                              <Archive className="h-4 w-4" />
                            </Button>
@@ -213,15 +213,15 @@ export function ClassesClient({
                 variant="outline" 
                 size="sm" 
                 disabled={currentPage === 1} 
-                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                onClick={() => navigate({ page: String(Math.max(1, currentPage - 1)) })}
               >
                 Trước
               </Button>
               <Button 
                 variant="outline" 
                 size="sm" 
-                disabled={currentPage === totalPages || totalPages === 0} 
-                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                disabled={currentPage >= totalPages}
+                onClick={() => navigate({ page: String(Math.min(totalPages, currentPage + 1)) })}
               >
                 Sau
               </Button>

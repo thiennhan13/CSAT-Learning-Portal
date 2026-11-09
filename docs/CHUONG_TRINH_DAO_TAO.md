@@ -6,13 +6,17 @@ Nguồn: `Danh sách kiến thức (1).xlsx` do trung tâm cung cấp. Danh mụ
 
 ## Catalog công khai
 
-Theo quyết định hiện hành, website giới thiệu năm khóa **A, B, C, E, K**. [Catalog và thiết kế tích hợp](PUBLIC_COURSE_CATALOG.md) là nơi đối chiếu tên khóa, nguồn nội dung và hợp đồng intake. Quản lý đã có mã A/B/AB/C/E/PREVOI/K; việc đổi tên công khai không tự chuyển lớp hoặc giáo án đã công bố.
+Theo quyết định hiện hành, website giới thiệu năm khóa **A, B, C, E, K**. [Catalog và thiết kế tích hợp](PUBLIC_COURSE_CATALOG.md) là nơi đối chiếu tên khóa, nguồn nội dung và hợp đồng intake. Quản lý dùng A/B/C/E/K cùng AB/AC/BC/ABC; PREVOI chỉ giữ cho lịch sử; việc đổi tên công khai không tự chuyển lớp hoặc giáo án đã công bố.
 
 - **A — Nhập môn:** giữ A01–A09, 9 chủ đề thuộc khung Cơ bản.
 - **B — Lập trình thi đấu cơ bản:** giữ B01–B15, 15 chủ đề thuộc khung Cơ bản. Cơ bản mặc định vẫn A+B, tổng cộng 24 chủ đề/7 chặng.
 - **C — Lập trình thi đấu nâng cao:** hai phần C/D dùng tên chung C cho website và các lớp nâng cao tương lai. Giữ đủ 19 chủ đề/6 chặng, mã nguồn C01–D07. Mã quản lý C được bổ sung qua migration 25, giữ tên/loại lớp cũ, enum advanced, template và lịch sử.
 - **E — Chủ lực:** tuyển chọn từ lớp C khi đủ năng lực và đạt bài thi riêng, không bắt buộc hoàn thành toàn bộ lớp C; theo định hướng đã duyệt hướng chuẩn chuyên Tin, thứ hạng cao trong lập trình thi đấu, phát triển thuật toán/tư duy toán học/giải quyết vấn đề. Ba trọng tâm gồm tri thức-phương pháp, đội ngũ-môi trường và bài tập-cọ xát. Sĩ số 3–4 học sinh, 2 giờ/buổi, lịch theo thành viên lớp. Chưa có danh mục giáo trình hoặc học phí được duyệt; không sao chép C+D làm giáo trình E.
-- **K — Kèm riêng:** học 1–1 hoặc nhóm đăng ký riêng, chọn/phối nội dung từ các chương trình theo nhu cầu. Cơ chế phối nguồn/version là đề xuất kỹ thuật chờ duyệt; khi triển khai cần giữ nguồn, phiên bản và lịch sử của nội dung được lấy; không tự cập nhật đè khi chương trình nguồn thay đổi.
+- **K — Kèm riêng:** học 1–1 hoặc nhóm đăng ký riêng. Theo quyết định 09/11, chọn/phối A/B/C hoặc viết nội dung riêng; giữ nguồn V2, phiên bản và snapshot trong lịch sử lớp, không tự cập nhật đè khi nguồn thay đổi.
+
+Quyết định 09/11 cho phép các lớp gộp A+B/A+C/B+C/A+B+C. E không gộp và chưa có giáo trình chi tiết; cổng phụ huynh tạm hiển thị “Đang cá nhân hoá lộ trình theo trình độ học viên.” Chỉ dùng nguồn V2. PreVOI được giữ để đọc lịch sử, không thêm vào lựa chọn tạo/đổi phân loại mới.
+
+Tạo lớp và thanh tìm kiếm hiển thị năm tag A/B/C/E/K; không có nút AB/BC/ABC riêng. Chọn nhiều tag A/B/C khi tạo lớp để gộp giáo trình. Khi tìm kiếm, các tag dùng OR: A+B bao gồm lớp A, B, AB, AC, BC, ABC; K chỉ mang tag K dù chọn nguồn A/B/C. E/K không chọn cùng tag khác, tag không hợp lệ vẫn hiện mờ. Mã tổ hợp còn lưu nội bộ để giữ contract và lịch sử.
 
 Khóa tuyển sinh, chương trình kiến thức và hình thức học là các khái niệm khác nhau. PREVOI (PreVOI/HSGQG/Ôn thi VOI) dùng giáo án riêng, không dùng E hoặc đổi tên lớp thành E. Nội dung E/K/PREVOI chưa được cung cấp không tự biên soạn hay chuyển lớp thật. E không làm đổi C+D thành giáo trình HSGQG; K tùy chỉnh không đồng nghĩa HSGQG. Mã chương trình quản lý mới có revision/audit, giữ giáo án và lịch sử cũ; xem [bàn giao backend](BACKEND_COMPLETION.md). Danh mục dưới đây mô tả chương trình, không phải lệnh cập nhật database. [Bài chuyên đề và quy ước chỉ báo chặng](PARENT_TOPICS.md) giữ nguyên mã, thứ tự và tóm tắt của khung này.
 
@@ -178,6 +182,6 @@ Tiếp tục vận dụng quy hoạch động trên dãy, xâu và các trạng 
 
 ## Sử dụng và bảo toàn lịch sử
 
-Khung 30/35 buổi và các phiên bản cũ được lưu để đọc lịch sử, không còn là khung mặc định. Không sửa migration hay giáo án cũ. Migration mới đổi tham chiếu của mọi lớp Cơ bản/Nâng cao (kể cả ngừng hoạt động), giữ nội dung riêng, lưu bản trước chuyển đổi và không công bố bản nháp. Chặng đang tập trung cần được xác nhận lại do cấu trúc mới khác cấu trúc cũ. Nhận xét, buổi học, điểm danh, thanh toán và kỳ đã chốt không bị sửa.
+Hai template V1 (khung 30/35 buổi) đã được người dùng cho phép xóa ngày 09/11 sau làm mới database, khi không còn tham chiếu trong giáo án/lịch sử/snapshot. Giữ hai nguồn V2 đầy đủ 24/19 chủ đề và mặc định hiện hành. Migration 39 chặn xóa nếu còn tham chiếu V1, giữ guard bất biến của template. Không sửa migration lịch sử. Migration 40 lưu bản phối A/B/C vào `source_snapshot` của giáo án lớp, cùng `sources` ghi mã phần, template ID và version 2. Các lần lưu/công bố tiếp tục dùng revision và learning_history, không cập nhật đè theo nguồn.
 
 Phụ huynh đọc thông tin học sinh, nhận xét tháng đã công bố, lộ trình, buổi học, kết quả OJ khi có kết nối, gia sư và học phí. Số bài giải và thứ hạng hiện để trống; không dùng số liệu minh họa như dữ liệu thật.

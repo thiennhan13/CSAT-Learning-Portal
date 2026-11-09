@@ -58,6 +58,27 @@ test('JSONB key ordering and display names do not affect match, edited or legacy
   other.body.template_id = 'snapshot-other';
   assert.equal(isParentTopicFramework(other.template, other.body), false);
 });
+
+test('published A/B/C compositions expose only included topics; draft or forged content cannot gain article access', () => {
+  for (const parts of [['A', 'B'], ['A', 'C'], ['B', 'C'], ['A', 'B', 'C']]) {
+    const portal = fixture(), plan = portal.plans[0];
+    const stages = parts.flatMap(part => frameworks.find(t => t.program === (part === 'C' ? 'advanced' : 'basic')).stages.filter(s => s.part === (part === 'C' ? 'CD' : part)));
+    const snapshot = { template_id: 'snapshot-fixture', version: 2, program: 'custom', title: 'Fixture', source: 'Fixture', stages };
+    plan.body = { ...plan.body, program: 'custom', template_id: null, source_parts: parts, source_snapshot: snapshot };
+    plan.template = structuredClone(snapshot);
+    assert.equal(isParentTopicFramework(plan.template, plan.body), true);
+    for (const article of parentTopicArticles) assert.equal(!!accessibleParentTopic(portal, 'class-0', article.slug), parts.includes(/^[CD]/.test(article.topicCode) ? 'C' : article.topicCode[0]), parts + ': ' + article.slug);
+    const first = parentTopicArticles.find(a => stages.some(s => s.lessons.some(l => l.code === a.topicCode)));
+    plan.body.curriculum.excluded_topic_codes = [first.topicCode];
+    assert.equal(accessibleParentTopic(portal, 'class-0', first.slug), null);
+    plan.body.curriculum.excluded_topic_codes = [];
+    plan.published_at = null;
+    assert.equal(accessibleParentTopic(portal, 'class-0', first.slug), null);
+    plan.published_at = '2026-11-09';
+    plan.template.stages[0].lessons[0].title += ' Forged';
+    assert.equal(isParentTopicFramework(plan.template, plan.body), false);
+  }
+});
 test('54 articles cover the 43 canonical topics, with intact series and no orphan files', () => {
   const canonicalCodes = frameworks.flatMap(program => program.stages.flatMap(stage => stage.lessons.map(lesson => lesson.code)));
   assert.equal(canonicalCodes.length, 43);

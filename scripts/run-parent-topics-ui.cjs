@@ -42,7 +42,7 @@ const allArticles = library.map(article => [article.slug, /^[AB]/.test(article.t
 const requestedSlugs = process.env.PARENT_TOPICS_QA_ARTICLE_SLUGS?.split(',').map(slug => slug.trim()).filter(Boolean);
 if (requestedSlugs && (!requestedSlugs.length || requestedSlugs.some(slug => !library.some(article => article.slug === slug)))) throw Error('Unknown or empty article selection.');
 const articlesToReview = requestedSlugs ? allArticles.filter(([slug]) => requestedSlugs.includes(slug)) : allArticles;
-const modes = ['valid', 'excluded', 'old', 'expired', 'revoked', 'withdrawn', 'draft', 'nullStudent', 'zero', 'missingProgress', 'refresh', 'unlinked'];
+const modes = ['valid', 'excluded', 'old', 'expired', 'revoked', 'withdrawn', 'draft', 'nullStudent', 'zero', 'missingProgress', 'refresh', 'unlinked','composition'];
 const filter = process.env.PARENT_TOPICS_QA_FILTER ? new RegExp(process.env.PARENT_TOPICS_QA_FILTER) : null;
 const demo = process.env.PARENT_TOPICS_QA_DEMO === '1';
 const report = { filter: filter?.source || null, assertions: 0, checks: [], failures: [], browserErrors: [], unexpectedRequests: [], mockRequests: [] };
@@ -77,7 +77,7 @@ async function main() {
     const plans = standards.map((standard, i) => {
       const template = structuredClone(standard);
       template.template_id = `20000000-0000-4000-8000-00000000003${i}`;
-      template.version = 1;
+      template.version = 2;
       if (mode === 'old') template.stages[0].lessons[0].description += ' · tùy chỉnh kiểm thử';
       return {
         class_id: i === 0 ? ids.basicClass : ids.advancedClass,
@@ -88,12 +88,17 @@ async function main() {
           curriculum: { parts: ['A', 'B'], excluded_stage_ids: [], excluded_topic_codes: mode === 'excluded' ? standards.flatMap(program => program.stages.flatMap(stage => stage.lessons.map(lesson => lesson.code))) : [], current_stage_id: mode === 'missingProgress' ? template.stages[2].id : null } },
       };
     });
+    if(mode==='composition'){
+      const snapshot={template_id:ids.otherClass,version:2,program:'custom',title:'CSAT · A + C',source:'Phối nguồn V2',stages:[...plans[0].template.stages.filter(s=>s.part==='A'),...plans[1].template.stages],sources:[{part:'A',version:2,template_id:plans[0].template.template_id},{part:'C',version:2,template_id:plans[1].template.template_id}]};
+      plans[0]={...plans[0],program_code:'K',body:{...plans[0].body,program:'custom',template_id:null,source_parts:['A','C'],source_snapshot:snapshot},template:snapshot};
+      plans[1]={...plans[1],program_code:'E',body:{...plans[1].body,program:'custom',template_id:null,goal:'',curriculum:undefined},template:null};
+    }
     const student = { student_id: ids.student, name: 'Học sinh dữ liệu giả', date_of_birth: null, province: null,
       status: 'Đang học', parent_name: 'Phụ huynh dữ liệu giả', parent_number: '0912345678' };
     return { parent: { name: 'Phụ huynh dữ liệu giả', phone: '0912345678' }, student: mode === 'nullStudent' ? null : student,
       students: [{ student_id: ids.student, name: student.name }], month: args.p_month || '2026-09', reviewPage: args.p_review_page || 0,
       reviewCount: 0, reviews: [], plans: mode === 'withdrawn' ? [] : plans,
-      enrolledClasses: plans.map(plan => ({ class_id: plan.class_id, classes: { name: plan.class_name, class_type: plan.template.program === 'basic' ? 'Lớp Cơ bản' : 'Lớp Nâng cao', status: 'active', tutors: { name: 'Gia sư dữ liệu giả' } } })),
+      enrolledClasses: plans.map(plan => ({ class_id: plan.class_id, classes: { name: plan.class_name, class_type: plan.body.program === 'basic' ? 'Lớp Cơ bản' : 'Lớp Nâng cao', status: 'active', tutors: { name: 'Gia sư dữ liệu giả' } } })),
       attendanceCount: 0, attendance: [], invoices: [], provisional: [], tutors: [], contact: { label: 'CSAT', url: 'https://zalo.me/0916246867' },
       class_progress: mode === 'missingProgress' ? undefined : plans.map(plan => ({ class_id: plan.class_id, completed_sessions: mode === 'zero' ? 0 : 5, as_of: '2026-10-08T08:00:00Z' })) };
   }
@@ -114,6 +119,25 @@ async function main() {
     if (req.url === '/auth/v1/user' && req.method === 'GET') {
       if (!entry || mode === 'expired') { res.writeHead(401); res.end(JSON.stringify({ message: 'Unknown or expired synthetic Auth token.' })); return; }
       res.end(JSON.stringify(entry[1].user)); return;
+    }
+    if (req.url.startsWith('/rest/v1/class_current_state?') && req.method === 'GET' && entry?.[0].startsWith('admin:')) {
+      const query = new URL(req.url, 'http://127.0.0.1').searchParams;
+      const codes = ['A', 'B', 'AB', 'C', 'AC', 'BC', 'ABC', 'E', 'K'];
+      let rows = Array.from({ length: 27 }, (_, i) => ({ class_id: `30000000-0000-4000-8000-${String(i + 100).padStart(12, '0')}`, name: 'Lớp fixture ' + codes[i % codes.length] + ' ' + i, program_code: codes[i % codes.length], status: 'active', tutors: { name: 'Gia sư dữ liệu giả' } }));
+      if (query.has('program_code')) {
+        const value = query.get('program_code');
+        const codes = value.startsWith('in.(') ? value.slice(4, -1).split(',') : [value.slice(3)];
+        rows = rows.filter(r => codes.includes(r.program_code));
+      }
+      if (query.has('status')) rows = rows.filter(r => 'eq.' + r.status === query.get('status'));
+      if (query.has('name')) {
+        const search = query.get('name').slice(7, -1).replace(/\\([\\%_])/g, '$1').toLocaleLowerCase();
+        rows = rows.filter(r => r.name.toLocaleLowerCase().includes(search));
+      }
+      const offset = Number(query.get('offset') || 0), limit = Number(query.get('limit') || 20), total = rows.length;
+      const page = rows.slice(offset, offset + limit);
+      res.setHeader('Content-Range', page.length ? `${offset}-${offset + page.length - 1}/${total}` : `*/${total}`);
+      res.end(JSON.stringify(page)); return;
     }
     if (req.url === '/rest/v1/rpc/oj_account_context') {
       try {
@@ -663,6 +687,18 @@ async function main() {
       await nojs.close();
     });
     await c.close();
+    for(const width of [375,1440])await run('curriculum composition and E placeholder '+width,async()=>{
+      const c=await context('composition',{viewport:{width,height:900}}),p=await c.newPage();
+      try{
+        await visit(p,origin+'/parents?student='+ids.student+'&month=2026-09');
+        const roadmap=p.locator('#roadmap');
+        check(await roadmap.getByText('Đang cá nhân hoá lộ trình theo trình độ học viên.',{exact:true}).count()===1,'E shows approved personalised roadmap placeholder');
+        check(await roadmap.locator('.pkm-readable').first().getByText('A01 · Nhập môn: Môi trường và I/O',{exact:true}).count()===1,'Composed K contains A source');
+        check(await roadmap.locator('.pkm-readable').first().getByText('D07 · QHĐ: Mở rộng',{exact:true}).count()===1,'Composed K retains the complete C/D source');
+        check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Composition has no horizontal page overflow');
+        await p.screenshot({path:path.join(output,'curriculum-composition-'+width+'.png'),fullPage:true});
+      }finally{await c.close();}
+    });
     await require('./tests/backend-ui.browser.cjs')({ context, origin, run, check, output });
     await run('no browser errors or unexpected backend operations', async () => {
       check(report.browserErrors.length === 0, 'No browser errors: ' + report.browserErrors.join('; '));

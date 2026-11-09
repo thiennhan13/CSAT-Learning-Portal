@@ -10,7 +10,8 @@ interface PageProps {
 
 export default async function ClassesPage({ searchParams }: PageProps) {
   const params = await searchParams;
-  const currentPage = Math.max(1, parseInt(params.page || '1', 10));
+  const requestedPage = Number(params.page || '1');
+  const currentPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const searchTerm = params.search || '';
   const statusFilter = params.status || 'Tất cả';
   const classTypeFilter = params.classType || 'Tất cả';

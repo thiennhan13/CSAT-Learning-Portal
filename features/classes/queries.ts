@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import { CLASS_PROGRAMS } from '@/lib/class-programs';
+import { CLASS_PROGRAMS, classProgramTags, classCodesMatchingTags } from '@/lib/class-programs';
 
 export async function getClasses(params: {
   page?: number;
@@ -19,13 +19,15 @@ export async function getClasses(params: {
   }
   
   if (params.classType && params.classType !== 'Tất cả') {
-    query = Object.hasOwn(CLASS_PROGRAMS, params.classType)
-      ? query.eq('program_code', params.classType)
+    const tags = classProgramTags(params.classType);
+    query = tags.length ? query.in('program_code', classCodesMatchingTags(tags))
+      : Object.hasOwn(CLASS_PROGRAMS, params.classType) ? query.eq('program_code', params.classType)
       : query.eq('class_type', params.classType);
   }
   
-  if (params.search) {
-    query = query.ilike('name', `%${params.search}%`);
+  if (params.search?.trim()) {
+    const search = params.search.trim().replace(/[\\%_]/g, '\\$&');
+    query = query.ilike('name', `%${search}%`);
   }
 
   const { data, count, error } = await query

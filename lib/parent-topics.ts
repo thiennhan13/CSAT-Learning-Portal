@@ -30,6 +30,12 @@ function stable(value: unknown): string {
 
 // Match the actual framework, not a similarly named or partially copied custom template.
 export function isParentTopicFramework(template: LearningTemplate | null | undefined, body: LearningBody): boolean {
+  if(template && body.program==='custom' && body.source_snapshot && body.source_parts?.length){
+    const parts=[...body.source_parts].sort();
+    if(new Set(parts).size!==parts.length||parts.some(p=>!['A','B','C'].includes(p)))return false;
+    const expected=parts.flatMap(part=>frameworks.find(f=>f.program===(part==='C'?'advanced':'basic'))!.stages.filter(s=>s.part===(part==='C'?'CD':part)));
+    return stable(template)===stable(body.source_snapshot)&&stable(template.stages)===stable(expected);
+  }
   if (!template || body.program !== template.program || body.template_id !== template.template_id) return false;
   return frameworks.some(standard => standard.program === template.program && standard.source === template.source && stable(standard.stages) === stable(template.stages));
 }
