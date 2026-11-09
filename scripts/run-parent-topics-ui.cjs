@@ -48,7 +48,7 @@ const demo = process.env.PARENT_TOPICS_QA_DEMO === '1';
 const report = { filter: filter?.source || null, assertions: 0, checks: [], failures: [], browserErrors: [], unexpectedRequests: [], mockRequests: [] };
 const check = (value, message) => { report.assertions++; assert.ok(value, message); };
 // Synthetic Auth transport only; this does not certify a real Supabase login.
-const sessions = Object.fromEntries(['parent', 'admin'].flatMap(role => modes.map(mode => {
+const sessions = Object.fromEntries(['parent', 'admin', 'tutor'].flatMap(role => modes.map(mode => {
   const user = { id: ids.parent, aud: 'authenticated', role: 'authenticated', app_metadata: { role, provider: 'google' }, user_metadata: { name: 'Người dùng dữ liệu giả' }, created_at: '2026-01-01T00:00:00Z' };
   const expires = Math.floor(Date.now() / 1000) + (mode === 'refresh' ? -120 : 7200);
   const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -119,6 +119,9 @@ async function main() {
     if (req.url === '/auth/v1/user' && req.method === 'GET') {
       if (!entry || mode === 'expired') { res.writeHead(401); res.end(JSON.stringify({ message: 'Unknown or expired synthetic Auth token.' })); return; }
       res.end(JSON.stringify(entry[1].user)); return;
+    }
+    if (req.url === '/rest/v1/rpc/current_tutor_id' && req.method === 'POST' && entry?.[0].startsWith('tutor:')) {
+      res.end(JSON.stringify('30000000-0000-4000-8000-000000000040')); return;
     }
     if (req.url.startsWith('/rest/v1/class_current_state?') && req.method === 'GET' && entry?.[0].startsWith('admin:')) {
       const query = new URL(req.url, 'http://127.0.0.1').searchParams;

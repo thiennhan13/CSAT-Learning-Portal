@@ -146,7 +146,7 @@ export default function SessionAttendancePage() {
         <CardHeader>
           <CardTitle>Danh Sách Học Sinh</CardTitle>
           {sessionData?.billing_period && <p className="text-sm text-muted-foreground">Buổi đã chốt sổ. Trạng thái hiển thị gồm các đính chính; liên hệ admin để điều chỉnh.</p>}
-          <CardDescription>Chọn &quot;Có mặt&quot; hoặc &quot;Vắng mặt&quot; cho học sinh cần lưu. Học sinh chưa có trạng thái sẽ không được ghi điểm danh hoặc tính học phí trong lần lưu này.</CardDescription>
+          <CardDescription>Chỉ lưu và tính học phí cho học sinh đã chọn trạng thái.</CardDescription>
         </CardHeader>
         <CardContent>
           {loading ? <p role="status" className="text-muted-foreground">Đang tải...</p> : loadError ? (

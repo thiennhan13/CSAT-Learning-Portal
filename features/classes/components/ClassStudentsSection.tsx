@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Edit, Trash2 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Combobox } from '@/components/ui/combobox';
@@ -89,7 +89,7 @@ export function ClassStudentsSection({ classId, students, availableStudents, onS
 
   const shown = students.filter(student => filter === 'all' || student.status === filter);
   const enrollment = <Card>
-    <CardHeader><CardTitle>Gán Học Sinh Vào Lớp</CardTitle><CardDescription>Thiết lập mức học phí riêng biệt (VND / 1 buổi) cho từng học sinh.</CardDescription></CardHeader>
+    <CardHeader><CardTitle>Thêm học sinh vào lớp</CardTitle></CardHeader>
     <CardContent>
       <form onSubmit={assign} className="space-y-4">
         <fieldset disabled={busy} className="space-y-4">

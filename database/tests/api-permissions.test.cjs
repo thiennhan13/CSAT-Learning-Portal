@@ -75,6 +75,22 @@ const tutorSchedule = {
   requestId: id(50),
   sessions: [{ date: '2026-10-01', start_time: '18:00', end_time: '19:00' }],
 };
+test('tutor class management delegates new students, renewal and classification without global student reads',async()=>{
+ const s=state('tutor'),api=load('app/api/tutor/classes/route.ts',s);
+ const create={action:'create_student',class_id:id(10),requestId:id(55),student:{name:'Fixture student',parent_name:'Fixture parent',parent_number:'0912345678'},tuition_fee_per_session:100000};
+ assert.equal((await api.POST(req(create))).status,200);
+ assert.deepEqual(s.calls.at(-1),{name:'tutor_create_class_student',params:{p_class_id:id(10),p_data:create.student,p_fee:100000,p_request_id:id(55)}});
+ const renew={action:'extend',class_id:id(10),requestId:id(56),start_date:'2027-01-01',end_date:'2027-01-31',schedule_configs:[{dayOfWeek:1,start_time:'18:00',end_time:'19:00'}]};
+ assert.equal((await api.POST(req(renew))).status,200);assert.equal(s.calls.at(-1).name,'manage_class');assert.equal(s.calls.at(-1).params.p_action,'extend');
+ const classification={action:'set_program',class_id:id(10),requestId:id(57),code:'ABC',revision:1,reason:'Fixture reason'};
+ assert.equal((await api.POST(req(classification))).status,200);assert.equal(s.calls.at(-1).name,'admin_set_class_program');
+ for(const input of [{...create,student:{...create.student,student_id:id(20)}},{...create,student:{...create.student,is_deleted:false}}, {...create,tuition_fee_per_session:-1}, {...renew,tutor_id:id(99)}, {...classification,code:'AE'}, {...classification,revision:0}, {...create,action:'enroll',student_id:id(99)}])assert.equal((await api.POST(req(input))).status,422);
+ assert.equal(s.calls.length,3);
+ for(const role of ['parent','admin']){
+  const other=state(role);assert.equal((await load('app/api/tutor/classes/route.ts',other).POST(req(create))).status,403);assert.equal(other.calls.length,0);
+ }
+ s.inactive=true;assert.equal((await api.POST(req(create))).status,403);
+});
 test('tutor class scheduling preserves request identity and delegates add/cancel to the user-scoped RPC', async () => {
   const s = state('tutor');
   s.rpcData = { message: 'Saved', affected_sessions: 1 };

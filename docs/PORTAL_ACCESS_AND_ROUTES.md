@@ -12,6 +12,19 @@ Vai trò nhân sự lấy từ app metadata do máy chủ quản lý và đượ
 
 Biểu mẫu đăng nhập giữ trạng thái đang chuyển cổng khi thành công. Khi thất bại, người dùng thấy lỗi và có thể thực hiện thử thách mới. Vùng tải có trạng thái đọc được bằng trình đọc màn hình và biểu tượng tĩnh khi giảm chuyển động.
 
+## Quyền quản lý lớp
+
+| Thao tác | Gia sư đang phụ trách | Admin |
+|---|---|---|
+| Nội dung, nhận xét, điểm danh và thêm/hủy lịch chưa chốt | Theo lớp/buổi được phân công | Theo nghiệp vụ hiện có |
+| Tạo học sinh mới và xếp vào lớp | Có, một giao dịch; không xem danh sách học sinh tổng | Có |
+| Gia hạn kèm lịch, đổi loại lớp | Có, kiểm phân công hiện tại; loại lớp kiểm revision và quy tắc E riêng | Có |
+| Xác nhận đã thu | Đủ dư nợ dương của từng chứng từ đã chốt | Có, qua sổ giao dịch |
+| Sửa hồ sơ học sinh, đổi học phí/phí trung tâm/gia sư | Không | Có |
+| Chốt sổ, đính chính, hoàn/đảo, lưu trữ/xóa hồ sơ | Không | Có |
+
+Migration [42](../database/migrations/20261109_42_tutor_class_management.sql) bổ sung quyền lớp đã chốt ngày 09/11. API gia sư chỉ nhận các thao tác được phép; RPC kiểm lại danh tính/phân công, kể cả yêu cầu thử lại. Thu hồi phân công chặn thao tác mới. Trạng thái áp dụng và nghiệm thu thật xem PROJECT_STATUS.
+
 ## URL và dữ liệu công khai
 
 Địa chỉ chuẩn dùng `/team`, `/achievements`, `/posts`, `/roadmap`, `/enroll`, `/free-resources`, `/self-study` và `/privacy-policy`. Bài viết và chuyên đề có slug tiếng Anh. Bản đồ lớp dùng `/parents/roadmap/<classId>`, chuyên đề dùng `/parents/topics/<slug>`. Địa chỉ tiếng Việt đã phát hành và bí danh `/parent` chuyển 308. Trình duyệt chuyển điểm neo cũ sau khi đến trang mới. Danh sách ánh xạ cho ba bài viết, 54 chuyên đề và các điểm neo nằm trong [route-aliases.json](../lib/route-aliases.json). Khóa Markdown và mã chương trình vẫn xác định nội dung và quyền đọc.

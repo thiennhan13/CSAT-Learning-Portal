@@ -20,7 +20,7 @@ export function MonthlyQueue({ admin = false }: { admin?: boolean }) {
     return () => controller.abort();
   }, [month]);
   return <section className="space-y-5">
-    <header><h1 className="text-3xl font-black">Nhận xét tháng</h1><p className="mt-3 text-sm leading-7 text-muted-foreground">Mỗi học sinh một nhận xét trong tháng cho từng lớp. Ngày 28, hệ thống nhắc gia sư và gửi tổng hợp cho admin khi email đã được kích hoạt. Admin chốt sổ học phí riêng theo thực tế.</p></header>
+    <header><h1 className="text-3xl font-black">Nhận xét tháng</h1><p className="mt-3 text-sm leading-7 text-muted-foreground">Mỗi học sinh một nhận xét/tháng trong từng lớp.</p></header>
     <div className="flex flex-wrap items-end gap-4"><label className="space-y-2 text-sm">Tháng nhận xét<input aria-label="Tháng nhận xét" type="month" value={month} onChange={e => setMonth(e.target.value)} className="block min-h-11 rounded-lg border bg-background px-3" /></label><label className="space-y-2 text-sm">Trạng thái<select className="block min-h-11 rounded-lg border bg-background px-3" value={filter} onChange={e => setFilter(e.target.value)}><option value="all">Tất cả</option>{Object.entries(labels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label></div>
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {loading ? <LoadingStatus>Đang tải danh sách…</LoadingStatus> : error ? null : <>

@@ -52,7 +52,7 @@ export function BillingHeader({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-3xl font-bold tracking-tight text-foreground">Kế Toán & Chốt Sổ</h2>
-            <p className="text-sm text-muted-foreground mt-1">Tổng hợp chuyên cần, tính toán học phí học sinh và thanh toán lương gia sư</p>
+            <p className="text-sm text-muted-foreground mt-1">Học phí học sinh và lương gia sư</p>
           </div>
           <div className="bg-secondary p-1.5 rounded-xl flex items-center gap-1 border border-border shadow-inner">
             <button

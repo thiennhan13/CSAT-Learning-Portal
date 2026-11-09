@@ -32,7 +32,7 @@ export default function NewClassPage() {
 
   // Step 1: Class Info & Students
   const [className, setClassName] = useState('');
-  const [classType, setClassType] = useState('AB');
+  const [classType, setClassType] = useState('');
   const [sourceParts,setSourceParts]=useState<('A'|'B'|'C')[]>([]);
   const [teachingFormat, setTeachingFormat] = useState('group');
   const [tutorId, setTutorId] = useState('');
@@ -229,7 +229,6 @@ export default function NewClassPage() {
         <Card className="animate-in fade-in slide-in-from-bottom-4">
           <CardHeader>
             <CardTitle>Bước 1: Thông tin Lớp & Học Sinh</CardTitle>
-            <CardDescription>Chọn gia sư phụ trách và các học viên tham gia.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -259,7 +258,7 @@ export default function NewClassPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">CSAT (Phí trung tâm trừ mỗi buổi - VND) <span className="text-destructive">*</span></label>
+                <label className="text-sm font-medium">Phí trung tâm / buổi (VND) <span className="text-destructive">*</span></label>
                 <Input 
                   type="number"
                   placeholder="Ví dụ: 30000" 
@@ -338,7 +337,7 @@ export default function NewClassPage() {
         <Card className="animate-in fade-in slide-in-from-right-4">
           <CardHeader>
              <CardTitle>Bước 2: Lịch Dạy Cố Định</CardTitle>
-             <CardDescription>Thiết lập lịch dạy cố định hàng tuần. Hệ thống sẽ tự kiểm tra trùng lịch của Gia sư.</CardDescription>
+             <CardDescription>Lịch tối đa 93 ngày; tự kiểm tra trùng giờ.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { FileSpreadsheet, History } from 'lucide-react';
 import { format } from 'date-fns';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAlert } from '@/components/ui/use-dialog';
@@ -98,7 +98,7 @@ export default function ClassDetailPage() {
     </ClassStudentsSection>
     {changeLogs.length > 0 && <Card>
       <CardHeader><CardTitle className="flex items-center gap-2 text-foreground"><History className="w-5 h-5" />Lịch Sử Thay Đổi Lớp</CardTitle>
-        <CardDescription>Lịch sử thay đổi gia sư, học phí, tên lớp và học sinh nghỉ.</CardDescription></CardHeader>
+        </CardHeader>
       <CardContent><Table>
         <TableHeader><TableRow><TableHead>Thời Gian</TableHead><TableHead>Loại Thay Đổi</TableHead><TableHead>Từ</TableHead><TableHead>Sang</TableHead><TableHead>Ngày Hiệu Lực</TableHead><TableHead>Ghi Chú</TableHead></TableRow></TableHeader>
         <TableBody>{changeLogs.map(log => <TableRow key={log.log_id}>

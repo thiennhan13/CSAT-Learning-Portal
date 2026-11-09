@@ -24,6 +24,6 @@ export function ClassProgramTags({ value, onChange, mode = 'create', disabled = 
       })}
       {mode === 'search' && value.length > 0 && <button type="button" onClick={() => onChange([])} className="min-h-11 px-2 text-sm underline">Bỏ lọc loại lớp</button>}
     </div>
-    <p className="text-xs leading-5 text-muted-foreground">{mode === 'search' ? 'Hiển thị lớp có ít nhất một tag đã chọn, gồm cả lớp gộp. Bỏ chọn tất cả để xem mọi loại lớp.' : 'A, B, C có thể gộp. E và K chọn riêng. Chọn ít nhất một tag.'}</p>
+    <p className="text-xs leading-5 text-muted-foreground">{mode === 'search' ? 'Lọc lớp có bất kỳ tag đã chọn.' : 'Có thể gộp A, B, C. E và K chọn riêng.'}</p>
   </fieldset>;
 }

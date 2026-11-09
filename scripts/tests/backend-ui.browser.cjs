@@ -74,8 +74,19 @@ module.exports = async function backendUi({ context, origin, run, check, output 
       await p.getByLabel('Tên lớp học', { exact: false }).fill('Lớp ABC dữ liệu giả');
       const tags = p.getByRole('group', { name: 'Loại lớp', exact: true });
       check(await tags.getByRole('checkbox').count() === 5, 'New class offers exactly five selectable tags');
-      check(await tags.getByRole('checkbox', { name: 'A · Nhập môn', exact: true }).getAttribute('aria-checked') === 'true', 'Default curriculum includes A');
-      check(await tags.getByRole('checkbox', { name: 'B · Thi đấu cơ bản', exact: true }).getAttribute('aria-checked') === 'true', 'Default curriculum includes B');
+      check(await tags.getByRole('checkbox', { checked: true }).count() === 0, 'New class starts with no tag selected');
+      check(await tags.getByRole('checkbox', { disabled: false }).count() === 5, 'All five tags are initially available');
+      await p.getByRole('button', { name: 'Tiếp tục Lên Lịch Dạy', exact: true }).click();
+      await p.getByText('Chọn ít nhất một tag loại lớp.', { exact: true }).waitFor();
+      await p.getByRole('button', { name: 'Đóng', exact: true }).click();
+      await tags.getByRole('checkbox', { name: 'K · Kèm riêng / tùy chỉnh', exact: true }).click();
+      const ownContent = p.getByRole('group', { name: 'Nội dung lớp học', exact: true });
+      check(await ownContent.getByRole('checkbox', { checked: true }).count() === 0, 'K content can start empty');
+      check(await ownContent.getByText('Chọn nội dung hoặc bỏ trống để tạo nội dung riêng sau', { exact: true }).isVisible(), 'K shows the concise approved hint');
+      await layout(p, 'admin-create-k-empty', width);
+      await tags.getByRole('checkbox', { name: 'K · Kèm riêng / tùy chỉnh', exact: true }).click();
+      await tags.getByRole('checkbox', { name: 'A · Nhập môn', exact: true }).click();
+      await tags.getByRole('checkbox', { name: 'B · Thi đấu cơ bản', exact: true }).click();
       check(await tags.getByRole('checkbox', { name: 'E · Chủ lực', exact: true }).isDisabled(), 'E is visibly unavailable while A/B are selected');
       await tags.getByRole('checkbox', { name: 'C · Nâng cao', exact: true }).focus();
       await p.keyboard.press('Space');
@@ -119,16 +130,82 @@ module.exports = async function backendUi({ context, origin, run, check, output 
         return json(route,200,{record_id:classId,class_id:classId,kind:'class',student_id:null,session_id:null,draft:saved.body,published:null,revision:1,published_at:null});
       });
       await p.goto(origin+'/admin/learning/'+classId,{waitUntil:'networkidle'});
-      const sources=p.getByRole('group',{name:'Nguồn nội dung V2'});
+      const sources=p.getByRole('group',{name:'Nội dung lớp học'});
       await sources.getByLabel('A · Nhập môn',{exact:true}).check();
       await sources.getByLabel('C · Nâng cao',{exact:true}).check();
       check(await p.getByText('D07 · QHĐ: Mở rộng',{exact:true}).count()>0,'K editor previews the complete C source');
       await p.getByLabel('Nội dung riêng của lớp',{exact:true}).fill('Mục tiêu và bài luyện riêng đã thống nhất.');
       await p.getByRole('button',{name:'Lưu bản nháp',exact:true}).click();
-      await p.getByText('Đã lưu nháp. Nội dung phụ huynh đang xem được giữ nguyên.',{exact:true}).waitFor();
+      await p.getByText('Đã lưu nháp.',{exact:true}).waitFor();
       check(JSON.stringify(saved.body.source_parts)==='["A","C"]','Save carries selected A/C sources');
       check(saved.body.content==='Mục tiêu và bài luyện riêng đã thống nhất.'&&!saved.publish,'Own content remains a draft');
       await layout(p,'curriculum-source-selection',width);
+    }finally{await c.close();}
+  });
+  for (const width of [375,1440]) await run('backend tutor scoped class management ' + width, async () => {
+    const c=await context('valid',{viewport:{width,height:900},reducedMotion:'reduce'},'tutor'),p=await c.newPage();
+    try {
+      if(width===375)await c.addInitScript(()=>localStorage.setItem('theme','dark'));
+      const classId='30000000-0000-4000-8000-000000000020',tutorId='30000000-0000-4000-8000-000000000040';
+      const row={class_id:classId,name:'Lớp gia sư dữ liệu giả',program_code:'AB',program_revision:1,status:'active',tutor_id:tutorId,csat_fee_per_session:30000,start_date:'2026-01-01',end_date:'2026-12-31'};
+      const roster=[],writes=[];let creates=0,paid=0;
+      const mockOrigin='http://127.0.0.1:'+(process.env.PARENT_TOPICS_QA_RPC_PORT||'54329');
+      await p.route(mockOrigin+'/rest/v1/**',route=>{
+        const url=new URL(route.request().url());
+        if(url.pathname==='/rest/v1/rpc/current_tutor_id')return json(route,200,tutorId);
+        if(url.pathname==='/rest/v1/class_current_state')return json(route,200,row);
+        if(url.pathname==='/rest/v1/class_students_current')return json(route,200,roster);
+        if(url.pathname==='/rest/v1/sessions')return json(route,200,[]);
+        throw Error('Tutor must not request a global student list: '+url.pathname);
+      });
+      await p.route(origin+'/api/tutor/classes',async route=>{
+        const body=route.request().postDataJSON();writes.push(body);await pause();
+        check(body.class_id===classId,'Tutor operation targets the current class');
+        if(body.action==='create_student'){
+          creates++;if(creates===1)return json(route,503,{error:'Lỗi mạng dữ liệu giả. Thử lại.'});
+          roster.push({tuition_fee_per_session:body.tuition_fee_per_session,students:{student_id:'30000000-0000-4000-8000-000000000060',name:body.student.name,parent_number:body.student.parent_number}});
+        }else if(body.action==='extend'){
+          check(body.schedule_configs.length===1&&body.end_date==='2027-01-31','Renewal includes dates and schedule in one operation');row.end_date=body.end_date;
+        }else if(body.action==='set_program'){
+          check(body.code==='K'&&body.revision===1,'Tutor classification preserves revision');row.program_code='K';row.program_revision=2;
+        }else throw Error('Unexpected tutor action '+body.action);
+        return json(route,200,{ok:true});
+      });
+      await p.goto(origin+'/tutor/classes/'+classId,{waitUntil:'networkidle'});
+      check(await p.getByText('Chưa có học sinh.',{exact:true}).isVisible(),'Tutor own class starts empty');
+      await p.getByRole('button',{name:'Thêm học sinh mới',exact:true}).click();
+      const dialog=p.getByRole('dialog');
+      await dialog.getByLabel('Tên học sinh',{exact:true}).fill('Học sinh mới dữ liệu giả');
+      await dialog.getByLabel('Tên phụ huynh',{exact:true}).fill('Phụ huynh dữ liệu giả');
+      await dialog.getByLabel('Số điện thoại phụ huynh',{exact:true}).fill('0912345678');
+      await dialog.getByLabel('Học phí / buổi (VND)',{exact:true}).fill('120000');
+      await dialog.getByRole('button',{name:'Tạo và thêm vào lớp',exact:true}).click();
+      await dialog.getByRole('alert').waitFor();
+      check(await dialog.getByLabel('Tên học sinh',{exact:true}).inputValue()==='Học sinh mới dữ liệu giả','Failed creation preserves the form');
+      await dialog.getByRole('button',{name:'Tạo và thêm vào lớp',exact:true}).click();
+      await dialog.waitFor({state:'hidden'});await p.getByRole('heading',{name:'Học sinh mới dữ liệu giả',exact:true}).waitFor();
+      check(writes[0].requestId===writes[1].requestId,'New student retry keeps one request identity');
+      check(!('student_id' in writes[0].student),'Tutor creates a new profile without choosing a global student');
+      await p.getByRole('button',{name:'Gia hạn / thêm lịch cố định',exact:true}).click();
+      await dialog.getByLabel('Từ ngày',{exact:true}).fill('2027-01-01');await dialog.getByLabel('Đến ngày',{exact:true}).fill('2027-01-31');
+      await dialog.getByRole('button',{name:'Tạo Lịch Hàng Loạt',exact:true}).click();await dialog.waitFor({state:'hidden'});
+      await p.getByText('Thời hạn: 2026-01-01 – 2027-01-31',{exact:true}).waitFor();
+      await p.getByRole('button',{name:'Đổi phân loại',exact:true}).click();
+      const editor=p.locator('section').filter({has:p.getByRole('button',{name:'Đổi phân loại',exact:true})});
+      await editor.getByRole('combobox').selectOption('K');await editor.getByLabel('Lý do',{exact:true}).fill('Phân loại lớp kèm riêng');await editor.getByRole('checkbox').check();
+      await editor.getByRole('button',{name:'Xác nhận thay đổi',exact:true}).click();await p.getByRole('heading',{name:'Chương trình: K · Kèm riêng / tùy chỉnh',exact:true}).waitFor();
+      await layout(p,'tutor-managed-class',width);
+      const receipt={payment_id:'30000000-0000-4000-8000-000000000070',student_name:'Học sinh mới dữ liệu giả',class_id:classId,class_name:row.name,period:'Tháng 11',amount:240000,balance:240000};
+      await p.route(origin+'/api/tutor/payments',async route=>{
+        if(route.request().method()==='GET')return json(route,200,{payments:[receipt,{...receipt,payment_id:'30000000-0000-4000-8000-000000000071',class_id:'30000000-0000-4000-8000-000000000021',student_name:'Lớp khác'}]});
+        const body=route.request().postDataJSON();paid++;await pause();check(body.paymentId===receipt.payment_id&&body.expectedBalance===240000,'Receipt uses displayed finalized balance');receipt.balance=0;return json(route,200,{balance:0});
+      });
+      await p.getByRole('navigation',{name:'Quản lý lớp',exact:true}).getByRole('link',{name:'Thu học phí',exact:true}).click();await p.getByRole('button',{name:'Đã thu tiền',exact:true}).waitFor();
+      check(await p.getByText('Lớp khác',{exact:true}).count()===0,'Class shortcut filters receipts to this class');
+      await p.getByRole('button',{name:'Đã thu tiền',exact:true}).click();await p.getByRole('button',{name:'Xác nhận đã thu đủ',exact:true}).click();
+      await p.getByText('Đã ghi nhận tiền đã thu.',{exact:true}).waitFor();
+      check(paid===1&&await p.getByRole('button',{name:'Đã thu tiền',exact:true}).isDisabled(),'Paid invoice cannot be collected twice');
+      await layout(p,'tutor-class-receipt',width);
     }finally{await c.close();}
   });
   for (const width of widths) await run('backend registration retry and stable request ID ' + width, async () => {

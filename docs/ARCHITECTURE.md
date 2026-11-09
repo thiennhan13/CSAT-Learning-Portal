@@ -2,6 +2,8 @@
 
 Một ứng dụng Next.js/React phục vụ website công khai và ba cổng admin, gia sư, phụ huynh. Supabase cung cấp Auth, PostgreSQL/RPC/RLS và Storage; Vercel chạy ứng dụng. Node.js 24 là runtime đã chốt. Phiên bản dependency đọc từ package/lockfile; trạng thái triển khai đọc [PROJECT_STATUS](PROJECT_STATUS.md).
 
+Quản lý lớp gia sư dùng các phần lịch/phân loại chung với admin nhưng gửi `/api/tutor/classes`. Tạo học sinh mới gọi `tutor_create_class_student`: khóa nghiệp vụ/lớp, kiểm phân công hiện tại, gọi bộ ghi hồ sơ/liên hệ riêng trong `csat_internal`, rồi thêm thành viên/giá/lịch sử và lưu request ID trong cùng giao dịch. `admin_save_student` vẫn yêu cầu admin; bộ ghi riêng không cấp EXECUTE cho các role ứng dụng. Không có API đọc danh sách học sinh tổng cho gia sư. Gia hạn dùng `manage_class('extend')`, đổi loại dùng `admin_set_class_program` với quyền phân công và revision; không mở các thao tác tài chính khác. Danh sách thu tiền bổ sung `class_id` để lọc khi mở từ lớp, giữ nguyên RPC kiểm quyền và ghi sổ hiện có.
+
 ## Bản đồ website và quyền truy cập
 
 | Khu vực | Route | Quyền/nguồn |

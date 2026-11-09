@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -25,7 +25,7 @@ export default function TutorClassesPage() {
         .select('tutor_id')
         .eq('auth_uid', userData.user.id)
         .single();
-      
+
       if (!tutorData) {
         setLoading(false);
         return;
@@ -62,7 +62,7 @@ export default function TutorClassesPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold tracking-tight text-foreground">Danh Sách Lớp Giảng Dạy</h2>
-        <p className="text-muted-foreground text-sm mt-1">Các lớp hiện tại bạn đang phụ trách.</p>
+
       </div>
 
       <label className="block text-sm">Chương trình<select className="ml-3 rounded border bg-background p-2" value={program} onChange={e => setProgram(e.target.value)}><option value="all">Tất cả</option>{classProgramOptions.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></label>

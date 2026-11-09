@@ -63,6 +63,19 @@ test('PostgreSQL: Google claims, tutor receipts, grant completion race and reset
   // Per-address advisory lock serializes different requests and different source/phone budgets.
   await Promise.all([restored,worker].map((db,index)=>value(db,'select submit_registration($1,$2,$3)',[randomUUID(),JSON.stringify({...payload,phone:'091234568'+index}),String(index+1).repeat(64)])));
   await restored.exec('reset role');assert.equal(await value(restored,'select count(*)::int from registration_receipt_outbox'),3);assert.equal(await value(restored,'select count(*)::int from consultation_requests'),4);
+  // Upgrade a synthetic populated database; verify new tutor operations under real contention.
+  await restored.exec('reset role;truncate learning_history,csat_internal.curriculum_migration_snapshots,learning_records');
+  for(const name of fs.readdirSync(path.join(__dirname,'../migrations')).filter(n=>n.endsWith('.sql')&&n>='20261109_38').sort())await restored.exec(fs.readFileSync(path.join(__dirname,'../migrations',name),'utf8'));
+  await as(restored,'tutor');await as(worker,'tutor');
+  const studentArgs=[id(30),{name:'Concurrent new fixture',parent_name:'Parent concurrent',parent_number:'0912345600'},100000,id(800)];
+  const added=await Promise.all([restored,worker].map(db=>value(db,'select tutor_create_class_student($1,$2,$3,$4)',studentArgs)));
+  assert.deepEqual(added[0],added[1]);assert.equal(await value(restored,'select count(*)::int from students where student_id=$1',[added[0].student_id]),1);
+  const contested=await Promise.allSettled([restored,worker].map((db,i)=>value(db,'select tutor_create_class_student($1,$2,0,$3)',[id(30),{name:'Competing fixture '+i,parent_name:'Parent conflict',parent_number:'0912345601'},id(801+i)])));
+  assert.equal(contested.filter(r=>r.status==='fulfilled').length,1);assert.equal(contested.find(r=>r.status==='rejected').reason.code,'23505');
+  await as(restored);await restored.exec('begin');await restored.query('select pg_advisory_xact_lock(20260908,1)');
+  const pending=value(worker,"select manage_class('extend',$1,$2,$3)",[id(30),{start_date:'2027-01-01',end_date:'2027-01-31',schedule_configs:[{dayOfWeek:1,start_time:'18:00',end_time:'19:00'}]},id(803)]).then(result=>({result}),error=>({error}));
+  await value(restored,"select manage_class('change_tutor',$1,$2,$3)",[id(30),{new_tutor_id:id(21)},id(804)]);await restored.exec('commit');
+  assert.equal((await pending).error.code,'42501','Queued renewal rechecks assignment after admin changes tutor');
  }finally{
   for(const c of clients)await c.end();
   if(started)execFileSync(path.join(bin,'pg_ctl.exe'),['-D',activeDataDir,'-m','fast','-w','-t','30','stop'],{windowsHide:true,stdio:'ignore',timeout:40000});

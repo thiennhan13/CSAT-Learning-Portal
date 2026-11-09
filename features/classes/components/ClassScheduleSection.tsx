@@ -18,13 +18,14 @@ import { changeClass, type SessionSpec } from '../client';
 type Config = { id: number; dayOfWeek: number; start_time: string; end_time: string };
 type Props = {
   classId: string;
+  scope?: 'admin' | 'tutor';
   sessions: Session[];
   onSaved: () => Promise<void>;
   children: (parts: { composer: ReactNode; history: ReactNode }) => ReactNode;
 };
 const weekdays = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
-export function ClassScheduleSection({ classId, sessions, onSaved, children }: Props) {
+export function ClassScheduleSection({ classId, sessions, onSaved, children, scope = 'admin' }: Props) {
   const [sessionDate, setSessionDate] = useState('');
   const [startTime, setStartTime] = useState('18:00');
   const [endTime, setEndTime] = useState('20:00');
@@ -70,7 +71,7 @@ export function ClassScheduleSection({ classId, sessions, onSaved, children }: P
     event.preventDefault();
     if (!sessionDate || !startTime || !endTime) return;
     void perform(async () => {
-      await changeClass('add_sessions', classId, { sessions: [{ date: sessionDate, start_time: startTime, end_time: endTime }] });
+      await changeClass('add_sessions', classId, { sessions: [{ date: sessionDate, start_time: startTime, end_time: endTime }] }, scope);
       if (!mounted.current) return;
       setSessionDate(''); await onSaved();
     });
@@ -79,7 +80,7 @@ export function ClassScheduleSection({ classId, sessions, onSaved, children }: P
   function cancelSingle(sessionId: string) {
     void perform(async () => {
       if (!await confirm({ title: 'Hủy buổi học?', description: 'Giữ bản ghi và chuyển sang trạng thái đã hủy.', confirmText: 'Hủy buổi', variant: 'destructive' })) return;
-      await changeClass('cancel_sessions', classId, { session_ids: [sessionId] });
+      await changeClass('cancel_sessions', classId, { session_ids: [sessionId] }, scope);
       if (mounted.current) await onSaved();
     });
   }
@@ -91,7 +92,7 @@ export function ClassScheduleSection({ classId, sessions, onSaved, children }: P
         await changeClass('extend', classId, {
           start_date: rangeStart, end_date: rangeEnd,
           schedule_configs: configs.map(({ dayOfWeek, start_time, end_time }) => ({ dayOfWeek, start_time, end_time })),
-        });
+        }, scope);
       } else if (mode === 'edit' && anchor) {
         await changeClass('edit_session', classId, { session_id: anchor.session_id, ...edit });
       } else if (mode === 'bulk' && anchor) {
@@ -107,7 +108,7 @@ export function ClassScheduleSection({ classId, sessions, onSaved, children }: P
         const matches = (data ?? []).filter(row => new Date(`${row.date}T00:00:00Z`).getUTCDay() === weekday);
         if (!matches.length) { await alert({ title: 'Không tìm thấy buổi học', description: 'Không có buổi chưa học, chưa chốt phù hợp khoảng ngày và khung giờ.', variant: 'warning' }); return; }
         if (!await confirm({ title: `Hủy ${matches.length} buổi học?`, description: 'Các buổi cùng thứ và khung giờ trong khoảng ngày đã chọn sẽ được chuyển sang đã hủy. Bản ghi được giữ lại.', confirmText: 'Hủy lịch', variant: 'destructive' })) return;
-        await changeClass('cancel_sessions', classId, { session_ids: matches.map(row => row.session_id) });
+        await changeClass('cancel_sessions', classId, { session_ids: matches.map(row => row.session_id) }, scope);
       } else return;
       if (!mounted.current) return;
       setMode(null); await onSaved();
@@ -127,12 +128,12 @@ export function ClassScheduleSection({ classId, sessions, onSaved, children }: P
         <div className="w-full"><label htmlFor="single-session-end" className="text-sm font-medium">Kết Thúc</label><Input id="single-session-end" type="time" value={endTime} onChange={event => setEndTime(event.target.value)} required /></div>
       </div>
       <div className="flex flex-col gap-2"><Button type="submit" variant="secondary" className="w-full" disabled={busy}>{busy ? 'Đang xử lý...' : 'Tạo Buổi Lẻ'}</Button>
-        <Button type="button" variant="outline" className="w-full" onClick={event => open('fixed', event.currentTarget)}>Thêm Loạt Lịch Cố Định</Button></div>
+        <Button type="button" variant="outline" className="w-full" onClick={event => open('fixed', event.currentTarget)}>{scope === 'tutor' ? 'Gia hạn / thêm lịch cố định' : 'Thêm Loạt Lịch Cố Định'}</Button></div>
     </fieldset></form></CardContent>
   </Card>;
 
   const history = <Card>
-    <CardHeader><CardTitle>Lịch Sử Buổi Học</CardTitle><CardDescription>Các buổi học được tạo thủ công hoặc tự động.</CardDescription></CardHeader>
+    <CardHeader><CardTitle>Lịch Sử Buổi Học</CardTitle></CardHeader>
     <CardContent><Table>
       <TableHeader><TableRow><TableHead>Ngày</TableHead><TableHead>Thời Gian</TableHead><TableHead>Battle Pass CSAT/buổi</TableHead><TableHead>Trạng Thái</TableHead><TableHead className="text-right">Thao tác</TableHead></TableRow></TableHeader>
       <TableBody>{sessions.map(session => <TableRow key={session.session_id}>
@@ -140,9 +141,10 @@ export function ClassScheduleSection({ classId, sessions, onSaved, children }: P
         <TableCell className="text-xs text-muted-foreground">{session.csat_fee_snapshot != null ? formatVND(session.csat_fee_snapshot) : '—'}</TableCell>
         <TableCell>{session.status === 'completed' ? <span className="text-green-500 font-medium">Đã dạy</span> : session.status === 'cancelled' ? <span className="text-destructive font-medium">Đã hủy</span> : <span className="text-blue-500 font-medium">Sắp tới</span>}</TableCell>
         <TableCell className="text-right space-x-2">
-          {!session.billing_period && session.status !== 'cancelled' && <SessionReconciliation classId={classId} sessionId={session.session_id} onSaved={() => { void onSaved(); }} />}
+          {scope === 'admin' && !session.billing_period && session.status !== 'cancelled' && <SessionReconciliation classId={classId} sessionId={session.session_id} onSaved={() => { void onSaved(); }} />}
+          {scope === 'tutor' && session.status !== 'cancelled' && <a className="inline-flex min-h-11 items-center text-sm underline" href={`/tutor/classes/${classId}/session/${session.session_id}`}>Điểm danh</a>}
           {session.status === 'scheduled' && !session.billing_period && <>
-            <Button variant="outline" size="sm" disabled={busy} onClick={event => open('edit', event.currentTarget, session)}>Sửa</Button>
+            {scope === 'admin' && <Button variant="outline" size="sm" disabled={busy} onClick={event => open('edit', event.currentTarget, session)}>Sửa</Button>}
             <Button variant="outline" size="sm" disabled={busy} onClick={event => open('bulk', event.currentTarget, session)}>Cập nhật loạt</Button>
             <Button variant="destructive" size="sm" disabled={busy} onClick={() => cancelSingle(session.session_id)}>Hủy lẻ</Button>
           </>}
@@ -156,7 +158,7 @@ export function ClassScheduleSection({ classId, sessions, onSaved, children }: P
     <Dialog open={mode !== null} onOpenChange={open => { if (!open && !busyRef.current) setMode(null); }}>
       <DialogContent className={mode === 'fixed' ? 'sm:max-w-2xl' : undefined} finalFocus={trigger} showCloseButton={!busy}>
         <DialogHeader><DialogTitle>{mode === 'fixed' ? 'Thêm Loạt Lịch Cố Định' : mode === 'edit' ? 'Sửa Lịch Học (Đổi buổi)' : 'Cập Nhật Lịch Hàng Loạt'}</DialogTitle>
-          <DialogDescription>{mode === 'bulk' ? 'Chọn khoảng ngày để hủy các buổi cùng thứ và khung giờ. Không xóa bản ghi buổi học.' : 'Hệ thống kiểm tra thời hạn, lịch trùng và phân công tại ngày học trước khi lưu.'}</DialogDescription></DialogHeader>
+          <DialogDescription>{mode === 'bulk' ? 'Hủy các buổi cùng thứ và giờ trong khoảng đã chọn.' : scope === 'tutor' && mode === 'fixed' ? 'Mỗi đợt tối đa 93 ngày; tự kiểm tra trùng lịch.' : 'Tự kiểm tra trùng lịch trước khi lưu.'}</DialogDescription></DialogHeader>
         <form onSubmit={saveDialog} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-2"><fieldset disabled={busy} className="space-y-4">
           {mode === 'edit' ? <>
             <div><label htmlFor="edit-session-date" className="text-sm font-medium">Ngày Học</label><Input id="edit-session-date" type="date" value={edit.date} onChange={event => setEdit({ ...edit, date: event.target.value })} required /></div>

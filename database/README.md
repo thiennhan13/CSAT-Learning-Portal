@@ -1,5 +1,7 @@
 # Database: đọc và thay đổi đúng phiên bản
 
+Migration **42** (`20261109_42_tutor_class_management.sql`) đã áp production ngày09/11: gia sư tạo học sinh mới và xếp lớp atomic (không xem/chọn danh sách tổng), gia hạn kèm lịch tối đa93 ngày/đợt, đổi loại lớp có kiểm phân công/revision và giữ E riêng. Dùng lại bộ ghi hồ sơ/liên hệ private, giữ wrapper admin và thu hồi quyền gọi trực tiếp helper. Mọi yêu cầu thử lại kiểm phân công hiện tại; danh sách thu bổ sung class_id, không đổi cách thu/chốt sổ. Đã diễn tập rollback và đối soát dữ liệu92 bảng không đổi; không chạy lại. Nghiệm thu ứng dụng/CI xem PROJECT_STATUS.
+
 Migrations **39–41** đã áp production ngày09/11 theo yêu cầu: 39 xóa hai template V1 không có tham chiếu, giữ hai nguồn V2 và default; 40 cho phép gộp A/B/C, E riêng, K chọn nguồn/nội dung riêng và lưu snapshot nguồn theo lớp. 41 chặn đổi lớp còn nguồn A/B/C sang E. Không đổi Auth/cấu hình/email. 39 chỉ phù hợp môi trường đã làm mới, tự chặn khi còn tham chiếu V1 trong giáo án/lịch sử/snapshot; không xóa lịch sử của môi trường khác để vượt guard. Giao diện mới vẫn cần phát hành ứng dụng theo PROJECT_STATUS.
 
 Migration **38** (`20261109_38_access_and_fees.sql`) sửa quyền hồ sơ/nhận xét, ACL avatar và quyền thu học phí từ đính chính, chặn số tiền không hữu hạn. Trạng thái áp dụng xem PROJECT_STATUS. Đợt làm mới 09/11 dùng công cụ riêng `scripts/portal-fresh-start.cjs`, giữ admin/hồ sơ, cấu hình và bộ mẫu theo [kế hoạch được duyệt](../docs/DATABASE_REFRESH_PLAN_20261109.md). Không dùng lại reset 04/11, master schema hoặc migration cũ. Công cụ chỉ xuất hàm bảo trì để operator gọi trong cửa sổ đã được cho phép, không chạy khi khởi động ứng dụng.
@@ -62,6 +64,7 @@ Registry bắt đầu từ 05; thiếu dòng 01–04 không có nghĩa phải ch
 | 39 | Bỏ V1 sau làm mới, chặn nếu còn tham chiếu, giữ V2/default và bất biến template; cần38 |
 | 40 | AB/AC/BC/ABC, E riêng, K nguồn A/B/C hoặc riêng; snapshot nguồn V2 trong giáo án lớp; cần39 |
 | 41 | Chặn đổi lớp còn nguồn A/B/C sang E, giữ nguyên nội dung khi đổi phân loại; cần40 |
+| 42 | Gia sư tạo học sinh mới trong lớp, gia hạn kèm lịch và đổi loại; không mở danh sách tổng/quyền tài chính khác; cần41 |
 
 20 chỉ phụ thuộc 17, nên có thể có 20 trong khi 18/19 chưa áp dụng. 21 cần 19 và 20; 22 cần 21; 23 chỉ cần 20 và bảo toàn các trường 21/22 nếu có. Có thể phát hành 23 độc lập; kiểm thử xác nhận 21/22 áp sau vẫn giữ aggregate. Dependency hồ sơ là **19 →21 →22** (cần18/20 theo precondition); chuỗi này đã có trong registry hiện tại, không chạy lại. Xác minh registry trước mọi thao tác. Không chỉnh migration đã phát hành; sửa bằng migration mới sau số cuối thực tế. Migration26 đã áp cùng RLS, mọi sửa đổi tiếp theo dùng migration mới.
 
@@ -71,7 +74,7 @@ Dùng project Supabase thử **trống**, có schema Auth và roles chuẩn. Kh�
 
 1. [CSAT_master_schema.sql](CSAT_master_schema.sql) là baseline tổng hợp **đến migration 10**.
 2. Chạy baseline một lần trên project trống; kiểm tra registry 05–10. Không chạy lại 01–10 sau đó.
-3. Áp từng migration **11–27, rồi 29–41** theo thứ tự và kiểm điều kiện trong từng file trên database thử trống. Chuỗi này bỏ qua adapter OJ cũ ở 28. 39 chặn nếu có giáo án/lịch sử tham chiếu V1; không xóa lịch sử để vượt guard trên database đã vận hành. Nếu kiểm thử nâng cấp từ môi trường đã có 28, giữ bản ghi lịch sử đó. Nếu dùng gói lịch sử `upgrade-learning-portal.sql` cho 11–15, tiếp tục từ 16. Đối chiếu registry sau cùng với chuỗi đã chọn, bao gồm `20261109_41`.
+3. Áp từng migration **11–27, rồi 29–42** theo thứ tự và kiểm điều kiện trong từng file trên database thử trống. Chuỗi này bỏ qua adapter OJ cũ ở 28. 39 chặn nếu có giáo án/lịch sử tham chiếu V1; không xóa lịch sử để vượt guard trên database đã vận hành. Nếu kiểm thử nâng cấp từ môi trường đã có 28, giữ bản ghi lịch sử đó. Nếu dùng gói lịch sử `upgrade-learning-portal.sql` cho 11–15, tiếp tục từ 16. Đối chiếu registry sau cùng với chuỗi đã chọn, bao gồm `20261109_42`.
 4. Tạo tài khoản và fixture giả qua luồng được phép; không seed dump production. Bucket avatar/policy là bước Supabase Storage riêng sau 22.
 5. Kiểm tra API/RLS theo vai trò và UI. Bộ test cục bộ có Auth helper giả, không thay thế Supabase thật.
 

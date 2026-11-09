@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Combobox } from '@/components/ui/combobox';
@@ -60,7 +60,7 @@ export function ClassTermsSection({ classInfo, tutors, onSaved }: Props) {
   return <>
     <Card className="border-t-4 border-t-red-500">
       <CardHeader><CardTitle className="flex items-center gap-2 text-red-700"><AlertTriangle className="w-5 h-5" />Điều Chỉnh Lớp Học</CardTitle>
-        <CardDescription>Đổi gia sư hoặc thay đổi định mức Battle Pass CSAT. Mọi thay đổi đều được ghi lại vào lịch sử.</CardDescription></CardHeader>
+        </CardHeader>
       <CardContent>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2 p-4 bg-amber-500/10 rounded-lg border border-amber-500/20">
@@ -76,7 +76,7 @@ export function ClassTermsSection({ classInfo, tutors, onSaved }: Props) {
         </div>
         <div className="mt-4 bg-secondary/50 border border-border rounded-lg p-4 text-sm text-foreground">
           <h3 className="font-semibold mb-2 flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-amber-500" />Lưu ý khi sửa đổi</h3>
-          <p>Ngày hiệu lực quyết định gia sư và đơn giá tại ngày học. Khi dời một buổi chưa học sang ngày khác, hệ thống kiểm tra lại lịch và áp dụng phân công, đơn giá của ngày mới. Các buổi đã học và chứng từ đã chốt không bị tính lại.</p>
+          <p>Áp dụng theo ngày học; giữ nguyên buổi đã học và chứng từ đã chốt.</p>
         </div>
       </CardContent>
     </Card>

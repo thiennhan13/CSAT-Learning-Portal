@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -253,7 +253,7 @@ export default function TutorSalaryPage() {
                   Chi Tiết Từng Buổi — Kỳ: {salaryData.period}
                 </CardTitle>
                 <CardDescription>
-                  Bấm ▶ vào từng buổi để xem học phí từng học sinh. Học phí tính trên học sinh có mặt.
+                  Chọn buổi để xem chi tiết học phí.
                 </CardDescription>
               </div>
               <Button variant="outline" size="sm" onClick={exportExcel} className="gap-2 ml-4">

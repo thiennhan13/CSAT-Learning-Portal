@@ -16,8 +16,8 @@ type ClassChanges = {
   verify_session_roster: { session_id: string; student_ids: string[]; reason: string };
 };
 
-export function changeClass<A extends keyof ClassChanges>(action: A, classId: string, data: ClassChanges[A]) {
-  return postBusiness<{ message?: string }>('/api/admin/classes', { action, class_id: classId, ...data });
+export function changeClass<A extends keyof ClassChanges>(action: A, classId: string, data: ClassChanges[A], scope: 'admin' | 'tutor' = 'admin') {
+  return postBusiness<{ message?: string }>('/api/'+scope+'/classes', { action, class_id: classId, ...data });
 }
 
 type SessionChange =
