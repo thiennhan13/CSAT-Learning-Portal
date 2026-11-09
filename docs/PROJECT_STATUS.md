@@ -5,6 +5,7 @@
 | Phạm vi | Trạng thái đã kiểm |
 |---|---|
 | Nguồn chính thức | `thiennhan13/CSAT-Learning-Portal`, main; mọi phát triển tiếp theo tại đây |
+| Git 09/11/2026 | Đưa bản `095bd84` (V2/tag lớp và ghi nhận làm mới DB) lên main bằng fast-forward, giữ toàn bộ lịch sử. Người dùng chốt từ nay mọi commit đi thẳng main; cập nhật DECISIONS/CONTRIBUTING/bàn giao và hướng dẫn local. Ứng dụng giữ bằng chứng kiểm local bên dưới; CI và deployment của lần push main kiểm riêng |
 | Cấu trúc tài liệu 07/11 | Gốc giữ README/LICENSE cùng cấu hình cần thiết; CONTRIBUTING/SECURITY ở `.github/`, changelog ở `docs/`. Quy tắc agent/workflow chỉ ở local, bị chặn khỏi Git/deploy/gói nguồn; CI YAML được giữ |
 | Đối chiếu Git 07/11/2026 | Bản email `4b2faf1` đã commit/push fast-forward lên main từ `4a63668`; giữ lời văn chủ trung tâm sửa, không đổi migration 35/36. Bằng chứng triển khai ghi bằng commit tài liệu riêng |
 | Visibility | Định hướng người dùng xác nhận: **public**, giấy phép sử dụng nội bộ CSAT. Repo thực tế còn **private** khi kiểm 06/11; chưa đổi trong đợt rà docs |

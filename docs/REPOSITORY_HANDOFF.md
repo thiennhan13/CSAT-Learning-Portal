@@ -2,7 +2,7 @@
 
 Repository chính thức là [thiennhan13/CSAT-Learning-Portal](https://github.com/thiennhan13/CSAT-Learning-Portal), nhánh `main`. Mọi thay đổi và phát hành tiếp theo thực hiện tại đây.
 
-Người dùng xác nhận định hướng **public**; private trong bảng kiểm là trạng thái chưa chuyển. Quy trình Git: push main khi được yêu cầu, việc khác dùng nhánh codex riêng; PR không bắt buộc. Không tự đổi settings hoặc visibility từ việc chuẩn hóa tài liệu.
+Người dùng xác nhận định hướng **public**; private trong bảng kiểm là trạng thái chưa chuyển. Theo chỉ đạo 09/11/2026, mọi commit trong phạm vi công việc đưa thẳng lên `main` sau review/kiểm chứng, không mặc định dùng nhánh riêng hoặc PR. Không force-push hoặc tự đổi settings/visibility từ việc chuẩn hóa tài liệu.
 
 Ngày 06/11/2026 đã hợp nhất commit riêng `67065a1` với bảy commit cập nhật Portal từ mốc chung `44a1a9e`. Git giữ lịch sử hai phía. Phiên bản package là 2.1.0, tên package `csat-learning-portal`. Các bản vá dependency, migration 33–34, quyền ba cổng, URL tiếng Anh và trạng thái chờ OJ nằm trong bản hợp nhất. [Trạng thái nghiệm thu](PROJECT_STATUS.md).
 

@@ -8,7 +8,7 @@ Tóm tắt các lựa chọn chủ trung tâm đã chốt. Quy định chi tiế
 
 Repository `thiennhan13/CSAT-Learning-Portal` là nguồn phát triển/phát hành chính thức. Người dùng xác nhận giữ định hướng **public**, quyền sử dụng nội bộ nhóm gia sư CSAT theo [LICENSE](../LICENSE.md). Private hiện tại là trạng thái môi trường, không phải quyết định thay thế; việc công khai cần review dữ liệu/lịch sử trước khi thực hiện. Gói nguồn theo [RELEASES](RELEASES.md). Email: contact@csatoj.vn, csattutor@gmail.com và phantranthiennhan1310@gmail.com.
 
-Quy trình Git đã chốt: chỉ commit/push thẳng main khi người dùng yêu cầu; việc khác dùng nhánh `codex/<muc-tieu>`. Không bắt buộc mọi thay đổi phải qua PR. Không tự đổi lớn nghiệp vụ, kiến trúc, quy trình hoặc phạm vi dữ liệu; hỏi trước và tiếp tục phần độc lập đã được giao.
+Quy trình Git theo chỉ đạo 09/11/2026: từ nay mọi commit trong phạm vi công việc được giao đưa thẳng lên `main` của repository chính thức, không mặc định tạo nhánh riêng hoặc PR. Vẫn kiểm diff, staged guard và kiểm thử phù hợp trước commit/push; không force-push hoặc ghi đè thay đổi có sẵn. Không tự đổi lớn nghiệp vụ, kiến trúc, phạm vi dữ liệu, settings hoặc thao tác production ngoài ủy quyền; tiếp tục phần độc lập đã được giao.
 
 Theo yêu cầu 07/11, hướng dẫn riêng cho agent/workflow chỉ lưu local, không đưa lên GitHub hoặc gói deploy. Gốc giữ README, giấy phép và cấu hình cần thiết; CONTRIBUTING/SECURITY đặt trong `.github/`, changelog trong `docs/`. Quy tắc phát triển chung gom trong CONTRIBUTING; nội dung thiết kế/nghiệp vụ giữ ở tài liệu sở hữu, không tách thành nhiều workflow Markdown. Giữ CI YAML trong `.github/workflows/`.
 
