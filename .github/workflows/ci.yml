@@ -2,7 +2,7 @@ name: CI — Quality & Public UI
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, 'codex/**']
   pull_request:
     branches: [main, dev]
   workflow_dispatch:
@@ -68,12 +68,13 @@ jobs:
         env:
           CSAT_BROWSER_CHANNEL: chromium
         run: node scripts/run-login-captcha-ui.cjs
-      - name: Public pages, navigation and no-JS smoke
+      - name: Public pages, home carousel, navigation and no-JS smoke
+        timeout-minutes: 8
         env:
           APP_ORIGIN: http://127.0.0.1:3100
           CSAT_BROWSER_CHANNEL: chromium
           PUBLIC_QA_BASE_URL: http://127.0.0.1:3100
-          PUBLIC_QA_FILTER: '^layout no-preference/light/(375|1440)|^no-JS reading|^navbar collapse|^roadmap disclosure|^selector submit|^new course chapters|^approved curriculum|^course stage reasoning|^enrollment catalog|^frontend forms'
+          PUBLIC_QA_FILTER: '^layout no-preference/light/(375|1440)|^no-JS reading|^home course carousel|^navbar collapse|^roadmap disclosure|^selector submit|^new course chapters|^approved curriculum|^course stage reasoning|^enrollment catalog|^frontend forms'
         run: |
           node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100 > "$RUNNER_TEMP/csat-public.log" 2>&1 &
           preview_pid=$!
@@ -138,4 +139,10 @@ jobs:
           npm ci
           npm ci --prefix database/tests
       - name: Real PostgreSQL concurrency and restore
-        run: node --test --test-concurrency=2 database/tests/postgres-concurrency.test.cjs database/tests/oj-concurrency.test.cjs database/tests/portal-concurrency.test.cjs
+        run: >-
+          node --test --test-concurrency=2
+          database/tests/postgres-concurrency.test.cjs
+          database/tests/oj-concurrency.test.cjs
+          database/tests/portal-concurrency.test.cjs
+          database/tests/account-removal.test.cjs
+          database/tests/fresh-start.test.cjs

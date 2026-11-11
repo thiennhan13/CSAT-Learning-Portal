@@ -31,8 +31,8 @@ async function choose(page,scope,name,value){
 async function shot(page,name){
  const position=await page.evaluate(()=>scrollY),height=await page.evaluate(()=>document.documentElement.scrollHeight),step=page.viewportSize().height*.75;
  for(let y=0;y<height;y+=step){await page.evaluate(v=>scrollTo(0,v),y);await page.waitForTimeout(70);}
- await page.waitForFunction(()=>[...document.images].filter(i=>i.getBoundingClientRect().width&&i.getBoundingClientRect().height).every(i=>i.complete));await page.waitForTimeout(850);await page.evaluate(v=>scrollTo(0,v),position);await page.waitForTimeout(100);
- check(await page.evaluate(()=>[...document.images].filter(i=>i.getBoundingClientRect().width&&i.getBoundingClientRect().height).every(i=>i.naturalWidth>0)),'Screenshot visible images loaded');await page.screenshot({path:path.join(output,name+'.png'),fullPage:true});
+ await page.waitForFunction(()=>[...document.images].filter(i=>{const r=i.getBoundingClientRect();return r.width&&r.height&&r.right>0&&r.left<innerWidth;}).every(i=>i.complete));await page.waitForTimeout(850);await page.evaluate(v=>scrollTo(0,v),position);await page.waitForTimeout(100);
+ check(await page.evaluate(()=>[...document.images].filter(i=>{const r=i.getBoundingClientRect();return r.width&&r.height&&r.right>0&&r.left<innerWidth;}).every(i=>i.naturalWidth>0)),'Screenshot visible images loaded');await page.screenshot({path:path.join(output,name+'.png'),fullPage:true});
  const detail={'home-light-1440':['.home-hero','home-desktop-hero'],'home-dark-375':['.home-team','home-mobile-dark-team'],'roadmap-light-1440':['.rm-hero','roadmap-desktop-hero'],'roadmap-dark-375':['.rm-choose','roadmap-mobile-dark-selector']}[name];
  if(detail){await page.locator(detail[0]).evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-95));await page.waitForTimeout(200);await page.screenshot({path:path.join(output,detail[1]+'.png')});await page.evaluate(v=>scrollTo(0,v),position);}
 }
@@ -52,6 +52,65 @@ async function main(){
   await shot(p,'no-js-k-375');await c.close();
  });
  const context=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'light',reducedMotion:'no-preference'});await secure(context);const page=await context.newPage();
+ await run('home course carousel and parent map',async()=>{
+  for(const theme of ['light','dark'])for(const width of [320,390,768,1440]){
+   await page.setViewportSize({width,height:1000});await go(page,'/');
+   await page.getByRole('button',{name:'Chuyển giao diện sáng/tối'}).evaluate((e,t)=>{if(e.getAttribute('aria-pressed')!==String(t==='dark'))e.click();},theme);
+   await page.locator('.csat-courses[data-ready]').waitFor();
+   check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Home sections do not overflow '+theme+'/'+width);
+   const cards=page.locator('.csat-course:not([inert])');
+   check(await cards.count()===5,'Exactly five accessible course copies');
+   for(const code of ['A','B','C','E','K']){
+    const card=cards.filter({has:page.locator(`[href="/enroll?course=${code}#details"]`)});
+    check(await card.count()===1,'One accessible enrollment link '+code);
+    check(await card.locator(`a[href="/roadmap/${code.toLowerCase()}"]`).count()===1,'Direct English detail link '+code);
+   }
+   check(await page.locator('.csat-parent-node').count()===4,'Four Portal subjects');
+   check(await page.locator('.csat-parent-section a').count()===1&&await page.locator('.csat-parent-core a').getAttribute('href')==='/parents','One parent CTA without consultation');
+   const core=await page.locator('.csat-parent-core').boundingBox(),nodes=await page.locator('.csat-parent-node').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom};}));
+   if(width>760)check(nodes.every(r=>r.right<=core.x||r.x>=core.x+core.width),'Desktop core has clear side nodes');
+   else check(nodes.every(r=>r.y>=core.y+core.height),'Mobile core precedes all subjects');
+   for(const node of nodes)check(node.x>=0&&node.right<=width+1,'Parent nodes fit '+width);
+   const controls=page.locator('.csat-course-controls button');
+   check(await controls.evaluateAll(es=>es.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44;})),'Arrow target sizes');
+   // Keep navbar/dock out of section-only review images, without changing layout.
+   const style=await page.addStyleTag({content:'.site-header,.contact-dock,.skip-link,nextjs-portal{visibility:hidden!important}'});
+   for(const [selector,name] of [['.csat-courses','courses'],['.csat-parent-section','parents']])await page.locator(selector).screenshot({path:path.join(output,`home-${name}-${theme}-${width}.png`)});
+   await style.evaluate(e=>e.remove());
+  }
+  await page.setViewportSize({width:390,height:900});await page.emulateMedia({reducedMotion:'reduce'});await go(page,'/');await page.locator('.csat-courses[data-ready]').waitFor();
+  const position=page.locator('.csat-course-position');
+  for(const code of ['B','C','E','K','A','B']){await page.getByRole('button',{name:'Khóa học tiếp theo'}).click();await position.filter({hasText:`Lớp ${code} ·`}).waitFor();}
+  await page.getByRole('button',{name:'Khóa học trước',exact:true}).click();await position.filter({hasText:'Lớp A ·'}).waitFor();
+  await page.getByRole('button',{name:'Khóa học trước',exact:true}).click();await position.filter({hasText:'Lớp K ·'}).waitFor();
+  check(await page.locator('.csat-course:not([inert])').count()===5,'Loop seam retains five focusable representatives');
+  let poster=page.locator('.csat-course[data-course="K"]:not([inert]) .csat-course-poster');
+  await poster.focus();await page.keyboard.press('Enter');await page.locator('dialog[open]').waitFor();
+  check((await page.locator('dialog[open] img').getAttribute('src')).includes('course-ek.webp'),'Poster matches K at loop seam');
+  await page.setViewportSize({width:768,height:900});
+  check(await page.locator('dialog[open]').evaluate(e=>e.contains(document.activeElement)),'Resize leaves focus inside the poster dialog');
+  await page.setViewportSize({width:390,height:900});
+  await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
+  check(await poster.evaluate(e=>e===document.activeElement),'Escape restores poster focus');
+  await page.keyboard.press('ArrowRight');await position.filter({hasText:'Lớp A ·'}).waitFor();
+  check(await page.locator('.csat-course[data-course="A"]:not([inert]) .csat-course-poster').evaluate(e=>e===document.activeElement),'Arrow key moves focus across K/A seam');
+  await page.keyboard.press('ArrowLeft');await position.filter({hasText:'Lớp K ·'}).waitFor();
+  await page.setViewportSize({width:1440,height:900});await position.filter({hasText:'Lớp K ·'}).waitFor();
+  check(await page.locator('.csat-course[data-course="K"]:not([inert]) .csat-course-poster').evaluate(e=>e===document.activeElement),'Resize retains selected course and focus');
+  // Native touch scrolling uses the same normalization as the arrow controls.
+  await page.locator('.csat-course-track').evaluate(e=>{const a=e.querySelector('[data-copy="0"][data-course="C"]');e.scrollTo({left:a.offsetLeft-parseFloat(getComputedStyle(e).paddingLeft),behavior:'instant'});});
+  await position.filter({hasText:'Lớp C ·'}).waitFor();
+  await page.emulateMedia({reducedMotion:'no-preference'});await page.getByRole('button',{name:'Khóa học tiếp theo'}).click();await position.filter({hasText:'Lớp E ·'}).waitFor();
+  await page.locator('.csat-course[data-course="E"]:not([inert]) .csat-course-detail').click();await page.waitForURL('**/roadmap/e');await page.goBack({waitUntil:'networkidle'});await page.locator('.csat-courses[data-ready]').waitFor();
+  await page.getByRole('button',{name:'Khóa học tiếp theo'}).click();await position.filter({hasText:'Lớp B ·'}).waitFor();
+  check(await page.locator('.csat-course:not([inert])').count()===5,'Remount has no extra copies or stale handlers');
+  const nojs=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:900}});await secure(nojs);const p=await nojs.newPage();await go(p,'/');
+  check(await p.locator('.csat-course:visible').count()===5,'No-JS shows one copy of each course');
+  check(!await p.locator('.csat-course-controls').isVisible(),'No-JS hides inactive controls');
+  check(await p.locator('.csat-course[data-copy="0"] .csat-course-poster').count()===5,'No-JS has five direct poster links');
+  check(await p.locator('.csat-parent-core a').getAttribute('href')==='/parents','No-JS parent entry works');
+  await p.emulateMedia({media:'print'});check(await p.locator('.csat-course:visible').count()===5,'Print has no loop duplicates');await nojs.close();
+ });
  await run('320px and 200% reflow sanity',async()=>{
   for(const width of [320,720]){await page.setViewportSize({width,height:900});for(const route of ['/','/roadmap','/enroll']){await go(page,route);check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Narrow/reflow no overflow');check(await page.locator('h1').isVisible(),'Narrow/reflow title visible');const bounds=await page.locator('h1').boundingBox();check(bounds.width<=width&&bounds.x>=0,'Title within viewport');if(route==='/'){const award=await page.locator('.hero-award').boundingBox(),name=await page.locator('.hero-name').boundingBox();check(award.x>=0&&award.x+award.width<=width+1,'Hero award within narrow viewport');check(award.y+award.height<=name.y+1||name.y+name.height<=award.y+1||award.x+award.width<=name.x+1||name.x+name.width<=award.x+1,'Award and name do not overlap');}await shot(page,`${route==='/'?'home':route==='/enroll'?'enrollment':'roadmap'}-${width}-reflow`);}}
  });

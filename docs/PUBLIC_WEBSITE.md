@@ -8,7 +8,7 @@ Metadata/canonical, sitemap/robots, schema, ảnh chia sẻ logo CSAT và llms.t
 
 | Route/chức năng | Nơi sửa chính | Hành vi hiện tại |
 |---|---|---|
-| / — Giới thiệu | app/page.tsx, HomeExperience.tsx, home-experience.css | Hero, bốn lý do, đội ngũ, hệ sinh thái, lớp học, sáu bước buổi học, phụ huynh, tư vấn |
+| / — Giới thiệu | app/page.tsx, HomeExperience.tsx, HomeCourseSection.tsx, HomeParentsSection.tsx | Hero, bốn lý do, đội ngũ, hệ sinh thái, carousel năm khóa, sáu bước buổi học, sơ đồ phụ huynh, tư vấn |
 | /roadmap — Tìm hiểu | RoadmapExperience.tsx, RoadmapCourseSection.tsx, CourseKnowledge.tsx | Selector, năm mục A/B/C/E/K, tag/roadmap; ảnh nền không tương tác |
 | E tổng quan | FlagshipCourseSection.tsx, flagship-course.css, course-e-theme.css | Một mục nổi bật, banner/sơ đồ đầu vào/ba trọng tâm/CTA |
 | /roadmap/[program] | app/roadmap/[program]/page.tsx, CourseDetailContent.tsx, CourseStageNavigation.tsx, course-detail.css | Facts, tag tư duy của chặng và chủ đề chuẩn, bỏ dòng Kỹ năng rèn luyện; nút Tự học theo lớp; mục tiêu cuối khoá trước tư vấn; poster flexible và mở ảnh |
@@ -51,6 +51,8 @@ Trang chủ dùng bốn lý do: Rèn lập luận và phản biện; Tìm cách 
 Hệ sinh thái có terminal giữa bốn nhánh Kho bài & máy chấm / Nhóm học nhỏ / Gia sư chuyên Phan / Đồng hành sát sao. Mỗi nhánh ba ý ngắn; art dẫn trực tiếp, không heading lớn/chú thích riêng. Dây mạch phía sau thẻ; mobile luồng dọc. Trải nghiệm ngay mở CSATOJ tab mới với noopener noreferrer. Số bài/điểm CSATOJ là nội dung trao đổi với gia sư, chưa tự đồng bộ Portal.
 
 Tổng quan lộ trình tách A/B/C/E/K; A+B không có trang/thẻ/tư vấn công khai. C là tên chung toàn bộ C/D nhưng giữ mã/scope và giáo án/lớp lịch sử. E tuyển chọn từ lớp C khi đủ năng lực và đạt bài thi riêng, không bắt buộc hoàn thành toàn bộ lớp C, không phải PreVOI. K chọn phạm vi từ nội dung đã duyệt. [Catalog](PUBLIC_COURSE_CATALOG.md) quyết định đối tượng/giá, không chép lại các dữ kiện này thành nguồn khác.
+
+Riêng trang chủ, “Chọn hướng học tiếp” dùng carousel A/B/C/E/K tham khảo component CSATOJ, đọc trực tiếp `publicCourses`; poster dùng asset WebP/preview chung. Có nút trước/sau, vuốt ngang, bàn phím và lướt vòng; chỉ một bản mỗi khóa nhận focus, no-JS/in không hiện bản lặp. “Đồng hành cùng con” là bốn ô buổi học/nhận xét/lộ trình/học phí quanh nút `/parents`, không có nút tư vấn. Hai phần giữ vị trí cũ, không phụ thuộc template/SCSS/JS từ repo OJ lúc chạy; liên kết dùng URL tiếng Anh chuẩn.
 
 Chi tiết lớp: breadcrumb → hero/poster/CTA và lịch → facts → bản đồ chặng/nội dung học → mục tiêu cuối khoá → Cùng CSAT chọn bước tiếp theo. E/K dùng định hướng được duyệt, không tạo chuyên đề chưa có nguồn. Tư vấn có chủ ngữ/vị ngữ, người học chia sẻ nền tảng và khó khăn, CSAT cùng xem lại để chọn hướng; không tự xác nhận đủ điều kiện.
 

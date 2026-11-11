@@ -4,12 +4,12 @@ Tài liệu mô tả pipeline trong mã, không xác nhận GitHub Actions/deplo
 
 ## Pipeline hiện có trong mã
 
-`.github/workflows/ci.yml` chạy khi push `main`/`dev`, PR vào `main`/`dev`, hoặc được gọi thủ công. Hai job:
+`.github/workflows/ci.yml` chạy khi push `main`/`dev`/`codex/**`, PR vào `main`/`dev`, hoặc được gọi thủ công. Hai job:
 
 | Job | Môi trường | Kiểm tra |
 |---|---|---|
 | `Quality (Node 24)` | Ubuntu, Node theo `.nvmrc` | Repo guard/liên kết Markdown → cài lockfile → sinh SVG dọc và kiểm diff bằng 0 → test guard → database/API regressions → TypeScript → lint strict → build với placeholder → CAPTCHA fixture → HTTP SEO/public smoke/tag chặng → cây dọc Tự học/tương tác/typography → chuyên đề phụ huynh private → Portal phụ huynh trên production build giả lập |
-| `PostgreSQL 17 (Windows, Node 24)` | Windows, Node theo `.nvmrc` | PostgreSQL native: transaction đồng thời, migration chain và phục hồi trên database tách biệt |
+| `PostgreSQL 17 (Windows, Node 24)` | Windows, Node theo `.nvmrc` | Năm ca PostgreSQL native: kế toán/email, OJ, liên kết/thu tiền, xóa tài khoản và full-chain/fresh-start; kiểm transaction đồng thời và phục hồi trên database tách biệt |
 
 CAPTCHA fixture kiểm vòng đời widget/API, không gọi Cloudflare thật. Chuyên đề private kiểm quyền và trải nghiệm đọc qua mock RPC; không dùng tài khoản thật.
 
@@ -55,7 +55,7 @@ npm run lint:strict
 npm run build
 ```
 
-Local dùng Microsoft Edge có sẵn: khởi động bản build placeholder ở loopback rồi chạy `npm run test:public` (mặc định `msedge`). Theo quyết định chủ trung tâm, không cài Chromium riêng trên máy local. CI tự cài Chromium trên runner và đặt `CSAT_BROWSER_CHANNEL=chromium`. Có thể truyền `PLAYWRIGHT_MODULE` khi cần một runtime riêng, nhưng dependency chuẩn đã có trong repo.
+Local dùng Microsoft Edge có sẵn: khởi động bản build placeholder ở loopback rồi chạy `npm run test:public` (mặc định `msedge`). Nhóm `home course carousel and parent map` cũng nằm trong smoke CI: lướt vòng/bàn phím, poster/focus, resize/remount, sơ đồ phụ huynh, sáng/tối ở 320–1440 px và no-JS/in. Theo quyết định chủ trung tâm, không cài Chromium riêng trên máy local. CI tự cài Chromium trên runner và đặt `CSAT_BROWSER_CHANNEL=chromium`. Có thể truyền `PLAYWRIGHT_MODULE` khi cần một runtime riêng, nhưng dependency chuẩn đã có trong repo.
 
 Dùng project thử hoặc terminal được cấu hình biến giả khi build. Trên Windows có thể chạy riêng native test: `node --test database/tests/postgres-concurrency.test.cjs`. Không đặt production URL/key để làm một bước build hết lỗi.
 
