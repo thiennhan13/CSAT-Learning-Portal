@@ -63,7 +63,7 @@ async function renderFixture(page) {
   const context=await browser.newContext({viewport:{width:1440,height:1000}});
   await context.addCookies([{name:'sb-127-auth-token',value:'base64-'+encode(auth),domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Lax'}]);
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
-  let writes=0,reads=0,denied=false,paid=false,connectionReady=false,exchangeId=null,activityMode='available',mappingError=false;
+  let writes=0,reads=0,denied=false,paid=false,connectionReady=false,exchangeId=null,activityMode='available',mappingError=false,organizationMode='normal';
   const mappings=[];
   await context.route(origin+'/api/oj/links**',async route=>{
    if(route.request().method()==='POST'){
@@ -84,6 +84,12 @@ async function renderFixture(page) {
    return json(route,{...workspace,connection_ready:connectionReady});
   });
   const ojRead=route=>{reads++;if(denied)return json(route,{error:'Quyền truy cập đã được thu hồi.'},403);if(!workspace.students[0].username)return json(route,{connected:false});
+   const query=new URL(route.request().url()).searchParams;
+   if(query.get('kind')==='organizations'){
+    if(organizationMode==='error')return json(route,{error:'Chưa tải được tổ chức OJ.'},503);
+    const item={organization_id:1,slug:'csat-tutor',name:'CSAT Gia sư',url:'/organization/csat-tutor'};
+    return json(route,{connected:true,data:{account,items:query.get('cursor')?[item,...(organizationMode==='duplicate'?[{...item,organization_id:2,slug:'csat-other'}]:[])]:[],next_cursor:query.get('cursor')?null:'org-page2'}});
+   }
    const params=new URL(route.request().url()).searchParams;if(params.get('kind')==='session')return json(route,{connected:true,data:{account,roster_complete:true,class_rank_basis:'session',contests:[contest],totals:{...stats,assigned_count:null}}});if(params.get('kind')==='contests')return json(route,{connected:true,data:{account,items:params.get('contest')&&params.get('contest')!=='fixture'?[]:[contest],next_cursor:null}});
    if(activityMode==='error')return json(route,{error:'Chưa tải được lịch hoạt động.'},503);
    const year=params.get('year');return json(route,{...parentData,data:{...parentData.data,activity:activityMode==='legacy'?undefined:year?activityFixture(year+'-01-01',year+'-12-31',activityMode):parentData.data.activity}});
@@ -132,8 +138,16 @@ async function renderFixture(page) {
   assert.equal(await preview.getByRole('heading',{name:contest.contest.name,exact:true}).count(),0,'changed mapping clears old preview results');
   await page.getByLabel('Học sinh',{exact:true}).selectOption('');await refs.fill('101, 102');await saveMapping.focus();await page.keyboard.press('Enter');await sessionPanel.getByText('Đã lưu contest của buổi.',{exact:true}).waitFor();assert.deepEqual(mappings.at(-1).values,[101,102]);
   await refs.fill('');await saveMapping.click();await sessionPanel.getByText('Đã lưu contest của buổi.',{exact:true}).waitFor();assert.deepEqual(mappings.at(-1).values,[]);
-  await orgPanel.getByLabel('Organization ID',{exact:true}).fill('slug');await orgPanel.getByRole('button',{name:'Lưu tổ chức',exact:true}).click();await orgPanel.getByRole('alert').filter({hasText:'phải là số nguyên dương'}).waitFor();
-  await orgPanel.getByLabel('Organization ID',{exact:true}).fill('1');await orgPanel.getByRole('button',{name:'Lưu tổ chức',exact:true}).click();await orgPanel.getByText('Đã lưu tổ chức của lớp.',{exact:true}).waitFor();assert.equal(workspace.classes[0].organization_id,1);
+  const orgInput=orgPanel.getByLabel('Tên hoặc slug tổ chức',{exact:true}),orgSave=orgPanel.getByRole('button',{name:'Lưu tổ chức',exact:true}),beforeOrg=mappings.length;
+  const readsBeforeNumeric=reads;await orgInput.fill('1');await orgSave.click();await orgPanel.getByRole('alert').filter({hasText:'không nhập ID số'}).waitFor();assert.equal(mappings.length,beforeOrg);assert.equal(reads,readsBeforeNumeric);
+  await orgInput.fill('csat-tutor');await orgSave.click();await orgPanel.getByRole('alert').filter({hasText:'Chọn học sinh đã liên kết'}).waitFor();assert.equal(mappings.length,beforeOrg);
+  await page.getByLabel('Học sinh',{exact:true}).selectOption(id(10));
+  await orgInput.fill('missing');await orgSave.click();await orgPanel.getByRole('alert').filter({hasText:'Không tìm thấy tổ chức'}).waitFor();assert.equal(mappings.length,beforeOrg);
+  organizationMode='duplicate';await orgInput.fill('CSAT Gia sư');await orgSave.click();await orgPanel.getByRole('alert').filter({hasText:'trùng tên'}).waitFor();assert.equal(mappings.length,beforeOrg);
+  organizationMode='error';await orgInput.fill('csat-tutor');await orgSave.click();await orgPanel.getByRole('alert').filter({hasText:'Chưa tải được tổ chức'}).waitFor();assert.equal(mappings.length,beforeOrg);assert.equal(await orgInput.inputValue(),'csat-tutor');
+  organizationMode='normal';mappingError=true;await orgSave.click();await orgPanel.getByRole('alert').filter({hasText:'Dữ liệu vừa thay đổi'}).waitFor();assert.equal(await orgInput.inputValue(),'csat-tutor');mappingError=false;
+  await orgInput.fill(' CSAT   Gia sư ');await orgSave.evaluate(el=>{el.click();el.click();});await orgPanel.getByText('Đã lưu tổ chức của lớp.',{exact:true}).waitFor();assert.equal(workspace.classes[0].organization_id,1);assert.equal(mappings.length,beforeOrg+2);
+  organizationMode='duplicate';await orgInput.fill('csat-tutor');assert.equal(await orgPanel.getByText('Đã lưu tổ chức của lớp.',{exact:true}).count(),0);await orgSave.click();await orgPanel.getByText('Đã lưu tổ chức của lớp.',{exact:true}).waitFor();assert.equal(mappings.length,beforeOrg+3);organizationMode='normal';
   await refs.fill('fixture');
   assert.equal(await sessionPanel.getByText('Đã lưu contest của buổi.',{exact:true}).count(),0,'editing clears stale saved notice');
   for(const width of [320,375,768,1440]){await page.setViewportSize({width,height:1000});await page.evaluate(()=>scrollTo(0,0));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'admin overflow '+width);await page.screenshot({path:path.join(output,'admin-'+width+'.png'),fullPage:true});}

@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ojContests, parseOJContestReferences } from '@/lib/oj-grants';
+import { ojContests, parseOJContestReferences, resolveOJOrganizationReference } from '@/lib/oj-grants';
 import { ParentOJPanel } from './ParentOJPanel';
 
 type Workspace = { connection_ready?: boolean; classes: { class_id: string; name: string; organization_id: number | null; revision: number }[]; students: { student_id: string; name: string; username: string | null; state: string | null; revision: number; pending_request: string | null }[]; sessions: { session_id: string; date: string; start_time: string; contest_ids: number[]; revision: number }[] };
@@ -91,6 +91,22 @@ export function OJWorkspace({ admin }: { admin: boolean }) {
       return { action: 'mapping', kind: 'session', id: session.session_id, values, revision: session.revision };
     }, 'Đã lưu contest của buổi.');
   }
+  function saveOrganization() {
+    if (!selectedClass) return;
+    void send('organization', async () => {
+      const signal = AbortSignal.timeout(20000);
+      const match = await resolveOJOrganizationReference(organization, async cursor => {
+        if (!student || student.state !== 'active') throw new Error('Chọn học sinh đã liên kết OJ và là thành viên tổ chức để tra tên hoặc slug.');
+        if (!mounted.current) throw new Error('Đã rời trang kết nối.');
+        const res = await fetch('/api/oj/accounts?' + new URLSearchParams({ student: studentId, kind: 'organizations', ...(cursor ? { cursor } : {}) }), { cache: 'no-store', signal });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Chưa tải được tổ chức OJ. Vui lòng thử lại.');
+        if (!data.connected) throw new Error('Liên kết OJ không còn hoạt động. Tải lại danh sách và kiểm tra tài khoản học sinh.');
+        return data.data;
+      });
+      return { action: 'mapping', kind: 'class', id: classId, values: [match.organization_id], revision: selectedClass.revision };
+    }, 'Đã lưu tổ chức của lớp.');
+  }
   function feedback(area: Area) {
     return <>{error[area] && <p id={'oj-' + area + '-error'} role="alert" className="break-words text-sm text-destructive">{error[area]}</p>}{notice[area] && <p role="status" className="text-sm">{notice[area]}</p>}</>;
   }
@@ -118,11 +134,12 @@ export function OJWorkspace({ admin }: { admin: boolean }) {
     </section>}
     {selectedClass && admin && <section aria-labelledby="oj-organization-title" className={panel}>
       <div className="space-y-1"><h2 id="oj-organization-title" className="text-lg font-semibold">Tổ chức của lớp</h2><p className="text-sm text-card-foreground/75">Ghi nhận tổ chức OJ tương ứng với lớp; không dùng để tính hạng và không hiện ở phụ huynh.</p></div>
-      <p className="text-sm">ID đã lưu: <strong className="tabular-nums">{selectedClass.organization_id ?? 'Chưa liên kết'}</strong></p>
-      <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (!selectedClass) return; void send('organization', () => { const value = Number(organization); if (!/^\d+$/.test(organization.trim()) || !Number.isSafeInteger(value) || value <= 0) throw new Error('Organization ID phải là số nguyên dương lấy từ quản trị OJ.'); return { action: 'mapping', kind: 'class', id: classId, values: [value], revision: selectedClass.revision }; }, 'Đã lưu tổ chức của lớp.'); }}>
-        <label className="block text-sm font-medium">Organization ID<input inputMode="numeric" aria-describedby="oj-organization-help" className={field} disabled={!!busy} maxLength={16} value={organization} placeholder="ID dạng số, ví dụ: 1" onChange={e => { setOrganization(e.target.value); edit('organization'); }}/></label>
-        <p id="oj-organization-help" className="text-sm text-card-foreground/75">ID số từ quản trị OJ, khác tên/slug. Không tạo tổ chức hay thêm thành viên.</p>
-        {feedback('organization')}<button className={button} disabled={!!busy || loading || !organization.trim()} type="submit">{busy === 'organization' ? 'Đang lưu…' : 'Lưu tổ chức'}</button>
+      <p className="text-sm">Trạng thái: <strong>{selectedClass.organization_id ? 'Đã liên kết tổ chức OJ' : 'Chưa liên kết'}</strong></p>
+      <form className="space-y-4" onSubmit={e => { e.preventDefault(); saveOrganization(); }}>
+        <label className="block text-sm font-medium">Tên hoặc slug tổ chức<input aria-describedby={'oj-organization-help' + (error.organization ? ' oj-organization-error' : '')} aria-invalid={!!error.organization} className={field} disabled={!!busy} maxLength={200} value={organization} placeholder="Tên đầy đủ hoặc slug trên OJ" onChange={e => { setOrganization(e.target.value); edit('organization'); }}/></label>
+        <p id="oj-organization-help" className="text-sm text-card-foreground/75">Chọn học sinh đã liên kết OJ và thuộc tổ chức. Nhập tên đầy đủ hoặc slug sau /organization/; không nhập ID số. Nếu trùng tên, dùng slug.</p>
+        <p className="text-sm text-card-foreground/75">Chỉ lưu liên kết, không tạo tổ chức hay thêm thành viên trên OJ.</p>
+        {feedback('organization')}<button className={button} disabled={!!busy || loading || !organization.trim()} type="submit">{busy === 'organization' ? 'Đang đối chiếu và lưu…' : 'Lưu tổ chức'}</button>
       </form>
     </section>}
     {admin && student && <section aria-labelledby="oj-account-title" className={panel}><h2 id="oj-account-title" className="text-lg font-semibold">Tài khoản học sinh OJ</h2><p className="text-sm">{student.name} · <strong>{student.username || 'Chưa liên kết'}</strong> · {student.state === 'active' ? 'Đang hoạt động' : student.pending_request ? 'Đang chờ đối soát' : 'Chưa hoạt động'}</p>

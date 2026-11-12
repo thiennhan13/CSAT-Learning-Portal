@@ -3,6 +3,7 @@
 [Quản trị repository và bàn giao](REPOSITORY_HANDOFF.md) · [Đóng góp](../.github/CONTRIBUTING.md) · [Bảo mật](../.github/SECURITY.md)
 
 - [Google, CSATOJ grants và quyền nghiệp vụ: runbook hiện hành](PORTAL_GOOGLE_GRANTS_ROLLOUT.md).
+- [Bàn giao cho phía CSATOJ: luồng kết nối, tên/slug và nghiệm thu hai phía](PORTAL_GOOGLE_GRANTS_ROLLOUT.md#bàn-giao-cho-phía-csatoj).
 - [Chọn môi trường local, Google và cập nhật hồ sơ gia sư](LOCAL_DATABASE_GOOGLE_TUTOR_SETUP.md).
 - [Triển khai từng bước: môi trường thử, SQL, Google, OJ và cập nhật gia sư](PORTAL_DEPLOYMENT_STEP_BY_STEP.md).
 - [Quyền ba cổng, URL tiếng Anh và nghiệm thu migration 33–34](PORTAL_ACCESS_AND_ROUTES.md).

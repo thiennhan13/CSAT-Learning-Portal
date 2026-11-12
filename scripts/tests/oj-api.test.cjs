@@ -25,6 +25,24 @@ test('contest references preserve OJ keys and reject invalid, duplicate and unsa
  assert.deepEqual(Array.from(parse('')),[]);
  for(const input of ['0','9007199254740992','1.5','https://csatoj.vn/contest/key','1,,2','1,01','key,key',Array.from({length:21},(_,i)=>i+1).join(',')])assert.throws(()=>parse(input));
 });
+
+test('organization names/slugs resolve across authorized pages, rejecting numeric input, ambiguity and incomplete reads',async()=>{
+ const {resolveOJOrganizationReference:resolve}=load('lib/oj-grants.ts');
+ const account={profile_id:7,username:'fixture',url:'/user/fixture'};
+ const org=(organization_id,slug,name)=>({organization_id,slug,name,url:'/organization/'+slug});
+ const rows=[org(1,'csat-tutor','CSAT Gia sư'),org(2,'csat-class','CSAT Gia sư')],calls=[];
+ const read=async cursor=>{calls.push(cursor);return {account,items:cursor?[rows[1]]:[rows[0]],next_cursor:cursor?null:'page2'};};
+ assert.equal((await resolve('CSAT-CLASS',read)).organization_id,2);assert.deepEqual(calls,[undefined,'page2']);
+ await assert.rejects(()=>resolve(' CSAT   Gia sư ',read),/trùng tên/);
+ assert.equal((await resolve('CSAT Gia su\u0309',async()=>({account,items:[org(3,'unicode','CSAT Gia sủ')],next_cursor:null}))).organization_id,3);
+ for(const input of ['1','-1','1.2','１２３','', 'https://csatoj.vn/organization/csat','a'.repeat(201)])await assert.rejects(()=>resolve(input,()=>{throw Error('Must not read');}),/không nhập ID số/);
+ await assert.rejects(()=>resolve('missing',read),/Không tìm thấy/);
+ await assert.rejects(()=>resolve('csat',async()=>({account,items:rows,next_cursor:'loop'})),/Chưa đọc hết/);
+ await assert.rejects(()=>resolve('csat',async()=>({})),/không hợp lệ/);
+ await assert.rejects(()=>resolve('csat',async()=>({account,items:[org(9007199254740992,'csat','CSAT')],next_cursor:null})),/không hợp lệ/);
+ await assert.rejects(()=>resolve('csat',async()=>{throw Error('Quyền vừa bị thu hồi');}),/Quyền vừa bị thu hồi/);
+ let page=0;await assert.rejects(()=>resolve('csat',async()=>({account,items:[],next_cursor:'page'+ ++page})),/Chưa đọc hết/);assert.equal(page,25);
+});
 test('mapping rejects text/null/unsafe/duplicate IDs before RPC and retains numeric revision contract',async()=>{
  const calls=[];
  const api=load('app/api/oj/links/route.ts',{

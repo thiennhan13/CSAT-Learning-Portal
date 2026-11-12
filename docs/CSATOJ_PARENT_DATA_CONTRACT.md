@@ -8,7 +8,7 @@ Palette phụ huynh `#1F06AC #0F42C0 #5882E8 #E3EF4F #E3F2FD`, viền rõ/bóng 
 
 ## Trạng thái bàn giao
 
-Portal đã có renderer/validation và adapter tương thích phần mở rộng `activity` bên dưới. **OJ chưa có trường này trong mã/tài liệu đã đối chiếu; chưa nghiệm thu hai phía.** Không gọi endpoint heatmap chưa tồn tại, không scrape HTML hồ sơ. Dùng `GET accounts/<profile_id>/` hiện có; giữ `connections/exchange/`, receipt, grant revision và các endpoint accounts hiện hành.
+Đối chiếu local ngày **12/11/2026**: Portal đã có renderer/validation/adapter; OJ đã bổ sung `data.activity` qua `judge/csat_portal/activity.py`, được gọi từ `accounts.py` và mô tả trong `docs/PORTAL_ACTIVITY.md`. **Chưa xác nhận bản đang chạy trên VPS hoặc nghiệm thu hai phía.** Dùng `GET accounts/<profile_id>/` hiện có; không thêm endpoint heatmap, không scrape HTML, giữ exchange/receipt/grant revision. [Bàn giao kết nối và việc phối hợp](PORTAL_GOOGLE_GRANTS_ROLLOUT.md#bàn-giao-cho-phía-csatoj).
 
 Nguồn tham chiếu đã đọc trong repo OJ: `templates/user/user-about.html`, `resources/user_profile.js`, `resources/users.scss`, `judge/views/user.py` (`UserAboutPage`), `judge/csat_portal/accounts.py`, cùng `PORTAL_HANDOFF.md` → `PORTAL_CONNECTION_API.md` → `PORTAL_ACCOUNT_API.md`. Biểu đồ hồ sơ cũ đếm `Count(id)` lượt nộp theo ngày; không đếm AC. Không chép nguyên truy vấn hồ sơ sang API vì phải giữ giới hạn quyền/freeze của grants/accounts.
 
@@ -80,6 +80,6 @@ Không polling; chỉ tải khi mở phần và khi làm mới/chọn năm. HTTP
 
 ## Cổng nghiệm thu hai phía
 
-OJ cần triển khai và kiểm `activity` trước khi có heatmap dữ liệu thật. Portal đã chuẩn bị kiểm: dữ liệu cũ không có field; năm nhuận; ngày liên tiếp/trùng/thiếu; tổng lệch; sai metric/timezone;0 khácnull; year sai/ngoài phạm vi; quyền đổi giữa fetch; đổi năm không thay tổng quan; lỗi mạng giữ lịch cũ; thu hồi xóa lịch; lịch dùng phím mũi tên, tooltip và nhãn ngày đang chọn;320–1440px, sáng/tối/reduced motion.
+Cần xác nhận bản OJ có `activity` đã triển khai trước khi nghiệm thu lịch dữ liệu thật. Portal đã kiểm local: dữ liệu cũ không có field; năm nhuận; ngày liên tiếp/trùng/thiếu; tổng lệch; sai metric/timezone;0 khácnull; year sai/ngoài phạm vi; quyền đổi giữa fetch; đổi năm không thay tổng quan; lỗi mạng giữ lịch cũ; thu hồi xóa lịch; lịch dùng phím mũi tên, tooltip và nhãn ngày đang chọn;320–1440px, sáng/tối/reduced motion.
 
-Phía OJ bổ sung kiểm DB thật: hai lượt cùng bài được tính2; rejudge không tăng count; qua nửa đêm Việt Nam; private/frozen/withheld và thu hồi không lộ count/ngày; year range/29-2/tài khoản không submission; query aggregation không N+1, quota/cache/no-store. Sau đó pilot cùng một học sinh và cùng khoảng ngày ở OJ/Portal để đối chiếu tổng, từng ngày, bài đã thử/AC và hạng lớp/toàn cuộc thi. Test local của Portal không thay bằng chứng này.
+Đối chiếu bằng chứng DB phía OJ: hai lượt cùng bài được tính2; rejudge không tăng count; qua nửa đêm Việt Nam; private/frozen/withheld và thu hồi không lộ count/ngày; year range/29-2/tài khoản không submission; query aggregation không N+1, quota/cache/no-store. Sau đó pilot cùng một học sinh và cùng khoảng ngày ở OJ/Portal để đối chiếu tổng, từng ngày, bài đã thử/AC và hạng lớp/toàn cuộc thi. Test local không thay nghiệm thu này.

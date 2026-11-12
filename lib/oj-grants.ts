@@ -50,6 +50,38 @@ export const ojParticipation = z.object({ contest: z.object({ contest_id: count,
   rating: z.object({ value: number, rated_at: z.string() }).nullable() });
 export const ojContests = z.object({ account: ojAccount, items: z.array(ojParticipation), next_cursor: z.string().nullable() });
 export const ojOrganizations = z.object({ account: ojAccount, items: z.array(z.object({ organization_id: count, slug: z.string(), name: z.string(), url: z.string() })), next_cursor: z.string().nullable() });
+// Read the complete authorized membership list so duplicate names never select an arbitrary organization.
+export async function resolveOJOrganizationReference(input: string, readPage: (cursor?: string) => Promise<unknown>) {
+  const normalize = (value: string) => value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase('vi');
+  const reference = normalize(input);
+  if (reference.length > 200 || !/\p{L}/u.test(reference) || /[\p{Cc}<>/\\]/u.test(input)) throw new Error('Nhập tên đầy đủ hoặc slug tổ chức OJ, không nhập ID số hay đường dẫn.');
+  const items = new Map<number, z.infer<typeof ojOrganizations>['items'][number]>(), cursors = new Set<string>();
+  let cursor: string | undefined;
+  let profile: number | undefined;
+  for (let page = 0; page < 25; page++) {
+    const parsed = ojOrganizations.safeParse(await readPage(cursor));
+    if (!parsed.success) throw new Error('Danh sách tổ chức OJ không hợp lệ. Chưa lưu liên kết.');
+    if (profile !== undefined && parsed.data.account.profile_id !== profile) throw new Error('Tài khoản OJ vừa thay đổi. Vui lòng tải lại danh sách.');
+    profile = parsed.data.account.profile_id;
+    for (const item of parsed.data.items) {
+      if (!Number.isSafeInteger(item.organization_id) || item.organization_id <= 0) throw new Error('Danh sách tổ chức OJ không hợp lệ. Chưa lưu liên kết.');
+      const previous = items.get(item.organization_id);
+      if (previous && (previous.slug !== item.slug || previous.name !== item.name)) throw new Error('Danh sách tổ chức vừa thay đổi. Vui lòng thử lại.');
+      items.set(item.organization_id, item);
+    }
+    const next = parsed.data.next_cursor;
+    if (next === null) {
+      const all = [...items.values()], slugs = all.filter(item => normalize(item.slug) === reference);
+      const matches = slugs.length ? slugs : all.filter(item => normalize(item.name) === reference);
+      if (!matches.length) throw new Error('Không tìm thấy tổ chức. Kiểm tra tên/slug và chọn học sinh là thành viên tổ chức trên OJ.');
+      if (matches.length !== 1) throw new Error('Có nhiều tổ chức trùng tên. Nhập slug chính xác lấy sau /organization/ trên OJ.');
+      return matches[0];
+    }
+    if (!next || cursors.has(next)) break;
+    cursors.add(next); cursor = next;
+  }
+  throw new Error('Chưa đọc hết danh sách tổ chức. Chưa lưu liên kết; vui lòng thử lại hoặc chọn học sinh khác trong tổ chức.');
+}
 export const ojClassResults = z.object({ account: ojAccount, roster_complete: z.boolean(), class_rank_basis: z.string(), contests: z.array(ojParticipation), totals: stats.extend({ assigned_count: count.nullable() }) });
 export type OJSummary = z.infer<typeof ojSummary>;
 export type OJParticipation = z.infer<typeof ojParticipation>;

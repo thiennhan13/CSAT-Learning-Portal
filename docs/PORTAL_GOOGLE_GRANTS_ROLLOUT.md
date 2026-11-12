@@ -36,11 +36,42 @@ Theo [Supabase Google](https://supabase.com/docs/guides/auth/social-sign-in/auth
 
 Admin chọn student rồi nhập mã43 ký tự từ admin OJ. Portal lưu operation UUIDv4 và SHA256 digest trước HTTP, không lưu mã rõ. Timeout/không rõ kết quả: **Đối soát receipt** cùng UUID;404 chưa khẳng định exchange thất bại. Receipt hết hạn hoặc conflict cần admin đối chiếu OJ rồi dừng thao tác và nhập mã mới. Không tự tăng grant revision. Pending/unavailable không được đọc. Thu hồi grant ở UI OJ; Portal không có endpoint revoke OJ.
 
-Trang Kết nối CSATOJ tách contest của buổi, tổ chức của lớp và tài khoản học sinh. Chọn lớp/buổi rồi nhập tối đa20 **ID số hoặc mã contest**, cách nhau bằng dấu phẩy. Mã là phần sau `/contest/` trên OJ, không phải mã kết nối tài khoản43 ký tự. Muốn tra mã, chọn học sinh đã liên kết OJ và đã đăng ký/tham gia contest: Portal dùng reader accounts/grants hiện có, chỉ lưu khi mọi mã đã đổi thành ID số và không trùng. Không tra được thì kiểm tra học sinh/quyền OJ hoặc lấy ID số từ quản trị OJ. Không có bộ chọn toàn bộ org/contest hay endpoint tra cứu toàn cục. ID số vẫn lưu trực tiếp, không xác nhận sự tồn tại từ xa; để trống và lưu để gỡ contest của buổi.
+Trang **Kết nối CSATOJ** có ba phần độc lập:
 
-Organization ID của lớp là ID số có sẵn trong quản trị OJ, khác slug/tên. Liên kết này chỉ ghi nhận tổ chức tương ứng; không quyết định roster/xếp hạng buổi và không hiện phần quản lý tổ chức cho phụ huynh. Việc lưu không tạo contest/tổ chức, thêm thành viên hoặc đăng ký thi. Phụ huynh xem contest đã gắn tại **Kết quả CSATOJ → Kết quả và xếp hạng theo buổi**, khi liên kết tài khoản, quyền đọc và điều kiện công bố hợp lệ.
+| Phần | Cách nhập và điều kiện |
+|---|---|
+| Tài khoản học sinh | Mã kết nối 43 ký tự do admin OJ cấp; chỉ admin Portal được đổi mã |
+| Contest của buổi | Chọn lớp/buổi; tối đa 20 ID số hoặc mã sau `/contest/`, cách nhau bằng dấu phẩy. Tra mã cần học sinh đã liên kết và đã đăng ký/tham gia contest. ID số lưu trực tiếp, chưa kiểm tồn tại từ xa; để trống và lưu để gỡ tất cả |
+| Tổ chức của lớp | Admin nhập tên đầy đủ hoặc slug sau `/organization/`; không nhập ID số/URL. Cần học sinh có liên kết OJ đang hoạt động và là thành viên tổ chức |
+
+Tổ chức được đối chiếu qua toàn bộ danh sách membership: ưu tiên slug chính xác, tên không phân biệt hoa thường/khoảng trắng nhưng giữ dấu. Tên trùng yêu cầu slug. Giới hạn 25 trang × 20 mục và 20 giây; thiếu trang, timeout hoặc lỗi đều không ghi và giữ bản nhập. Không có tra cứu toàn OJ. Portal vẫn lưu khóa số nội bộ và revision, giữ liên kết cũ; không cần migration/env mới.
+
+Lưu mapping không tạo tổ chức/contest, thêm thành viên hoặc đăng ký thi. Tổ chức lớp chỉ là thông tin đối chiếu, không quyết định roster/xếp hạng buổi và không hiện phần quản lý cho phụ huynh. Phụ huynh xem contest tại **Kết quả CSATOJ → Kết quả và xếp hạng theo buổi**, theo quyền đọc và điều kiện công bố OJ.
 
 Phụ huynh tải summary mới một lần khi mount cổng; staff giữ tải theo phần/làm mới. Danh sách/chi tiết tải theo thao tác; không polling10giây. Quota DB dùng chung instance/read120 và manage30 mỗi phút, tôn trọng Retry-After. Khóa instance/schema/grant; kiểm quyền trước/sau HTTP; không cache công khai. `null`, withheld, frozen và not_participated được giữ nguyên, không diễn giải thành0 hoặc tự đánh dấu thành thạo.
+
+### Bàn giao cho phía CSATOJ
+
+Đối chiếu ngày **12/11/2026**. [PROJECT_STATUS](PROJECT_STATUS.md#repository-và-môi-trường) ghi mốc CI/deployment; kiểm thử local không xác nhận kết nối thật. Thay đổi tên/slug nằm ở Portal, **không yêu cầu endpoint, schema, migration hoặc cờ OJ mới**.
+
+| Luồng Portal → OJ, dưới `/api/csat/v2/` | Hợp đồng đang dùng |
+|---|---|
+| `POST connections/exchange/`; `GET connections/exchanges/<request_id>/` | Manage key; mã một lần, UUID cố định; đối soát receipt khi timeout, không tự cấp quyền lại |
+| `GET accounts/<profile_id>/` | Read key + grant revision; summary và `data.activity` nếu được cung cấp. Lọc năm bằng `from`/`until` hiện có |
+| `GET accounts/<profile_id>/organizations/?limit=20&cursor=…` | `items` có `organization_id`, `name`, `slug`, `url`; `next_cursor: null` kết thúc. Chỉ membership của tài khoản có grant; Portal tra tên/slug rồi lưu ID nội bộ |
+| `GET accounts/<profile_id>/contests/<key>/` và danh sách `contests/` | `contest_id` là số, `key` là mã đường dẫn; chỉ contest trong phạm vi tài khoản. Không chuyển mã chữ thành số bằng ép kiểu |
+| `POST accounts/<profile_id>/class-results/` | Request chỉ đọc: contest IDs, roster lịch sử và grant revision từng thành viên. OJ trả hạng/tổng theo quyền; không dùng organization membership thay roster |
+
+Mọi request gửi `X-CSAT-OJ-Instance` và `X-CSAT-Portal-Key`; route accounts có profile ID gửi thêm `X-CSAT-Grant-Revision`. Hai key tách riêng, chỉ ở server. Giữ HTTPS, không redirect, `private, no-store`, kiểm quyền trước/sau HTTP, quota và `Retry-After`. Không dùng bindings/parent-batch legacy, không chia sẻ Google Auth, phone hoặc học phí với OJ. Phụ huynh hiện đăng nhập Google và nhận hồ sơ bằng số điện thoại ở Portal; mô tả mã mời phụ huynh trong docs OJ là luồng Portal cũ.
+
+Điểm nối mã: [OJWorkspace](../components/oj/OJWorkspace.tsx) → [API mapping](../app/api/oj/links/route.ts) / [reader có kiểm quyền](../lib/oj-account-api.ts) → [transport grants](../lib/oj-grants-server.ts), [schema/resolver](../lib/oj-grants.ts) và RPC trong [migration 32](../database/migrations/20261031_32_oj_account_grants.sql). Ca kiểm tại [OJ API tests](../scripts/tests/oj-api.test.cjs), [Edge fixture](../scripts/run-oj-ui.cjs); bằng chứng ở PROJECT_STATUS.
+
+Phía OJ cần phối hợp nghiệm thu:
+
+1. Xác nhận commit/cờ grants đang chạy trên môi trường đích, đúng instance và hai key; chỉ báo trạng thái, không gửi secret.
+2. Với tài khoản thử được phép: đối chiếu organization tên/slug/ID và phân trang; contest key/ID đã đăng ký; kết quả hai contest theo cùng roster. Kiểm trùng tên, đổi membership và thu hồi grant.
+3. Xác nhận `data.activity` của bản OJ đã triển khai. Mã local OJ đã có `activity.py` và lời gọi từ `accounts.py`; chưa xác nhận VPS hoặc pilot hai phía. Đối chiếu ngày/tổng, 0/null, frozen/withheld theo [contract phụ huynh](CSATOJ_PARENT_DATA_CONTRACT.md).
+4. Kiểm timeout/receipt, revision 409, quota 429 và thu hồi giữa request. Bàn giao môi trường, commit, thời điểm/múi giờ, endpoint mẫu đã ẩn định danh, HTTP/error code và request UUID nếu là exchange; không gửi mã kết nối, key, cookie hoặc payload học sinh thật.
 
 ## Reset lịch sử — không chạy lại
 
