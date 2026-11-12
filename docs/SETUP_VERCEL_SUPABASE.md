@@ -38,6 +38,12 @@ Trên môi trường mới, đặt `CONSULTATIONS_ENABLED=false`, `CONSULTATIONS
 6. Chọn gói phù hợp hoạt động trung tâm. Hobby dành cho sử dụng cá nhân phi thương mại; không lấy việc lịch cron chạy được làm bằng chứng gói phù hợp. [Điều kiện Hobby](https://vercel.com/docs/plans/hobby).
 7. CI và Vercel có thể chạy độc lập. Cấu hình bảo vệ nhánh/điều kiện phát hành hoặc chỉ phát hành commit đã qua kiểm tra; không mặc định CI fail sẽ tự ngăn Vercel deploy. Workflow hiện dùng giá trị giả, không cần đưa secret production vào GitHub Actions chỉ để build.
 
+### Vercel Web Analytics
+
+Trong project phục vụ `portal.csatoj.vn`, mở **Analytics → Enable** nếu chưa bật, rồi triển khai lại nhánh `main`. Web Analytics dùng cấu hình Vercel cấp khi build và `VERCEL_ENV` có sẵn. Không cần thêm biến, API key hay migration. [Hướng dẫn Vercel Web Analytics](https://vercel.com/docs/analytics/quickstart?framework=nextjs).
+
+Analytics đếm lượt xem trên các URL công khai trong sitemap, bỏ query và fragment, loại các trang đăng nhập và Portal nội bộ. Speed Insights tiếp tục đo hiệu năng. Sau deploy, mở trang chủ và chuyển sang `/roadmap` trong trình duyệt không chặn Analytics. Kiểm tra script và request lượt xem trong Network, rồi xem **Analytics → Visitors** trong dashboard. [Khắc phục lỗi Analytics](https://vercel.com/docs/analytics/troubleshooting).
+
 ### Biến môi trường Production
 
 Vào Settings → Environment Variables, chọn **Production**. Nhập giá trị không kèm dấu ngoặc kép bên ngoài. Khóa bí mật lưu trực tiếp vào dashboard/kho mật khẩu, không gửi qua chat hoặc commit.
