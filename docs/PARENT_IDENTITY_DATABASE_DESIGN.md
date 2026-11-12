@@ -79,4 +79,4 @@ Migration 35 đã áp production ngày 07/11/2026 theo quyền người dùng, s
 
 Kiểm một–một, hai Google tranh số, request lặp, form revision cũ, chuyển/khóa giữa request, thay ID trên URL và Google trùng nhân sự. Với OJ kiểm receipt/revision/roster/429/cursor; với thu tiền kiểm phân công hiện tại, expected balance và request UUID.
 
-Test fixture/PostgreSQL không thay phiên Supabase/OJ thật. Reset/nhập lại 04/11 đã xong, phạm vi ở [biên bản](DATABASE_REINITIALIZATION_20261104.md); không thuộc luồng liên kết thường ngày.
+Test fixture/PostgreSQL không thay phiên Supabase/OJ thật. Các đợt làm mới đã kết thúc; không chạy lại để sửa liên kết. Xem [bảo trì và dữ liệu lịch sử](../database/README.md#bảo-trì-và-dữ-liệu-lịch-sử).

@@ -21,9 +21,18 @@ Migration 38 dùng chung quan hệ phân quyền cho danh sách và ghi nhận t
 - Ngoại lệ admin **Xóa hoàn toàn học sinh** theo [quyết định 06/11](DECISIONS.md#lưu-trữ-và-xóa-hoàn-toàn--quyết-định-06112026) xóa cả chứng từ/giao dịch riêng, cập nhật tổng buổi từ các dòng snapshot còn lại và có thể đổi báo cáo kỳ cũ. RPC chỉ cho phép dọn đúng phạm vi operation; giữ kỳ/buổi dùng chung và chứng từ của học sinh khác. Xóa gia sư giữ số tiền dùng chung, gỡ danh tính và hiện “Gia sư đã xóa”.
 - Phụ huynh phải phân biệt tạm tính, đã chốt, thanh toán ròng, còn đóng và dư/cần hoàn. Thiếu dữ liệu là null, không phải 0 đồng.
 
-## Nguồn tham chiếu
+## Giao diện điểm danh và ngày kế toán
 
-- Nghiệp vụ và giới hạn lịch sử: [ACCOUNTING_UPGRADE.md](../database/ACCOUNTING_UPGRADE.md), đọc phần trạng thái mới ở đầu.
+- Kỳ mặc định và ngày nghiệp vụ theo `Asia/Ho_Chi_Minh`, không theo múi giờ trình duyệt; admin vẫn chọn được khoảng ngày.
+- Giữ trạng thái/ghi chú đã lưu và học sinh đã nghỉ trong lịch sử. Chưa có dòng ghi nhận thì hiển thị **Chưa điểm danh**, không tự chọn Có mặt hoặc tạo dòng database.
+- Chỉ gửi dòng đã chọn Có mặt/Vắng mặt. Có ghi chú nhưng thiếu trạng thái phải hoàn thiện trước lưu. Dữ liệu tải thiếu thì khóa lưu và cho tải lại; phản hồi buổi cũ không ghi đè buổi mới.
+- Nút **Lưu điểm danh** khóa gửi lặp, giải phóng busy khi lỗi và giữ bản nhập. Quyền/roster/giá vẫn do API/RPC kiểm; buổi đã chốt đi qua đính chính, không tự mở lại kỳ.
+
+Kiểm giao tháng/năm/năm nhuận, múi giờ khác nhau, tải/gửi lỗi, phản hồi muộn, gửi một phần và kỳ đã chốt bằng fixture; không sửa điểm danh production để kiểm UI.
+
+## Nguồn mã và kiểm thử
+
+- Nền kế toán và giới hạn lịch sử: [ACCOUNTING_UPGRADE.md](../database/ACCOUNTING_UPGRADE.md); ngoại lệ Xóa hoàn toàn từ 35 theo DECISIONS.
 - Trang chốt sổ dùng [màn hình học phí](../features/billing/components/BillingPageClient.tsx). API báo cáo admin và lương gia sư dùng chung [cách tổng hợp báo cáo](../features/billing/report.ts).
 - Trang học phí và hồ sơ học sinh của admin ghi giao dịch qua [API thanh toán admin](../app/api/admin/billing/payments/route.ts). Cổng gia sư ghi nhận đủ dư nợ dương theo phân công qua [API thu tiền gia sư](../app/api/tutor/payments/route.ts).
 - Trang buổi học và màn đối soát dùng chung [dữ liệu biểu mẫu điểm danh](../features/attendance/form.ts) rồi gửi [API điểm danh](../app/api/attendance/route.ts). RPC xác định đơn giá tại ngày học.

@@ -1,24 +1,14 @@
-# Database: đọc và thay đổi đúng phiên bản
+# Database: phiên bản, kiểm chứng và bảo trì
 
-Migration **42** (`20261109_42_tutor_class_management.sql`) đã áp production ngày09/11: gia sư tạo học sinh mới và xếp lớp atomic (không xem/chọn danh sách tổng), gia hạn kèm lịch tối đa93 ngày/đợt, đổi loại lớp có kiểm phân công/revision và giữ E riêng. Dùng lại bộ ghi hồ sơ/liên hệ private, giữ wrapper admin và thu hồi quyền gọi trực tiếp helper. Mọi yêu cầu thử lại kiểm phân công hiện tại; danh sách thu bổ sung class_id, không đổi cách thu/chốt sổ. Đã diễn tập rollback và đối soát dữ liệu92 bảng không đổi; không chạy lại. Nghiệm thu ứng dụng/CI xem PROJECT_STATUS.
+Nguồn schema/dependency là SQL trong `migrations/`; [PROJECT_STATUS](../docs/PROJECT_STATUS.md) sở hữu trạng thái theo môi trường. Mốc production đã đối soát ngày **09/11/2026**: registry 37 phiên bản, mới nhất **20261109_42**. Không suy trạng thái database từ số file lớn nhất hoặc deployment ứng dụng.
 
-Migrations **39–41** đã áp production ngày09/11 theo yêu cầu: 39 xóa hai template V1 không có tham chiếu, giữ hai nguồn V2 và default; 40 cho phép gộp A/B/C, E riêng, K chọn nguồn/nội dung riêng và lưu snapshot nguồn theo lớp. 41 chặn đổi lớp còn nguồn A/B/C sang E. Không đổi Auth/cấu hình/email. 39 chỉ phù hợp môi trường đã làm mới, tự chặn khi còn tham chiếu V1 trong giáo án/lịch sử/snapshot; không xóa lịch sử của môi trường khác để vượt guard. Giao diện mới vẫn cần phát hành ứng dụng theo PROJECT_STATUS.
-
-Migration **38** (`20261109_38_access_and_fees.sql`) sửa quyền hồ sơ/nhận xét, ACL avatar và quyền thu học phí từ đính chính, chặn số tiền không hữu hạn. Trạng thái áp dụng xem PROJECT_STATUS. Đợt làm mới 09/11 dùng công cụ riêng `scripts/portal-fresh-start.cjs`, giữ admin/hồ sơ, cấu hình và bộ mẫu theo [kế hoạch được duyệt](../docs/DATABASE_REFRESH_PLAN_20261109.md). Không dùng lại reset 04/11, master schema hoặc migration cũ. Công cụ chỉ xuất hàm bảo trì để operator gọi trong cửa sổ đã được cho phép, không chạy khi khởi động ứng dụng.
-
-Bản sửa ba cổng có migration 33–34. Đã áp trên Supabase production ngày 06/11/2026, kiểm lại registry và quyền sau khi áp. Không chạy lại. [Quy trình nghiệm thu](../docs/PORTAL_ACCESS_AND_ROUTES.md).
-
-Migration **35** bổ sung Lưu trữ/Xóa hoàn toàn theo lựa chọn admin, operation bền vững cho Auth/Storage, gỡ phân công và ngoại lệ dọn lịch sử riêng có audit. Đã áp production ngày **07/11/2026**, sau backup, phục hồi và diễn tập; registry 30 phiên bản, mới nhất `20261106_35`, đối soát dữ liệu 90 bảng và quyền/RLS đạt. Không chạy lại; nghiệm thu Auth/Storage thật vẫn còn chờ. Migration không tự dọn các học sinh/phụ huynh đã xóa trước đó. [Chính sách và cách đối soát](../docs/PARENT_IDENTITY_DATABASE_DESIGN.md#lưu-trữ-xóa-hoàn-toàn-và-đối-soát).
-
-## Google, grants và reset
-
-Migration **37** (`20261107_37_email_templates_receipts.sql`) **đã áp production ngày 07/11/2026** sau backup/restore local/diễn tập, registry 32 phiên bản, mới nhất `20261107_37`, bảo toàn dữ liệu 92 bảng cũ: mẫu email HTML/văn bản đóng băng khi claim, receipt riêng cho đơn mới có email, RLS/reconcile/budget và nhắc gia sư theo lớp ngày 28; sửa tuổi digest admin và khoảng cách retry sau crash. Không sửa migration 36 đã áp, không backfill hoặc bật email trong migration. Lời văn đã được người dùng sửa/duyệt tại `content/emails/templates.json`; bật gửi là bước cấu hình riêng theo [runbook](../docs/EMAIL_VERCEL_SETUP_20260914.md) trước khi phát hành.
-
-Migration **36** (`20261107_36`) nối thông báo đơn mới tới ba Gmail theo quyết định 07/11, cần 19/34/35. Đã áp Supabase production ngày **07/11/2026** sau backup/restore và diễn tập local riêng: registry 31 phiên bản, bảo toàn dữ liệu 92 bảng, trigger/RLS/quyền đạt, không backfill đơn cũ. Cron chỉ xử lý hàng có marker mới. [Triển khai và kiểm nhận](../docs/EMAIL_VERCEL_SETUP_20260914.md). Giữ migration đã áp; không chạy lại 35/36/reset/master schema. Thực nhận ba Gmail cần nghiệm thu riêng.
-
-Migration30–32 gồm Google/phone claim một–một, contact/student atomic, certificates, tutor receipts và OJ accounts. [Runbook chuyển đổi/reset](../docs/PORTAL_GOOGLE_GRANTS_ROLLOUT.md). Đã áp19/21/22/29/30/31/32 trên Supabase hiện tại ngày03/11 sau backup/phục hồi và rehearsal; registry27 phiên bản, mới nhất32. Kiểm lại04/11 đạt; ứng dụng tương thích đã deploy, nghiệm thu phiên/Storage/OJ thật còn chờ. Không chạy lại các migration này hoặc26 để triển khai Google. Migration28 cũ được giữ lịch sử,32 thu hồi RPC bindings nếu có.
-
-Quyết định04/11 thay phạm vi03/11: dùng `scripts/portal-reinitialize.cjs` cho đợt một lần đã được phép, giữ Auth/tutors/hồ sơ/Storage/intake/lịch sử/catalog/registry/audit, xóa lớp/học sinh/phụ huynh/liên kết/phát sinh rồi nhập lớp mẫu. Đã backup/phục hồi90 bảng, diễn tập reset+import và thực hiện trên Supabase hiện tại; không chạy lại. `portal-activity-reset.cjs` vẫn là công cụ riêng chỉ xóa phát sinh/giữ lớp; `portal-reset.cjs --apply` cũ tiếp tục bị chặn. [Phạm vi và kiểm chứng](../docs/DATABASE_REINITIALIZATION_20261104.md).
+| Nhóm | Nguồn hiện hành |
+|---|---|
+| Học phí, snapshot và ledger | [Học phí](../docs/BILLING_LOGIC.md), [nền kế toán](ACCOUNTING_UPGRADE.md) |
+| Google, một phụ huynh/một con, lưu trữ/xóa | [Danh tính/database](../docs/PARENT_IDENTITY_DATABASE_DESIGN.md), migrations 30/33/35 |
+| OJ accounts/grants | [Bàn giao OJ](../docs/CSATOJ_INTEGRATION.md), migration 32; không dùng bindings 28 để dựng mới |
+| Đơn và email | [Runbook email](../docs/EMAIL_VERCEL_SETUP_20260914.md), migrations 24/34/36/37 |
+| Chương trình và quyền lớp | [Backend](../docs/BACKEND_COMPLETION.md), migrations 38–42; V2/phối A/B/C, E riêng, K chọn nguồn/nội dung riêng |
 
 ## Migration là gì?
 
@@ -49,7 +39,7 @@ Registry bắt đầu từ 05; thiếu dòng 01–04 không có nghĩa phải ch
 | 24 | Đăng ký intake v2 không tạo outbox/email; lịch sử trạng thái có revision; cần 18 |
 | 25 | Mã A/B/AB/C/E/PREVOI/K, lịch sử phân loại; giữ tên/giáo án/học phí; cần 23 |
 | 26 | Nền Auth phụ huynh/rate limit/provisioning lịch sử; cần 23; luồng Auth được 27 thay thế |
-| 27 | Tra cứu phụ huynh bằng số, thu hồi lookup/RPC Auth cũ, chống spam chung với staff; cần 26. [Runbook](../docs/PARENT_PHONE_ACCESS.md) |
+| 27 | Tra cứu phụ huynh bằng số, thu hồi lookup/RPC Auth cũ, chống spam chung với staff; cần 26. Luồng lịch sử đã bị 30/33 thay thế; không dùng cho đăng nhập hiện hành |
 | 28 | OJ metadata/bindings cũ, cần27; chưa chứa grant exchange mới |
 | 29 | Nâng budget định danh login, cần27; độc lập28 |
 | 30 | Google parent identity một–một, contact/student RPC, revision/audit, retire lookup; cần29 |
@@ -95,3 +85,11 @@ Luồng lưu đơn dùng 18/24/34 và hàng đợi email dùng 36–37. Chương
 Backup, kết quả đối soát có ID/PII, ảnh Storage thật nằm ngoài Git. Backup ứng dụng `public`/`csat_internal` không phải backup đầy đủ Auth/Storage. Không restore đè lên production đang có dữ liệu phát sinh; dùng thay đổi bù được kiểm chứng.
 
 Setup/rollout: [Vercel–Supabase](../docs/SETUP_VERCEL_SUPABASE.md). Hiện trạng/backlog: [PROJECT_STATUS.md](../docs/PROJECT_STATUS.md).
+
+## Bảo trì và dữ liệu lịch sử
+
+- Đợt 04/11 dùng `scripts/portal-reinitialize.cjs` và đợt 09/11 dùng `scripts/portal-fresh-start.cjs` đã kết thúc. Phạm vi 09/11 thay trạng thái nhập mẫu 04/11: giữ admin/dòng gia sư, cấu hình/email và nguồn giáo trình; dọn Auth/dữ liệu vận hành/avatar khác theo quyền riêng. Không xóa tài khoản hoặc lịch sử CSATOJ. Sau đó 39–41 giữ hai nguồn V2, bỏ V1 và lưu snapshot phối nguồn.
+- Không chạy lại reset, nhập mẫu hoặc backup/restore chỉ vì còn công cụ. `portal-activity-reset.cjs` chỉ là maintenance lịch sử, `portal-reset.cjs --apply` vẫn bị chặn. Không nối maintenance vào runtime/deploy; thao tác mới phải có đích/phạm vi/ủy quyền riêng, giữ actor/audit và kiểm bảo toàn.
+- Các backup đã diễn tập được phục hồi vào PostgreSQL local riêng, không restore đè production. Gói database không chứa byte avatar. Đợt 09/11 không tạo backup mới theo chỉ đạo riêng; lịch/mã hóa/offsite vẫn là backlog, không phải chính sách bỏ backup.
+- Migration 16 chuẩn hóa số về dạng nội địa, không tự thêm chữ số hoặc lấy số học sinh thay số phụ huynh. [Verification định dạng](verification/20260911_parent_domestic_phones.sql) là kiểm lịch sử; đăng nhập hiện hành theo Google/claim 30/33.
+- Phạm vi/đối soát chi tiết của các đợt đã đóng tra Git và kho nội bộ. Không đưa dump, log, định danh hoặc nhật ký thao tác vào tài liệu phát triển; không xóa SQL/fixture vì trông giống mã trùng.

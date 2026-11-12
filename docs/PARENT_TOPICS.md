@@ -1,13 +1,13 @@
 # Chuyên đề học tập dành cho phụ huynh
 
-Cơ chế truy cập ở [PARENT_PHONE_ACCESS](PARENT_PHONE_ACCESS.md); CAPTCHA ở [LOGIN_CAPTCHA](LOGIN_CAPTCHA.md). Trạng thái phát hành/kiểm chứng ở [PROJECT_STATUS](PROJECT_STATUS.md).
+Cơ chế truy cập Google và liên kết một–một ở [danh tính phụ huynh](PARENT_IDENTITY_DATABASE_DESIGN.md); CAPTCHA ở [LOGIN_CAPTCHA](LOGIN_CAPTCHA.md). Trạng thái phát hành/kiểm chứng ở [PROJECT_STATUS](PROJECT_STATUS.md).
 
 
 ## Quyết định và phạm vi
 
 Trang phụ huynh giữ tóm tắt, định hướng và chặng lớp ngay sau nhận xét. Nút **Đọc chuyên đề** mở bài riêng trong Portal. Thư viện đủ 43 chủ đề A9/B15/C19, gồm 54 bài: B09 bốn bài; C01 hai; C07 ba; C09/C11/D03/D06/D07 mỗi chủ đề hai; còn lại một. Series không tăng số chủ đề hoặc quy định thêm số buổi.
 
-Bộ mẫu A04, B14, C01 và D03 đã được chủ trung tâm duyệt kế hoạch để nhân rộng, kèm quy tắc biên tập mới. Thư viện triển khai đủ 54 bài cho 43 chủ đề; E/K vẫn bổ sung sau.
+Bộ mẫu A04, B14, C01 và D03 đã được chủ trung tâm duyệt kế hoạch để nhân rộng, kèm quy tắc biên tập mới. Thư viện triển khai đủ 54 bài cho 43 chủ đề. K có thể dùng bài theo nguồn A/B/C chuẩn đã chọn; nội dung riêng E/K chỉ bổ sung khi được duyệt.
 
 VNOI là nguồn tham khảo cách lập luận; USACO Guide/Viblo đối chiếu kỹ thuật; CS50 hỗ trợ nhập môn. Nội dung, ví dụ và code được viết riêng. Tư duy và Nội dung học mỗi phần 3–5 ý, tiếp nối bằng bài toán, nhận xét, cách giải, tính đúng, code/mã giả, độ phức tạp, trường hợp biên và thực hành. Tiếng Việt mạch lạc, giải nghĩa thuật ngữ, không ghi phiên bản C++ trên bài. Code trọng tâm viết thoáng; ngầm hiểu namespace std, không hiển thị dòng khai báo hoặc tiền tố `std::`. Giữ giả thiết đầu vào và giải thích ngữ cảnh của đoạn mã; khung biên dịch kiểm chứng bổ sung namespace này.
 
@@ -20,13 +20,13 @@ Cuối mỗi bài có **Tự kiểm tra** với hai câu hỏi ngắn về lý t
 `lib/csatoj-practice.ts` tạo URL từ mapping tag đã xác minh trong `lib/knowledge-map-links.json`; Tự học và Portal dùng chung helper. Renderer bài riêng không import dữ liệu toàn trang Tự học. Không thêm URL vào 54 Markdown; mã không có mapping hợp lệ trả về `undefined`. Mapping mới chỉ được đưa vào nguồn này sau khi kiểm đích. Nút mở tab mới, không gửi ngữ cảnh học sinh/lớp/tháng hoặc referrer sang OJ.
 
 - `content/parent-topics/*.md`: toàn văn, Markdown không HTML/MDX. `lib/parent-topic-catalog/{ab,bc,cd}.json` giữ metadata; `lib/parent-topics.ts` kiểm tra kiểu và ghép danh mục theo mã/thứ tự. Không lưu dữ liệu học sinh hoặc đưa toàn văn thư viện vào client.
-- Khung chuẩn vẫn là `lib/learning-curriculum-20260922.json`. Chỉ ghép bài khi program/source/toàn bộ stages trùng khung chuẩn, body và template có cùng ID; không ghép theo tên gần giống. Khác thứ tự khóa JSONB không ảnh hưởng; mã, thứ tự hoặc nội dung khác thì dùng mô tả hiện có.
-- Admin/gia sư chọn A/B/A+B, bỏ/khôi phục chặng/chủ đề và công bố theo luồng hiện hành. Không có CMS, tạo chủ đề mới hay sửa toàn văn bài trên UI trong đợt này.
-- C là tên hiển thị nâng cao cho C/D; vẫn giữ mã C01–D07 và scope CD. PREVOI (PreVOI/HSGQG/Ôn thi VOI) dùng giáo án riêng, không E. Nội dung E/K/PREVOI chưa được cung cấp không tự sáng tác hoặc dùng đổi nhãn để chuyển template/giáo án lớp cũ.
+- Khung chuẩn là `lib/learning-curriculum-20260922.json`. `isParentTopicFramework` kiểm program/source/stages và ID; với lớp phối nguồn A/B/C hoặc K, kiểm `source_parts`/`source_snapshot` và stages khớp nguồn chuẩn đã chọn. Không ghép theo tên gần giống; khác thứ tự khóa JSONB không ảnh hưởng, nhưng mã/thứ tự/nội dung lệch thì không cấp liên kết bài.
+- Admin/gia sư thao tác giáo án theo quyền: A/B/C phối nguồn, E riêng, K chọn nguồn hoặc nội dung riêng; bỏ/khôi phục chặng/chủ đề và công bố theo luồng hiện hành. Không có CMS, tạo chủ đề mới hay sửa toàn văn bài trên UI trong đợt này.
+- C là tên hiển thị nâng cao cho C/D; vẫn giữ mã C01–D07 và scope CD. PREVOI chỉ giữ ở dữ liệu/nhãn lịch sử, không còn lựa chọn tạo/đổi lớp mới. Nội dung E/K/PREVOI chưa được cung cấp không tự sáng tác hoặc dùng đổi nhãn để chuyển template/giáo án lớp cũ.
 
 ## Đọc bài riêng
 
-`/parents/topics/[slug]?student=<uuid>&class=<uuid>&month=YYYY-MM&page=N` kiểm tra cookie lookup và RPC hiện hành ở máy chủ. Học sinh phải thuộc phiên, lớp có giáo án đã công bố, chủ đề thuộc giáo án hiệu lực sau lựa chọn/loại trừ. Bản nháp, khung tùy chỉnh, chủ đề bị loại và liên kết đã thu hồi không mở được bằng URL trực tiếp. Proxy chỉ gắn header, không thay kiểm tra quyền.
+`/parents/topics/[slug]?student=<uuid>&class=<uuid>&month=YYYY-MM&page=N` kiểm tra Supabase Auth bằng `parentSession()` và quyền `parent_access` tại máy chủ. Học sinh phải thuộc liên kết phụ huynh đang hoạt động, lớp có giáo án đã công bố, chủ đề thuộc giáo án hiệu lực sau lựa chọn/loại trừ. Bản nháp, khung tùy chỉnh không khớp nguồn chuẩn, chủ đề bị loại và liên kết đã thu hồi không mở được bằng URL trực tiếp. Proxy chỉ gắn header, không thay kiểm tra quyền.
 
 Không phiên → về login; phiên hết hạn/thu hồi → thông báo truy cập; slug/ngữ cảnh không hợp lệ hoặc chuyên đề không thuộc lớp → 404. Lỗi dịch vụ → thông báo thử lại, không trả bài. Không log/hash/token/số điện thoại vào URL. Trang private/no-store, noindex/noarchive, không có trong sitemap/bài đăng công khai. Nội dung tĩnh trong repo, trang đọc động kiểm tra phiên; không phải public SSG.
 

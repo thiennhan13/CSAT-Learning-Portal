@@ -2,33 +2,22 @@
 
 ## Thông báo và điểm kiểm tra
 
-`app/api/auth/login/route.ts` kiểm tra lần lượt Origin/body → CAPTCHA → giới hạn đăng nhập → Supabase Auth → `app_metadata.role` → hồ sơ gia sư hoạt động.
+`app/api/auth/login/route.ts` kiểm Origin/body → proof xác minh trang đăng nhập → budget → Supabase Auth → `app_metadata.role` → hồ sơ gia sư hoạt động. Turnstile Siteverify chỉ chạy ở gate trước form; gửi mật khẩu không xác minh Turnstile lần nữa. [Vòng đời gate/cookie và log CF110200](LOGIN_CAPTCHA.md).
 
-| Thông báo | Ý nghĩa |
+| Thông báo | Điểm cần kiểm |
 |---|---|
+| Quy trình đăng nhập đã cập nhật. | UI cũ gửi captchaToken; tải lại trang, không sửa whitelist/Auth |
 | Email hoặc mật khẩu không chính xác. | Supabase Auth không xác thực được |
-| Tài khoản chưa được cấp quyền. | Auth thành công nhưng role không phải `admin` hoặc `tutor`; phiên vừa tạo bị đăng xuất local |
-| Hồ sơ gia sư chưa được cấp quyền hoạt động. | Role là `tutor`, nhưng hồ sơ liên kết thiếu, không hoạt động, bị xóa hoặc truy vấn hồ sơ lỗi |
+| Tài khoản chưa được cấp quyền. | Auth thành công nhưng role không phải admin/tutor; phiên vừa tạo bị đăng xuất local |
+| Hồ sơ gia sư chưa được cấp quyền hoạt động. | Role tutor nhưng hồ sơ thiếu/khóa/xóa hoặc truy vấn lỗi; 403 cho trạng thái hồ sơ, 503 cho lỗi dịch vụ |
+| Đã vượt quá số lượt đăng nhập… | Budget chung đã từ chối; giữ bản nhập, theo Retry-After và hướng dẫn chờ, không gửi lặp |
 
-Quyền quản trị chỉ lấy từ `app_metadata.role=admin`. Không dùng `user_metadata`, email cố định hoặc tên tài khoản để cấp quyền. Tạo gia sư mới qua `app/api/admin/tutors/route.ts` hiện đặt `app_metadata.role=tutor`.
+## Trình tự chẩn đoán
 
-## Chẩn đoán trước sửa · production ngày 18/10/2026
+1. Ghi thời điểm/múi giờ, URL, browser/phiên bản, máy/mạng bị ảnh hưởng, mã hỗ trợ/HTTP và bước gate hay gửi đăng nhập. Không gửi mật khẩu, cookie, token hoặc HAR chưa lọc secret.
+2. Tách lỗi widget/gate khỏi lỗi thông tin đăng nhập, vai trò và hồ sơ. Với CF110200 chỉ một máy: theo [runbook CAPTCHA](LOGIN_CAPTCHA.md); chưa kết luận lỗi toàn Portal hoặc lỗi tài khoản khi chưa có log.
+3. Khi có quyền đọc môi trường đích, kiểm Auth liên kết duy nhất với hồ sơ, role trong app_metadata và trạng thái hồ sơ hiện hành. Không xác thực thử bằng mật khẩu người dùng; không in email/UUID/toàn metadata ra log.
+4. Admin chỉ lấy quyền từ app_metadata.role; tutor cần hồ sơ đang hoạt động. Không lấy user_metadata, email cố định hoặc tên để cấp quyền. Vai trò staff lịch sử không nằm trong whitelist, không tự nới whitelist để chữa.
+5. Sửa role/Auth chỉ qua luồng admin được phép và đúng UID; giữ metadata khác, trạng thái khóa và phân công. Sau sửa, lấy phiên mới rồi kiểm vai trò/phạm vi. Không chạy lại công cụ sửa role hoặc reset tài khoản lịch sử.
 
-Kiểm tra bằng transaction `READ ONLY`, TLS xác thực CA; database và Supabase endpoint cùng project. Không gọi đăng nhập thật, không sửa dữ liệu và không xuất email, UUID, mật khẩu, token hoặc toàn bộ metadata.
-
-- Tài khoản được báo lỗi có Auth liên kết duy nhất với hồ sơ gia sư hoạt động, email khớp, không bị ban; `app_metadata.role=staff`.
-- Trong 21 hồ sơ gia sư hoạt động: 19 liên kết Auth có role `staff`, một `tutor`, một `admin`; không thiếu Auth hoặc role, không trùng liên kết và không lệch email.
-- Vì API chỉ nhận `admin`/`tutor`, role `staff` bị từ chối đúng tại điều kiện tương ứng với thông báo người dùng báo. Không phải lỗi mật khẩu, CAPTCHA hoặc trạng thái hồ sơ của tài khoản này.
-- Chưa xác định tác vụ hoặc hệ thống nào đã đặt `staff`; dữ liệu hiện tại không đủ để quy nguyên nhân cho một đợt deploy cụ thể.
-
-## Đã chuẩn hóa toàn bộ role staff · production ngày 18/10/2026
-
-Chủ trung tâm đã cho phép đổi **tất cả** tài khoản role `staff` thành `tutor`. Preflight toàn bộ Auth xác nhận 20 tài khoản, gồm 19 hồ sơ gia sư hoạt động và một hồ sơ ngừng hoạt động; tất cả có liên kết, không trùng Auth. Đã cập nhật đủ 20 tài khoản qua Supabase Auth Admin API lúc khoảng 00:11 giờ Việt Nam, chỉ gửi `app_metadata` đã merge và thay key `role`. Không nới whitelist đăng nhập hoặc lấy role từ thông tin người dùng tự sửa.
-
-Công cụ nội bộ `scratch/repair-all-staff-roles.cjs` mặc định dry-run; trước nhánh apply đối chiếu project, số lượng, fingerprint tập tài khoản và trạng thái hồ sơ với dry-run. Mỗi lần ghi đọc lại Auth, chỉ nhận đúng định danh có role `staff`, merge metadata và đọc lại để xác minh. Báo cáo chỉ chứa số lượng/trạng thái và fingerprint, không chứa email/UUID/secret. Công cụ/báo cáo ở kho local ngoài Git/runtime, không phải migration cần chạy lại.
-
-Postflight đọc lại đủ **20/20** tài khoản có role `tutor`; toàn bộ Auth còn **0 staff**, 21 tutor, một admin và 44 parent. Digest trước/sau xác nhận mật khẩu, email/phone, ban, user metadata, các key app metadata ngoài role và mốc xác nhận liên hệ của tập được sửa không đổi; metadata/role các tài khoản ngoài tập được sửa, toàn bộ hồ sơ gia sư và phân công lớp không đổi. Hồ sơ ngừng hoạt động vẫn ngừng hoạt động, API tiếp tục chặn đăng nhập bằng kiểm tra hồ sơ hiện hành.
-
-Kiểm thử Node 24.19.0: chạy chung fixture Auth/CAPTCHA/quyền và guard/bảo toàn metadata của hai công cụ đạt 31/31. Audit chỉ đọc độc lập sau sửa xác nhận tài khoản được báo đã có role `tutor`, hồ sơ vẫn hoạt động và không bị ban; mọi hồ sơ gia sư hoạt động chỉ còn role `tutor` hoặc `admin`. Không chạy full DB suite, build hoặc browser QA vì không sửa mã runtime/schema/UI. Không gọi đăng nhập bằng mật khẩu thật; kiểm chứng role production không thay nghiệm thu đăng nhập thật của người dùng.
-
-Người dùng đăng nhập lại để lấy phiên mới. Không cần deploy website. Chưa xác định tác vụ/hệ thống đã đặt role `staff`; nếu tái diễn cần kiểm tra nơi quản lý Auth bên ngoài, không tự sửa whitelist hoặc cấp lại quyền từ dữ liệu client. Cấp quyền production tiếp tục theo [hướng dẫn đóng góp](../.github/CONTRIBUTING.md) và [SECURITY](../.github/SECURITY.md).
+Nhật ký sửa role 18/10 đã kết thúc và dữ liệu đã được thay ở đợt 09/11; không dùng số lượng hồ sơ cũ làm trạng thái hiện tại. Bằng chứng triển khai/nghiệm thu ở [PROJECT_STATUS](PROJECT_STATUS.md); quyền thao tác theo [SECURITY](../.github/SECURITY.md).

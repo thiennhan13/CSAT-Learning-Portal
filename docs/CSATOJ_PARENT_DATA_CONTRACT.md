@@ -8,7 +8,7 @@ Palette phụ huynh `#1F06AC #0F42C0 #5882E8 #E3EF4F #E3F2FD`, viền rõ/bóng 
 
 ## Trạng thái bàn giao
 
-Đối chiếu local ngày **12/11/2026**: Portal đã có renderer/validation/adapter; OJ đã bổ sung `data.activity` qua `judge/csat_portal/activity.py`, được gọi từ `accounts.py` và mô tả trong `docs/PORTAL_ACTIVITY.md`. **Chưa xác nhận bản đang chạy trên VPS hoặc nghiệm thu hai phía.** Dùng `GET accounts/<profile_id>/` hiện có; không thêm endpoint heatmap, không scrape HTML, giữ exchange/receipt/grant revision. [Bàn giao kết nối và việc phối hợp](PORTAL_GOOGLE_GRANTS_ROLLOUT.md#bàn-giao-cho-phía-csatoj).
+Đối chiếu local ngày **12/11/2026**: Portal đã có renderer/validation/adapter; OJ đã bổ sung `data.activity` qua `judge/csat_portal/activity.py`, được gọi từ `accounts.py` và mô tả trong `docs/PORTAL_ACTIVITY.md`. **Chưa xác nhận bản đang chạy trên VPS hoặc nghiệm thu hai phía.** Dùng `GET accounts/<profile_id>/` hiện có; không thêm endpoint heatmap, không scrape HTML, giữ exchange/receipt/grant revision. [Bàn giao kết nối và việc phối hợp](CSATOJ_INTEGRATION.md).
 
 Nguồn tham chiếu đã đọc trong repo OJ: `templates/user/user-about.html`, `resources/user_profile.js`, `resources/users.scss`, `judge/views/user.py` (`UserAboutPage`), `judge/csat_portal/accounts.py`, cùng `PORTAL_HANDOFF.md` → `PORTAL_CONNECTION_API.md` → `PORTAL_ACCOUNT_API.md`. Biểu đồ hồ sơ cũ đếm `Count(id)` lượt nộp theo ngày; không đếm AC. Không chép nguyên truy vấn hồ sơ sang API vì phải giữ giới hạn quyền/freeze của grants/accounts.
 

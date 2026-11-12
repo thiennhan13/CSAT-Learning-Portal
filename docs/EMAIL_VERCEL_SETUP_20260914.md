@@ -1,6 +1,6 @@
 # Thông báo đơn đăng ký qua email và triển khai Vercel
 
-Hướng dẫn hiện hành ngày 07/11/2026. Migration **36–37 đã áp Supabase production**; người dùng đã xác nhận thông báo ba Gmail gửi thành công và cho phép phát hành mẫu mới/receipt/nhắc tháng. Mã và trạng thái bật kiểm theo [PROJECT_STATUS](PROJECT_STATUS.md). Môi trường khác phải đối chiếu registry, không chạy lại migration đã áp.
+Runbook hiện hành, đối chiếu ngày 12/11/2026. Migration **36–37 đã áp Supabase production**; người dùng xác nhận thông báo ba Gmail gửi thành công, đã lưu biến receipt/reply-to và hai Cron Jobs Enabled. Cờ tháng đã bật trong database. Thực nhận receipt/mẫu tháng vẫn cần đối soát theo [PROJECT_STATUS](PROJECT_STATUS.md); không chạy lại migration đã áp. Hướng dẫn bật dưới đây dành cho môi trường mới hoặc lần thay cấu hình được duyệt, không yêu cầu tắt/bật lại production đang hoạt động.
 
 ## Sửa và duyệt mẫu email
 
@@ -77,6 +77,8 @@ Project → Settings → Environment Variables, chọn **Production**; nhập gi
 | Supabase URL / anon / service role | Giữ cấu hình cùng project theo [setup](SETUP_VERCEL_SUPABASE.md); service role chỉ phía server |
 
 Không có biến danh sách Gmail: ba người nhận đã cố định trong migration 36. `CSAT_EMAIL_REPLY_TO` thuộc email tháng, không điều khiển Reply-To của thông báo nội bộ hoặc receipt mới. `VERCEL_ENV` do Vercel tự cấp; không thêm/giả giá trị. Development/Preview luôn chặn gửi thật; không đặt key production ở đó. Giữ `parent_portal_settings.email_enabled=false` đến khi duyệt nội dung rồi bật theo mục bản mới.
+
+Gửi nghiệp vụ qua Resend không tự cấu hình SMTP Supabase Auth hoặc thư mời gia sư. Đổi mailbox/Reply-To/người nhận chỉ khi địa chỉ đã được xác nhận; không sửa recipient/from/payload của job đã thử gửi hoặc reset UUID để gửi lại. Bản tổng hợp admin dùng tuổi thư riêng; receipt/tháng giữ lease ba phút và chờ ít nhất năm phút kể cả worker crash theo bản sửa 37. Khôi phục đợt tháng bị bỏ lỡ chỉ trong cửa sổ hiện có, lưu snapshot lúc khôi phục, không giả thời điểm cũ.
 
 Lưu biến chỉ áp dụng cho deployment mới; cần Deploy/Redeploy sau khi đổi. [Vercel environment variables](https://vercel.com/docs/environment-variables).
 

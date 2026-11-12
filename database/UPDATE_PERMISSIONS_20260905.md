@@ -1,6 +1,6 @@
 # Phân quyền — tham chiếu migration 01
 
-Migration 01 là nền phân quyền lịch sử. Quyền thực tế còn được các migration sau mở rộng; không chạy lại 01 hoặc dùng verification cũ để kết luận toàn bộ schema hiện hành.
+Tệp được giữ vì header migration 01 tham chiếu trực tiếp; đây không phải runbook hiện hành. Migration 01 là nền phân quyền lịch sử. Quyền thực tế còn được các migration sau mở rộng; không chạy lại 01 hoặc dùng verification cũ để kết luận toàn bộ schema hiện hành.
 
 ## Bất biến cần giữ
 
@@ -8,7 +8,7 @@ Migration 01 là nền phân quyền lịch sử. Quyền thực tế còn đư�
 - RPC kiểm quyền bên trong, cố định search_path và giới hạn EXECUTE; client không được cấp service role.
 - Gia sư chỉ thao tác trong phạm vi hồ sơ hoạt động, phân công/lịch sử được RPC cho phép. UUID/menu ẩn không chứng minh quyền.
 - Điểm danh và đơn giá do database xác minh; buổi đã chốt không sửa trực tiếp.
-- Lưu trữ/vô hiệu hóa giữ lịch sử, không xóa dây chuyền học phí hoặc dữ liệu học tập.
+- Lưu trữ/vô hiệu hóa giữ lịch sử. Ngoại lệ Xóa hoàn toàn từ migration 35 chỉ đi qua operation admin có audit theo DECISIONS; không tắt bảo vệ lịch sử toàn cục.
 
 ## Nguồn hiện hành
 

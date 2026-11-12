@@ -2,7 +2,7 @@
 
 Nguồn: `Danh sách kiến thức (1).xlsx` do trung tâm cung cấp. Danh mục máy đọc: `lib/learning-curriculum-20260922.json`.
 
-> Quản lý hiện hành: Cơ bản mặc định toàn bộ A+B; Nâng cao toàn bộ C+D. Khung và snapshot đã có; trạng thái triển khai xem [PROJECT_STATUS](PROJECT_STATUS.md), căn cứ chuyển khung xem [hồ sơ](CLASS_CURRICULUM_ROLLOUT_20260923.md). Không chạy lại migration 20 từ tài liệu này.
+> Quản lý hiện hành: Cơ bản mặc định toàn bộ A+B; Nâng cao toàn bộ C+D. Khung và snapshot đã có; trạng thái triển khai xem [PROJECT_STATUS](PROJECT_STATUS.md); nguồn V2 và snapshot phối A/B/C, E/K theo [backend](BACKEND_COMPLETION.md). Không chạy lại migration 20 từ tài liệu này.
 
 ## Catalog công khai
 

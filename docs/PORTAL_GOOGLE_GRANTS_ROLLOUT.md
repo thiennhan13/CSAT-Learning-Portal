@@ -52,32 +52,11 @@ Phụ huynh tải summary mới một lần khi mount cổng; staff giữ tải 
 
 ### Bàn giao cho phía CSATOJ
 
-Đối chiếu ngày **12/11/2026**. [PROJECT_STATUS](PROJECT_STATUS.md#repository-và-môi-trường) ghi mốc CI/deployment; kiểm thử local không xác nhận kết nối thật. Thay đổi tên/slug nằm ở Portal, **không yêu cầu endpoint, schema, migration hoặc cờ OJ mới**.
+[Bàn giao Portal ↔ CSATOJ](CSATOJ_INTEGRATION.md) là nguồn duy nhất cho endpoint, tên/slug, phạm vi hai hệ thống và việc phối hợp nghiệm thu. [Contract phụ huynh](CSATOJ_PARENT_DATA_CONTRACT.md) giữ đặc tả dữ liệu chi tiết.
 
-| Luồng Portal → OJ, dưới `/api/csat/v2/` | Hợp đồng đang dùng |
-|---|---|
-| `POST connections/exchange/`; `GET connections/exchanges/<request_id>/` | Manage key; mã một lần, UUID cố định; đối soát receipt khi timeout, không tự cấp quyền lại |
-| `GET accounts/<profile_id>/` | Read key + grant revision; summary và `data.activity` nếu được cung cấp. Lọc năm bằng `from`/`until` hiện có |
-| `GET accounts/<profile_id>/organizations/?limit=20&cursor=…` | `items` có `organization_id`, `name`, `slug`, `url`; `next_cursor: null` kết thúc. Chỉ membership của tài khoản có grant; Portal tra tên/slug rồi lưu ID nội bộ |
-| `GET accounts/<profile_id>/contests/<key>/` và danh sách `contests/` | `contest_id` là số, `key` là mã đường dẫn; chỉ contest trong phạm vi tài khoản. Không chuyển mã chữ thành số bằng ép kiểu |
-| `POST accounts/<profile_id>/class-results/` | Request chỉ đọc: contest IDs, roster lịch sử và grant revision từng thành viên. OJ trả hạng/tổng theo quyền; không dùng organization membership thay roster |
+## Bảo trì dữ liệu
 
-Mọi request gửi `X-CSAT-OJ-Instance` và `X-CSAT-Portal-Key`; route accounts có profile ID gửi thêm `X-CSAT-Grant-Revision`. Hai key tách riêng, chỉ ở server. Giữ HTTPS, không redirect, `private, no-store`, kiểm quyền trước/sau HTTP, quota và `Retry-After`. Không dùng bindings/parent-batch legacy, không chia sẻ Google Auth, phone hoặc học phí với OJ. Phụ huynh hiện đăng nhập Google và nhận hồ sơ bằng số điện thoại ở Portal; mô tả mã mời phụ huynh trong docs OJ là luồng Portal cũ.
-
-Điểm nối mã: [OJWorkspace](../components/oj/OJWorkspace.tsx) → [API mapping](../app/api/oj/links/route.ts) / [reader có kiểm quyền](../lib/oj-account-api.ts) → [transport grants](../lib/oj-grants-server.ts), [schema/resolver](../lib/oj-grants.ts) và RPC trong [migration 32](../database/migrations/20261031_32_oj_account_grants.sql). Ca kiểm tại [OJ API tests](../scripts/tests/oj-api.test.cjs), [Edge fixture](../scripts/run-oj-ui.cjs); bằng chứng ở PROJECT_STATUS.
-
-Phía OJ cần phối hợp nghiệm thu:
-
-1. Xác nhận commit/cờ grants đang chạy trên môi trường đích, đúng instance và hai key; chỉ báo trạng thái, không gửi secret.
-2. Với tài khoản thử được phép: đối chiếu organization tên/slug/ID và phân trang; contest key/ID đã đăng ký; kết quả hai contest theo cùng roster. Kiểm trùng tên, đổi membership và thu hồi grant.
-3. Xác nhận `data.activity` của bản OJ đã triển khai. Mã local OJ đã có `activity.py` và lời gọi từ `accounts.py`; chưa xác nhận VPS hoặc pilot hai phía. Đối chiếu ngày/tổng, 0/null, frozen/withheld theo [contract phụ huynh](CSATOJ_PARENT_DATA_CONTRACT.md).
-4. Kiểm timeout/receipt, revision 409, quota 429 và thu hồi giữa request. Bàn giao môi trường, commit, thời điểm/múi giờ, endpoint mẫu đã ẩn định danh, HTTP/error code và request UUID nếu là exchange; không gửi mã kết nối, key, cookie hoặc payload học sinh thật.
-
-## Reset lịch sử — không chạy lại
-
-Đợt 04/11 đã thay phạm vi giữ lớp 03/11 và đã thực hiện sau backup/phục hồi/diễn tập: giữ Auth/tutors/Storage/intake/catalog/audit, thay lớp/học sinh/phụ huynh/liên kết cùng phát sinh, nhập lớp mẫu và 10 hồ sơ/ảnh. Tám hồ sơ chưa khớp chờ admin.
-
-[Biên bản dữ liệu](DATABASE_REINITIALIZATION_20261104.md) giữ phạm vi/công cụ/bằng chứng. Không chạy lại activity reset hoặc portal-reinitialize để triển khai Google, thêm gia sư hay sửa cấu hình OJ. Các công cụ maintenance vẫn phải có ủy quyền riêng.
+Các đợt làm mới 04/11 và 09/11 đã kết thúc; phạm vi 09/11 thay trạng thái dữ liệu 04/11. Không chạy lại reset/nhập mẫu để triển khai Google, OJ hoặc thêm hồ sơ. Dùng form/API/RPC có kiểm quyền và revision; thao tác bảo trì mới cần phạm vi được duyệt riêng. Xem [database README](../database/README.md#bảo-trì-và-dữ-liệu-lịch-sử).
 
 ## Cổng nghiệm thu còn phải làm trên môi trường thật
 

@@ -139,15 +139,17 @@ Adapter server-only dùng exchange/receipt/accounts. Lưu operation UUID/digest 
 
 `ParentOJProvider` chia sẻ summary/activity/contests và controller theo nguồn. Summary tải mới một lần mỗi mount cổng phụ huynh; lịch sử/năm/buổi tải theo thao tác, không polling. Giữ nội dung cũ khi tải/lỗi mạng, nối trang tiếp theo, bỏ phản hồi cũ khi đổi buổi; thu hồi quyền dọn dữ liệu OJ. Ô ngày cố định 12 tháng; lịch năm có state riêng. Thiếu dữ liệu giữ null.
 
-Mapping lớp–organization/buổi–contest thuộc Portal; không suy roster lịch sử từ membership hiện tại. [Contract phụ huynh](CSATOJ_PARENT_DATA_CONTRACT.md), [runbook](PORTAL_GOOGLE_GRANTS_ROLLOUT.md).
+Mapping lớp–organization/buổi–contest thuộc Portal; không suy roster lịch sử từ membership hiện tại. [Bàn giao OJ](CSATOJ_INTEGRATION.md), [contract phụ huynh](CSATOJ_PARENT_DATA_CONTRACT.md), [runbook](PORTAL_GOOGLE_GRANTS_ROLLOUT.md).
 
 ### Lộ trình và chuyên đề
 
-Curriculum JSON → template/default → giáo án lớp → bản công bố cho phụ huynh. Mã A/B/AB/C/E/PREVOI/K theo migration 25; nội dung C/D giữ khóa lịch sử. Tiến độ lớp dùng số buổi completed đã kết thúc / số nội dung hiệu lực, tối đa 100%, không chứng nhận thành thạo.
+Curriculum JSON → template/default → giáo án lớp → bản công bố cho phụ huynh. Mã A/B/C phối nguồn, E riêng, K chọn nguồn hoặc nội dung riêng theo 40–42; PREVOI chỉ giữ dữ liệu/nhãn lịch sử, nội dung C/D giữ khóa chuẩn. Tiến độ lớp dùng số buổi completed đã kết thúc / số nội dung hiệu lực, tối đa 100%, không chứng nhận thành thạo.
 
 `parent_portal` trả projection được phép → `ParentPortalView`. Thứ tự: tổng quan → Nhịp luyện tập → Nhận xét → Lộ trình → Buổi học → CSATOJ → Đồng hành cùng con (gia sư/học phí/định hướng lớp). Mobile đọc danh sách và mở bản đồ lớp riêng; desktop giữ bản đồ trong báo cáo.
 
 43 chủ đề/54 bài tại `content/parent-topics/`, metadata trong `lib/parent-topic-catalog/`. Server kiểm quyền trước đọc bài, Shiki render server-only; nội dung tĩnh có thể cache nhưng Auth/ngữ cảnh học sinh không cache chung. Private/no-store/noindex; file tracing đóng gói Markdown, không công khai qua sitemap. [Chuyên đề](PARENT_TOPICS.md).
+
+Nhận xét dùng `lib/student-reviews.ts` và `lib/review-tag-catalog.json`, tách khỏi nguồn giáo trình. Nháp/công bố/revision và lịch sử theo API/RPC; phụ huynh chỉ đọc bản công bố đúng phạm vi. Đổi giáo trình không viết lại tag/nhận xét cũ; cron hoặc ranking không tự công bố hay chứng minh năng lực. Đính chính qua luồng có audit; ngoại lệ dọn lịch sử chỉ theo operation Xóa hoàn toàn đã chốt.
 
 ### Hồ sơ, ảnh và website
 
@@ -177,7 +179,7 @@ Migration 38 dùng `current_tutor_id()` cho policy đọc và RPC ghi hồ sơ, 
 
 Tạo lớp/tìm kiếm dùng chung `ClassProgramTags` và helper trong `lib/class-programs.ts`: năm tag A/B/C/E/K, A/B/C kết hợp; E/K độc lập. Tạo lớp chuẩn hóa tag thành mã nội bộ AB/AC/BC/ABC cho RPC hiện có. `getClasses` mở rộng tag tìm kiếm thành danh sách mã chứa ít nhất một tag rồi dùng `in(program_code, ...)`, kết hợp tên/trạng thái và reset trang khi đổi bộ lọc. Không thêm bảng/tag schema hoặc suy tag từ tên lớp; nguồn giáo trình K không biến thành tag phân loại.
 
-Test/preview dùng dữ liệu giả, Edge local/Chromium CI. Script audit/maintenance/email/avatar phải đọc chế độ và môi trường trước chạy; preview/dry-run không thay quyền apply/send. Các đợt làm mới một lần 04/11 và [09/11](DATABASE_REFRESH_PLAN_20261109.md) đã xong theo phạm vi riêng, không là bước deploy. Công cụ 09/11 không được nối vào runtime ứng dụng.
+Test/preview dùng dữ liệu giả, Edge local/Chromium CI. Script audit/maintenance/email/avatar phải đọc chế độ và môi trường trước chạy; preview/dry-run không thay quyền apply/send. Các đợt làm mới 04/11 và 09/11 đã xong, không là bước deploy; [bảo trì và dữ liệu lịch sử](../database/README.md#bảo-trì-và-dữ-liệu-lịch-sử) giữ giới hạn thực thi. Công cụ 09/11 không được nối vào runtime ứng dụng.
 
 ## Tài liệu và quy trình
 

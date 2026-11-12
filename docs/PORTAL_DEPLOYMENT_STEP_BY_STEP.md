@@ -89,7 +89,7 @@ Cloudflare Turnstile: tạo/chọn widget dành cho phát triển, cho phép hos
 2. Đặt server env `CSAT_OJ_ORIGIN` (HTTPS origin), `CSAT_OJ_INSTANCE_ID`, `CSAT_OJ_READ_KEY`, `CSAT_OJ_MANAGE_KEY` cho local/Preview thử; sau khi đủ cấu hình đặt `CSAT_OJ_ENABLED=true`, khởi động lại ứng dụng.
 3. Admin tạo học sinh giả tại Portal. Admin OJ tạo mã kết nối của tài khoản học sinh thử đó.
 4. Portal → `/admin/oj` → chọn đúng học sinh → nhập mã43 ký tự và lý do → **Lưu kết nối**. Nút này đổi mã với OJ rồi lưu mapping vào Portal; không có bước lưu riêng. Nếu timeout, **Kiểm tra kết quả** đối soát receipt không cần mã; **Thử lại kết nối** dùng cùng mã/UUID. Không đổi mã/lặp yêu cầu mới để thử mù.
-5. Gắn organization ID cho lớp và hai contest ID cho buổi theo UI/quyền. Dùng phụ huynh thử đã liên kết để xem số bài, contest, hạng và tình trạng grant.
+5. Gắn tổ chức bằng tên đầy đủ/slug (cần học sinh có grant và thuộc tổ chức), hai contest bằng mã hoặc ID số theo UI/quyền. [Cách mapping và giới hạn](CSATOJ_INTEGRATION.md#cách-mapping-hoạt-động). Dùng phụ huynh thử đã liên kết để xem số bài, contest, hạng và tình trạng grant.
 
 **Đạt khi:** admin/phụ huynh thấy cùng tài khoản; thu hồi grant làm mất dữ liệu OJ; OJ lỗi vẫn đọc được phần Portal. Không chạy test quota/thử lỗi bằng tài khoản học sinh thật.
 
@@ -121,7 +121,7 @@ Vercel Preview dùng project thử; Settings → Environment Variables → Previ
 
 ## Bước 8 — Cập nhật gia sư
 
-Mười hồ sơ/ảnh đã khớp được nhập ngày 04/11; không nhập lại gói đó. Tám chưa khớp, gồm bảy người mới và một hồ sơ khác email, tiếp tục để admin xử lý; không tự tạo Auth hoặc đổi tài khoản để ghép tên.
+Đợt nhập 04/11 đã được thay bằng làm mới 09/11; không nhập lại gói hoặc danh sách chờ cũ. Admin xác nhận hồ sơ hiện có trước khi tạo/sửa qua luồng được phép; không đổi tài khoản để ghép tên.
 
 1. Admin mở /admin/tutors hoặc gia sư mở /tutor/profile, cập nhật đúng hồ sơ qua form/RPC.
 2. Thành tích/chứng chỉ mỗi dòng một mục, tối đa 2.000 ký tự/trường; đại học/ngành 200, giới thiệu 2.000. Chỉ admin sửa thông tin nền ngoại lệ.

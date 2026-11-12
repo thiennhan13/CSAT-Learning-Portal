@@ -9,7 +9,7 @@ Tham chiếu nền migration 05–10 cho lớp, lịch, điểm danh, học phí
 - Khi báo cáo thiếu đơn giá lịch sử, trả về lỗi cần đối soát thay vì tự tính thành 0.
 - Không suy ra ngày thu tiền từ tên kỳ. Hóa đơn cũ đã thu nhưng không có ngày thu vẫn được giữ như vậy.
 - Lịch sử đơn giá và phân công cũ bắt đầu bằng giá trị quan sát tại ngày nâng cấp. Không áp giá hôm nay ngược vào buổi cũ chưa rõ đơn giá.
-- Các khóa ngoại tài chính đổi sang RESTRICT. Không xóa dây chuyền học phí/điểm danh khi xóa lớp, học sinh hoặc gia sư.
+- Các khóa ngoại tài chính đổi sang RESTRICT. Mặc định không xóa dây chuyền học phí/điểm danh. Ngoại lệ admin Xóa hoàn toàn từ 35 đi qua operation giới hạn đối tượng, dọn lịch sử riêng và có audit; giữ buổi/kỳ/chứng từ của người khác.
 
 ## Nghiệp vụ sau nâng cấp
 
@@ -23,7 +23,7 @@ Tham chiếu nền migration 05–10 cho lớp, lịch, điểm danh, học phí
 | Thu và hoàn | Ghi nhận toàn bộ số còn phải thu hoặc hoàn; đây là ghi sổ giao dịch đã thực hiện bên ngoài, không tự chuyển tiền. Sai ghi nhận được đảo bằng sự kiện mới. |
 | Kỳ cũ sai lệch | Chỉ liệt kê để đối soát riêng. Không dùng công cụ điều chỉnh kỳ mới để tự sửa chứng từ cũ. |
 | Xếp lịch | Cùng ngày, giờ kết thúc lớn hơn bắt đầu, nằm trong thời hạn lớp, không giao nhau với lịch lớp hoặc gia sư. |
-| Gia hạn | Admin cập nhật thời hạn và lịch trong cùng transaction. Gia sư chỉ bổ sung lịch trong thời hạn hiện có. |
+| Gia hạn | Admin cập nhật thời hạn và lịch trong cùng transaction. Từ 42, gia sư được gia hạn kèm lịch theo quyền/phân công hiện hành, tối đa 93 ngày/đợt. |
 | Đổi phí/gia sư | Có ngày hiệu lực; không sửa buổi đã hoàn thành. Trang quản lý đọc giá và phân công đang có hiệu lực. |
 | Tạm dừng | Giữ danh sách học sinh; hủy lịch tương lai chưa bắt đầu và chưa có điểm danh. |
 | Lưu trữ/kết thúc | Đóng lượt tham gia và hủy lịch tương lai chưa bắt đầu; giữ lịch sử. Mở lại không tự phục hồi lịch đã hủy. |
@@ -58,4 +58,4 @@ Dùng `verification/accounting_preflight.sql`, `accounting_reconciliation.sql` v
 
 Baseline `CSAT_master_schema.sql` chỉ cho cài mới, không dùng trên database có dữ liệu. Khi transaction chưa commit thì rollback; sau khi có phát sinh nghiệp vụ phải sửa bù hoặc dùng kế hoạch phục hồi được duyệt, không restore mù làm mất dữ liệu mới.
 
-[Quy tắc học phí](../docs/BILLING_LOGIC.md) là nguồn nghiệp vụ hiện hành; [hậu kiểm lịch sử](POST_UPGRADE_CHECK_20260909.md) chỉ giữ bằng chứng của đợt nâng cấp cũ.
+[Quy tắc học phí](../docs/BILLING_LOGIC.md) là nguồn nghiệp vụ hiện hành; [database README](README.md) sở hữu chuỗi migration và verification. Hậu kiểm từng đợt tra Git/kho nội bộ.

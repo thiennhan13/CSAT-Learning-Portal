@@ -1,12 +1,12 @@
 # Hồ sơ và avatar gia sư
 
-Gói18 hồ sơ/ảnh đã chuẩn bị ngoài Git03/11; ngày04/11 đã nhập10 hồ sơ khớp tên/email qua RPC và10 ảnh qua Storage, kiểm public URL/checksum đạt. Tám hồ sơ còn lại (7 mới/1 chưa khớp) vẫn chờ admin, không tạo Auth hoặc đổi tutor ID/email. Giới thiệu không có trong nguồn để trống; nền THPT dùng nguồn thật, không mặc định tất cả cùng trường; liên hệ riêng/ghi chú nguồn không xuất hiện trên thẻ phụ huynh. [Bằng chứng và giới hạn](DATABASE_REINITIALIZATION_20261104.md). Không chạy lại gói nhập.
+Tài liệu này sở hữu hồ sơ và vòng đời avatar, không phải danh sách hồ sơ hiện có. Đợt nhập 04/11 đã bị thay bởi làm mới 09/11; không nhập lại gói cũ hoặc tạo Auth để khớp danh sách lịch sử. [Trạng thái theo môi trường](PROJECT_STATUS.md), [bảo trì dữ liệu](../database/README.md#bảo-trì-và-dữ-liệu-lịch-sử).
 
 ## Nội dung và vận hành
 
 Migration31 bổ sung `certificates` vào profile/RPC/API/form/admin/gia sư/JSON parent/thẻ; giữ chứng chỉ khi client cũ không gửi trường. Thành tích và chứng chỉ nhiều dòng, mỗi dòng một mục, tối đa2.000 ký tự; đại học200; giới thiệu2.000. Không upload bằng/chứng chỉ. Thông tin nền chỉ admin sửa; trống được ẩn.
 
-Reset đã chốt giữ nguyên Auth, tutor ID/hồ sơ/registry avatar và Storage. Không nhập lại hoặc tạo trùng gia sư. [Runbook](PORTAL_GOOGLE_GRANTS_ROLLOUT.md). Chưa nghiệm thu upload/thay/gỡ ảnh trên Supabase thử thật.
+Tạo/sửa/xóa hồ sơ và avatar qua luồng có quyền hiện hành; không suy trạng thái dữ liệu từ các đợt reset cũ. [Runbook](PORTAL_GOOGLE_GRANTS_ROLLOUT.md). Chưa nghiệm thu upload/thay/gỡ ảnh trên Supabase thử thật.
 
 Gia sư hoạt động sửa hồ sơ của mình tại `/tutor/profile`. Admin sửa tại `/admin/tutors/[id]`. Lưu thành công công bố ngay, không có luồng duyệt. Phụ huynh thấy bản mới khi tải lại trang. Thông tin nền mặc định: “Cựu học sinh chuyên Tin trường THPT Chuyên Phan Bội Châu”; chỉ admin thay đổi ngoại lệ, kể cả để trống để ẩn. Tên giữ nguồn `tutors.name` và quy trình admin hiện có.
 
@@ -26,7 +26,7 @@ Bucket `tutor-avatars` public, chỉ lưu WebP đã xử lý, tối đa 204.800 
 
 ## Quy trình kiểm thử và phát hành
 
-Import production10 hồ sơ/ảnh04/11 là thao tác maintenance đã được cho phép riêng, không thay thế nghiệm thu UI bằng tài khoản thật. Các bước dưới áp dụng cho lần phát hành/chỉnh Storage tiếp theo; không chạy lại setup hoặc nhập trùng chỉ vì tài liệu có checklist.
+Thao tác nhập ảnh lịch sử không thay thế nghiệm thu UI bằng tài khoản thật. Các bước dưới áp dụng cho lần phát hành/chỉnh Storage tiếp theo; không chạy lại setup hoặc nhập trùng chỉ vì tài liệu có checklist.
 
 1. Kiểm tra migration thực tế và usage Supabase Storage/egress. Sao lưu theo runbook hiện tại, có bản sao tệp Storage riêng khi đã sử dụng (backup database không chứa byte ảnh).
 2. Trên môi trường thử được phép, áp dụng các migration còn thiếu theo phụ thuộc 19 → 21 → 22 và kiểm tương thích với 23–27 nếu đã có; chạy `database/verification/20260923_tutor_profiles.sql`. invalid_avatar_links phải bằng 0; anon_may_write và authenticated_may_cleanup phải false.

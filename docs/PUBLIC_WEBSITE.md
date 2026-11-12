@@ -102,4 +102,4 @@ Preview/QA theo [hướng dẫn frontend](../.github/CONTRIBUTING.md#frontend). 
 
 ## Chính sách tư vấn Messenger — đã duyệt nội dung
 
-`/privacy-policy` là trang Server Component tĩnh dùng PublicShell và CSS Module riêng. Nội dung ở `lib/public-privacy.ts`, áp dụng cho tư vấn Messenger, không ghi dữ liệu hoặc đổi consent của form website. Footer/sitemap dẫn đến route; proxy cho route chính xác đi thẳng, không khởi tạo Supabase Auth. Chỉ có bản local; điều kiện công bố ở `MESSENGER_PRIVACY_PREVIEW.md`.
+`/privacy-policy` là trang Server Component tĩnh dùng PublicShell và CSS Module riêng. Nội dung ở `lib/public-privacy.ts`, áp dụng cho tư vấn Messenger, không ghi dữ liệu hoặc đổi consent của form website. Footer/sitemap dẫn đến route; proxy cho route chính xác đi thẳng, không khởi tạo Supabase Auth. Nội dung được chủ trung tâm duyệt công khai ngày 04/11/2026; thời hạn tư vấn khách chưa đăng ký là 90 ngày theo nguồn đã duyệt. Không dùng địa chỉ người phụ trách làm địa chỉ cơ sở đào tạo. Trang đã có trong mã triển khai; thao tác Meta, ngân sách/quảng cáo và nghiệm thu pháp lý là phạm vi riêng.

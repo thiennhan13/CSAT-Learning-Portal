@@ -60,6 +60,8 @@ Chọn từng tệp để stage, đọc diff và chạy `node scripts/check-repo
 
 ## Báo lỗi và bàn giao
 
+Tài liệu theo nguồn chủ quản trong [danh mục](../docs/README.md). Cập nhật nội dung hiện có trước khi thêm tệp; không commit kế hoạch đã thay thế, tệp chỉ chuyển hướng, nhật ký/ảnh QA hoặc hướng dẫn agent local. Khi gộp/xóa, kiểm cả tham chiếu Markdown/mã/SQL; giữ migration đã phát hành và nguồn nội dung còn giá trị kiểm chứng.
+
 Báo lỗi bằng mẫu issue, kèm môi trường, bước tái hiện và kết quả mong muốn; lược dữ liệu cá nhân. Lỗ hổng hoặc lộ secret báo riêng theo [SECURITY](SECURITY.md).
 
 Bàn giao ngắn: thay đổi, lý do, kiểm thử đã chạy, giới hạn và việc tiếp theo. Cập nhật [PROJECT_STATUS](../docs/PROJECT_STATUS.md) theo môi trường; build/local/CI không thay nghiệm thu production. Không tự chạy migration, gửi email, ghi dữ liệu thật hoặc cấu hình Vercel từ một PR đã xanh.
