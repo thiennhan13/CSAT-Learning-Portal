@@ -19,6 +19,28 @@ class OJError extends Error{constructor(code,status=503){super(code);this.code=c
 const backend={OJError,ojConfig:()=>({instance:id(90),origin:'https://oj.example.test',read:'fixture-read',manage:'fixture-manage'}),ojMessage:e=>e.code};
 const errorResponse=e=>Response.json({code:e.code},{status:e.status||503});
 const denied=e=>Response.json({code:e.code},{status:e.code==='42501'?403:409});
+test('contest references preserve OJ keys and reject invalid, duplicate and unsafe IDs before serialization',()=>{
+ const {parseOJContestReferences:parse}=load('lib/oj-grants.ts');
+ assert.deepEqual(Array.from(parse(' lesson_04081126, 123\n456 ')),['lesson_04081126',123,456]);
+ assert.deepEqual(Array.from(parse('')),[]);
+ for(const input of ['0','9007199254740992','1.5','https://csatoj.vn/contest/key','1,,2','1,01','key,key',Array.from({length:21},(_,i)=>i+1).join(',')])assert.throws(()=>parse(input));
+});
+test('mapping rejects text/null/unsafe/duplicate IDs before RPC and retains numeric revision contract',async()=>{
+ const calls=[];
+ const api=load('app/api/oj/links/route.ts',{
+  '@/lib/business-api':{businessSession:async()=>({user:{app_metadata:{role:'admin'}},supabase:{rpc:async(name,args)=>{calls.push([name,args]);return {data:{success:true}};}}}),businessError:denied},
+  '@/lib/supabase/service':{createAdminClient:()=>{throw Error('No service writes');}},
+  '@/lib/csat-oj-server':backend,'@/lib/oj-grants-server':{grantErrorResponse:errorResponse,grantRequest:()=>{throw Error('No remote writes');}}
+ });
+ const post=body=>api.POST(new Request('https://portal.test/api',{method:'POST',body:JSON.stringify(body)}));
+ const body={action:'mapping',kind:'session',id:id(40),values:[123],revision:7};
+ for(const values of [['lesson_04081126'],[null],[NaN],[0],[9007199254740992],[1,1],Array.from({length:21},(_,i)=>i+1)]){
+  const res=await post({...body,values});assert.equal(res.status,422);assert.match((await res.json()).error,/ID dạng số/);assert.match(res.headers.get('cache-control'),/no-store/);
+ }
+ assert.equal((await post({...body,kind:'class',values:[]})).status,422);assert.equal(calls.length,0);
+ assert.equal((await post(body)).status,200);assert.deepEqual(JSON.parse(JSON.stringify(calls[0])),['oj_save_local_mapping',{p_kind:'session',p_id:id(40),p_values:[123],p_revision:7}]);
+ assert.equal((await post({...body,values:[]})).status,200);
+});
 const context={mapping:{student_id:id(10),instance_id:id(90),profile_id:7,grant_id:4,grant_revision:2,revision:1,username:'fixture',state:'active'},access:{state:'active',student_id:id(10)},contest_ids:[1,2],contest_revision:1,roster:[{profile_id:7,revision:2,mapping_revision:1},{profile_id:8,revision:3,mapping_revision:1}],roster_complete:true};
 function reader({rpc,remote,access=context.access}={}){
  return load('lib/oj-account-api.ts',{

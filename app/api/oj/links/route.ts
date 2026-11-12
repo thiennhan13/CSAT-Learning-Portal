@@ -10,7 +10,8 @@ import { readLoginBody } from '@/lib/login-security';
 const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('exchange'), studentId: z.uuid(), code: z.string().regex(/^[A-Za-z0-9_-]{43}$/), requestId: z.uuid().refine(value => value[14] === '4'), revision: z.number().int().nonnegative(), reason: z.string().trim().min(1).max(500) }).strict(),
   z.object({ action: z.enum(['recover', 'abandon']), requestId: z.uuid() }).strict(),
-  z.object({ action: z.literal('mapping'), kind: z.enum(['class', 'session']), id: z.uuid(), values: z.array(z.number().int().positive()).max(20), revision: z.number().int().nonnegative() }).strict(),
+  z.object({ action: z.literal('mapping'), kind: z.enum(['class', 'session']), id: z.uuid(), values: z.array(z.number().int().positive()).max(20), revision: z.number().int().nonnegative() }).strict()
+    .refine(p => (p.kind !== 'class' || p.values.length === 1) && new Set(p.values).size === p.values.length, { message: 'invalid_mapping' }),
 ]);
 const json = (body: unknown) => NextResponse.json(body, { headers: { 'Cache-Control': 'private, no-store' } });
 export async function GET(request: Request) {
@@ -28,8 +29,11 @@ export async function GET(request: Request) {
 }
 export async function POST(request: Request) {
   const session = await businessSession('staff', request); if (session.response) return session.response;
-  const parsed = schema.safeParse(await readLoginBody(request));
-  if (!parsed.success) return NextResponse.json({ error: 'Dữ liệu kết nối không hợp lệ.' }, { status: 422 });
+  const body = await readLoginBody(request);
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: body && typeof body === 'object' && 'action' in body && body.action === 'mapping'
+    ? 'Liên kết cần ID dạng số nguyên dương, không trùng; một tổ chức cho lớp hoặc tối đa 20 contest cho buổi. Tải lại nếu dữ liệu đã thay đổi.'
+    : 'Dữ liệu kết nối không hợp lệ.' }, { status: 422, headers: { 'Cache-Control': 'private, no-store' } });
   const p = parsed.data;
   try {
     if (p.action === 'mapping') {

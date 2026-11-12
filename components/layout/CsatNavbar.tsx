@@ -346,7 +346,7 @@ export function CsatNavbar({ variant, user }: CsatNavbarProps) {
 
       {/* ── Responsive CSS — show hamburger, hide nav-list on mobile ── */}
       <style>{`
-        @media (max-width: 760px) {
+        @media (max-width: ${variant === 'admin' || variant === 'tutor' ? 1199 : 760}px) {
           .csat-navicon { display: flex !important; }
           .csat-nav-list { display: none !important; }
           .csat-nav-username { display: none !important; }

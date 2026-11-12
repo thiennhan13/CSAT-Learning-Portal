@@ -22,11 +22,23 @@ function activityFixture(start,end,mode='available'){
 }
 const account={profile_id:7,username:'student_fixture',url:'/user/student_fixture'};
 const parentData={connected:true,as_of:'2026-06-01T11:15:00Z',data:{account,learning:{scope:'learning',public_practice:stats,practice:stats,learning_total:stats},site:{rating:1500,rating_rank:5,performance_rank:null,rank_status:'listed'},counts:{live_contests:2,virtual_participations:1,registered_contests:0},activity:activityFixture('2025-06-02','2026-06-01')}};
-const contest={contest:{contest_id:1,key:'fixture',name:'Thuật toán và tư duy lập trình · buổi kiểm thử',start_time:'2026-06-01',end_time:'2026-06-02'},participation:{participation_id:1,mode:'live',state:'completed'},status:'frozen',metrics:{score:80,class_rank:2,class_participants:10,contest_rank:5,contest_participants:50,rank_scope:'live',solved_count:null,attempted_count:null},rating:null};
+const contest={contest:{contest_id:1,key:'fixture',url:'/contest/fixture',name:'Thuật toán và tư duy lập trình · buổi kiểm thử',start_time:'2026-06-01',end_time:'2026-06-02'},participation:{participation_id:1,mode:'live',state:'completed'},status:'frozen',metrics:{score:80,class_rank:2,class_participants:10,contest_rank:5,contest_participants:50,rank_scope:'live',submission_count:null,assigned_count:null,solved_count:null,attempted_count:null},rating:null};
 let parentState='active';
 let profile={tutor_id:id(20),name:'Gia sư kiểm thử',background:'',major:'',university:'',introduction:'Giới thiệu kiểm thử',achievements:'',certificates:'',avatar_path:null,avatar_url:null,revision:1};
 async function port(){const s=net.createServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));const p=s.address().port;await new Promise(r=>s.close(r));return p;}
 const json=(route,body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
+async function renderFixture(page) {
+  return page.evaluate(async()=>{
+   let css=Array.from(document.styleSheets).flatMap(sheet=>{try{return Array.from(sheet.cssRules,r=>r.cssText.replace(/url\(["']?([^"')]+)["']?\)/g,(_,url)=>`url("${new URL(url,sheet.href||location.href).href}")`));}catch{return [];}}).join('\n');
+   const urls=[...new Set([...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map(m=>m[1]))];
+   for(const url of urls){if(url.startsWith('data:'))continue;try{const absolute=new URL(url,location.href);if(absolute.origin!==location.origin)continue;const blob=await (await fetch(absolute)).blob();const data=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(blob);});css=css.split(url).join(data);}catch{}}
+   const clone=document.documentElement.cloneNode(true);clone.querySelectorAll('script,link,style,nextjs-portal').forEach(el=>el.remove());
+   // A select's live selected state is a property, not necessarily an HTML attribute.
+   Array.from(clone.querySelectorAll('select')).forEach((select,index)=>Array.from(select.options).forEach((option,i)=>option.toggleAttribute('selected',document.querySelectorAll('select')[index].options[i].selected)));
+   for(const img of clone.querySelectorAll('img')){const original=[...document.images].find(el=>el.getAttribute('src')===img.getAttribute('src'));if(!original)continue;try{const blob=await(await fetch(original.currentSrc||original.src)).blob();img.src=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(blob);});img.removeAttribute('srcset');}catch{}}
+   const style=document.createElement('style');style.textContent=css;clone.querySelector('head').append(style);return '<!doctype html>'+clone.outerHTML;
+  });
+}
 (async()=>{fs.mkdirSync(output,{recursive:true});let server,browser,page;const errors=[];
  const mock=http.createServer((req,res)=>{res.setHeader('Content-Type','application/json');if(req.url==='/auth/v1/user'){res.end(JSON.stringify(user));return;}
   if(req.url==='/rest/v1/rpc/current_tutor_id'){res.end(JSON.stringify(id(20)));return;}
@@ -51,10 +63,19 @@ const json=(route,body,status=200)=>route.fulfill({status,contentType:'applicati
   const context=await browser.newContext({viewport:{width:1440,height:1000}});
   await context.addCookies([{name:'sb-127-auth-token',value:'base64-'+encode(auth),domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Lax'}]);
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
-  let writes=0,reads=0,denied=false,paid=false,connectionReady=false,exchangeId=null,activityMode='available';
+  let writes=0,reads=0,denied=false,paid=false,connectionReady=false,exchangeId=null,activityMode='available',mappingError=false;
+  const mappings=[];
   await context.route(origin+'/api/oj/links**',async route=>{
    if(route.request().method()==='POST'){
-    writes++;const body=route.request().postDataJSON();
+    const body=route.request().postDataJSON();
+    if(body.action==='mapping'){
+     mappings.push(body);await new Promise(r=>setTimeout(r,100));
+     if(mappingError)return json(route,{error:'Dữ liệu vừa thay đổi. Kiểm tra và thử lại.'},409);
+     if(body.kind==='session'){assert.equal(body.id,id(40));assert.equal(body.revision,workspace.sessions[0].revision);workspace.sessions[0].contest_ids=body.values;workspace.sessions[0].revision++;}
+     else {assert.equal(body.id,id(30));workspace.classes[0].organization_id=body.values[0];workspace.classes[0].revision++;}
+     return json(route,{success:true});
+    }
+    writes++;
     if(body.action==='recover'){assert.equal(body.requestId,exchangeId);workspace.students[0].pending_request=null;return json(route,{success:true});}
     assert.equal(body.action,'exchange');assert.equal(body.studentId,id(10));assert.equal(body.code.length,43);assert.match(body.requestId,/^[a-f0-9-]{36}$/);
     if(writes===1){exchangeId=body.requestId;workspace.students[0].pending_request=exchangeId;return json(route,{error:'Chưa kết nối được CSATOJ. Thử đồng bộ lại.'},503);}
@@ -63,7 +84,7 @@ const json=(route,body,status=200)=>route.fulfill({status,contentType:'applicati
    return json(route,{...workspace,connection_ready:connectionReady});
   });
   const ojRead=route=>{reads++;if(denied)return json(route,{error:'Quyền truy cập đã được thu hồi.'},403);if(!workspace.students[0].username)return json(route,{connected:false});
-   const params=new URL(route.request().url()).searchParams;if(params.get('kind')==='session')return json(route,{connected:true,data:{account,roster_complete:true,class_rank_basis:'session',contests:[contest],totals:{...stats,assigned_count:null}}});if(params.get('kind')==='contests')return json(route,{connected:true,data:{account,items:[contest],next_cursor:null}});
+   const params=new URL(route.request().url()).searchParams;if(params.get('kind')==='session')return json(route,{connected:true,data:{account,roster_complete:true,class_rank_basis:'session',contests:[contest],totals:{...stats,assigned_count:null}}});if(params.get('kind')==='contests')return json(route,{connected:true,data:{account,items:params.get('contest')&&params.get('contest')!=='fixture'?[]:[contest],next_cursor:null}});
    if(activityMode==='error')return json(route,{error:'Chưa tải được lịch hoạt động.'},503);
    const year=params.get('year');return json(route,{...parentData,data:{...parentData.data,activity:activityMode==='legacy'?undefined:year?activityFixture(year+'-01-01',year+'-12-31',activityMode):parentData.data.activity}});
   };
@@ -94,8 +115,43 @@ const json=(route,body,status=200)=>route.fulfill({status,contentType:'applicati
   await page.getByText('Đã lưu kết nối.',{exact:true}).waitFor();assert.equal(writes,2);
   workspace.students[0].pending_request=exchangeId;await page.reload({waitUntil:'networkidle'});await page.getByLabel('Học sinh',{exact:true}).selectOption(id(10));
   assert.equal(await page.getByLabel('Mã kết nối từ admin OJ').inputValue(),'');await page.getByRole('button',{name:'Kiểm tra kết quả',exact:true}).click();await page.getByText('Đã lưu kết nối.',{exact:true}).waitFor();assert.equal(writes,3);
+  await page.getByLabel('Lớp',{exact:true}).selectOption(id(30));
+  const sessionPanel=page.getByRole('region',{name:'Contest của buổi học',exact:true}),orgPanel=page.getByRole('region',{name:'Tổ chức của lớp',exact:true});
+  await sessionPanel.getByLabel('Buổi học',{exact:true}).selectOption(id(40));
+  const refs=sessionPanel.getByLabel('ID hoặc mã contest'),saveMapping=sessionPanel.getByRole('button',{name:'Lưu contest của buổi',exact:true});
+  await refs.fill('fixture');await saveMapping.click();await sessionPanel.getByRole('alert').filter({hasText:'Chọn học sinh đã liên kết'}).waitFor();assert.equal(mappings.length,0);
+  for(const value of ['1,1','9007199254740992','1,,2',Array.from({length:21},(_,i)=>i+1).join(',')]){await refs.fill(value);await saveMapping.click();await sessionPanel.getByRole('alert').waitFor();assert.equal(mappings.length,0);}
+  await page.getByLabel('Học sinh',{exact:true}).selectOption(id(10));
+  await refs.fill('missing_contest');await saveMapping.click();await sessionPanel.getByRole('alert').filter({hasText:'Chưa tra được mã'}).waitFor();assert.equal(mappings.length,0);
+  await refs.fill('fixture, 1');await saveMapping.click();await sessionPanel.getByRole('alert').filter({hasText:'cùng trỏ tới một contest'}).waitFor();assert.equal(mappings.length,0);
+  const preview=page.locator('.parent-card').filter({has:page.getByRole('heading',{name:'Kết quả CSATOJ',exact:true})});
+  await preview.getByRole('button',{name:'Làm mới',exact:true}).click();await preview.getByLabel('Buổi học',{exact:true}).selectOption(id(40));await preview.getByRole('button',{name:'Xem kết quả buổi',exact:true}).click();await preview.getByRole('heading',{name:contest.contest.name,exact:true}).waitFor();
+  mappingError=true;await refs.fill('fixture');await saveMapping.click();await sessionPanel.getByRole('alert').filter({hasText:'Dữ liệu vừa thay đổi'}).waitFor();assert.equal(await refs.inputValue(),'fixture');assert.equal(mappings.length,1);
+  mappingError=false;await saveMapping.evaluate(el=>{el.click();el.click();});await sessionPanel.getByText('Đã lưu contest của buổi.',{exact:true}).waitFor();assert.equal(mappings.length,2);assert.deepEqual(mappings[1].values,[1]);assert.equal(await refs.inputValue(),'1');
+  await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(el=>el.textContent==='Lưu contest của buổi')?.disabled);
+  assert.equal(await preview.getByRole('heading',{name:contest.contest.name,exact:true}).count(),0,'changed mapping clears old preview results');
+  await page.getByLabel('Học sinh',{exact:true}).selectOption('');await refs.fill('101, 102');await saveMapping.focus();await page.keyboard.press('Enter');await sessionPanel.getByText('Đã lưu contest của buổi.',{exact:true}).waitFor();assert.deepEqual(mappings.at(-1).values,[101,102]);
+  await refs.fill('');await saveMapping.click();await sessionPanel.getByText('Đã lưu contest của buổi.',{exact:true}).waitFor();assert.deepEqual(mappings.at(-1).values,[]);
+  await orgPanel.getByLabel('Organization ID',{exact:true}).fill('slug');await orgPanel.getByRole('button',{name:'Lưu tổ chức',exact:true}).click();await orgPanel.getByRole('alert').filter({hasText:'phải là số nguyên dương'}).waitFor();
+  await orgPanel.getByLabel('Organization ID',{exact:true}).fill('1');await orgPanel.getByRole('button',{name:'Lưu tổ chức',exact:true}).click();await orgPanel.getByText('Đã lưu tổ chức của lớp.',{exact:true}).waitFor();assert.equal(workspace.classes[0].organization_id,1);
+  await refs.fill('fixture');
+  assert.equal(await sessionPanel.getByText('Đã lưu contest của buổi.',{exact:true}).count(),0,'editing clears stale saved notice');
   for(const width of [320,375,768,1440]){await page.setViewportSize({width,height:1000});await page.evaluate(()=>scrollTo(0,0));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'admin overflow '+width);await page.screenshot({path:path.join(output,'admin-'+width+'.png'),fullPage:true});}
   await page.evaluate(()=>document.documentElement.classList.add('dark'));await page.setViewportSize({width:320,height:1000});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:path.join(output,'admin-dark-320.png'),fullPage:true});await page.evaluate(()=>document.documentElement.classList.remove('dark'));
+  await page.evaluate(()=>document.activeElement?.blur());
+  for(const width of [390,768,1024,1440]){
+   await page.setViewportSize({width,height:900});assert.equal(await page.locator('main').count(),1,'one main landmark');
+   const menu=page.getByRole('button',{name:'Mở menu',exact:true});
+   if(width<1200){assert(await menu.isVisible());await menu.click();await page.getByRole('button',{name:'Đóng menu',exact:true}).focus();await page.keyboard.press('Escape');assert(await menu.isVisible());assert(await menu.evaluate(el=>el===document.activeElement));}
+   else assert(await menu.isHidden());
+   await page.screenshot({path:path.join(output,'workspace-'+width+'.png'),fullPage:true});
+  }
+  await page.evaluate(async()=>{await document.fonts.ready;});
+  fs.writeFileSync(path.join(output,'workspace-rendered.html'),await renderFixture(page));
+  user.app_metadata.role='tutor';await page.goto(origin+'/tutor/oj',{waitUntil:'networkidle'});
+  await page.getByLabel('Lớp',{exact:true}).selectOption(id(30));
+  await page.getByRole('region',{name:'Contest của buổi học',exact:true}).getByLabel('Buổi học',{exact:true}).selectOption(id(40));
+  assert.equal(await page.getByRole('region',{name:'Tổ chức của lớp',exact:true}).count(),0);assert.equal(await page.getByRole('region',{name:'Tài khoản học sinh OJ',exact:true}).count(),0);
   user.app_metadata.role='parent';
   const parentReads=reads;await page.goto(origin+'/parents?month=2026-06#oj',{waitUntil:'networkidle'});await page.locator('#oj').scrollIntoViewIfNeeded();await page.locator('#oj').getByText('Tài khoản · student_fixture',{exact:true}).waitFor();assert.equal(reads,parentReads+1,'one shared summary request');
   const panel=page.locator('#oj'),practice=page.locator('#practice'),grid=practice.getByRole('group',{name:'Lịch lượt nộp bài theo ngày'});await grid.waitFor();assert.equal(await grid.getByRole('button').count(),365);
@@ -196,14 +252,7 @@ const json=(route,body,status=200)=>route.fulfill({status,contentType:'applicati
   // Frozen render of this exact fixture, with the actual bundled CSS/fonts, for the taste inspector.
   // Interaction/access tests above run against the live application, not this static export.
   await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(300);
-  const rendered=await page.evaluate(async()=>{
-   let css=Array.from(document.styleSheets).flatMap(sheet=>{try{return Array.from(sheet.cssRules,r=>r.cssText.replace(/url\(["']?([^"')]+)["']?\)/g,(_,url)=>`url("${new URL(url,sheet.href||location.href).href}")`));}catch{return [];}}).join('\n');
-   const urls=[...new Set([...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map(m=>m[1]))];
-   for(const url of urls){if(url.startsWith('data:'))continue;try{const absolute=new URL(url,location.href);if(absolute.origin!==location.origin)continue;const blob=await (await fetch(absolute)).blob();const data=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(blob);});css=css.split(url).join(data);}catch{}}
-   const clone=document.documentElement.cloneNode(true);clone.querySelectorAll('script,link,style,nextjs-portal').forEach(el=>el.remove());
-   for(const img of clone.querySelectorAll('img')){const original=[...document.images].find(el=>el.getAttribute('src')===img.getAttribute('src'));if(!original)continue;try{const blob=await(await fetch(original.currentSrc||original.src)).blob();img.src=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(blob);});img.removeAttribute('srcset');}catch{}}
-   const style=document.createElement('style');style.textContent=css;clone.querySelector('head').append(style);return '<!doctype html>'+clone.outerHTML;
-  });
+  const rendered=await renderFixture(page);
   fs.writeFileSync(path.join(output,'rendered.html'),rendered);
   await page.emulateMedia({reducedMotion:'reduce'});await page.keyboard.press('Tab');assert(await page.evaluate(()=>document.activeElement!==document.body));
   const initialReads=reads;await page.waitForTimeout(11000);assert.equal(reads,initialReads,'no polling');
@@ -216,7 +265,7 @@ const json=(route,body,status=200)=>route.fulfill({status,contentType:'applicati
   user.app_metadata.role='parent';await page.goto(origin+'/parents',{waitUntil:'networkidle'});await page.locator('#contact').getByText('Chứng chỉ thử 1',{exact:true}).waitFor();await page.locator('#contact').getByText('Chứng chỉ thử 2',{exact:true}).waitFor();
   await page.setViewportSize({width:320,height:1000});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.locator('#contact').screenshot({path:path.join(output,'certificates-320.png')});
   user.app_metadata.role='admin';await page.goto(origin+'/admin/parents/provisioning',{waitUntil:'networkidle'});await page.getByText(/Phụ huynh đăng nhập Google rồi nhập số điện thoại khớp hồ sơ/).waitFor();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'reconciliation mobile overflow');
-  assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:true,viewports:[320,375,390,768,1440],checks:['disabled configuration prevents writes','visible save button','retry preserves code and UUID','receipt recovery without code','slow pagination preserves rows and independent activity','practice first with shared request state','fresh summary per parent visit','full-width square calendar at every viewport','grouped left navigation and mobile toggle','removed daily table and organizations','book icon and activity KPI','pixel curriculum ratio','development in companion group','three parent metrics','expanded Vietnamese rating details','colored contest history action','daily submission counts','leap year','unknown versus zero','legacy activity absent','year failure retains data','roving calendar keyboard','light/dark contrast','session selector and results','class and contest ranks','no polling','revocation clears heatmap and results','phone conflict','full receipt confirmation','reduced motion','certificates form to parent card'],output}));
+  assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:true,viewports:[320,375,390,768,1440],checks:['disabled configuration prevents writes','visible save button','retry preserves code and UUID','receipt recovery without code','contest key resolves via scoped account before numeric save','numeric mapping without a student','invalid and duplicate IDs never write','failed mapping retains input','same-tick double submit writes once','empty mapping clears session contests','organization validation','tablet menu and Escape focus','single main landmark','tutor mapping without admin controls','slow pagination preserves rows and independent activity','practice first with shared request state','fresh summary per parent visit','full-width square calendar at every viewport','grouped left navigation and mobile toggle','removed daily table and organizations','book icon and activity KPI','pixel curriculum ratio','development in companion group','three parent metrics','expanded Vietnamese rating details','colored contest history action','daily submission counts','leap year','unknown versus zero','legacy activity absent','year failure retains data','roving calendar keyboard','light/dark contrast','session selector and results','class and contest ranks','no polling','revocation clears heatmap and results','phone conflict','full receipt confirmation','reduced motion','certificates form to parent card'],output}));
  }catch(error){if(page){console.error('URL',page.url());await page.screenshot({path:path.join(output,'failure.png'),fullPage:true,timeout:5000}).catch(()=>{});console.error((await page.locator('body').innerText({timeout:5000}).catch(()=>'' )).slice(-4000));}console.error(errors);throw error;
  }finally{await browser?.close();if(server?.pid)try{if(process.platform==='win32')execFileSync('taskkill',['/PID',String(server.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});else process.kill(-server.pid,'SIGTERM');}catch{server.kill();}mock.close();log.end();}
 })().catch(e=>{console.error(e.message);process.exitCode=1;});

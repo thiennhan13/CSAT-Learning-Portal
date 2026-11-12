@@ -115,6 +115,8 @@ flowchart LR
 
 SQL là nguồn schema/chữ ký hàm; type trong ứng dụng không chứng minh DB môi trường đã đúng. [Database workflow](../.github/CONTRIBUTING.md#backend), [học phí](BILLING_LOGIC.md).
 
+`OJWorkspace` nhận ID số hoặc mã contest. Parser trong `lib/oj-grants.ts` giữ mã dạng chuỗi, không ép `Number()` thành `NaN/null`; mã đi qua `/api/oj/accounts?kind=contests&contest=<key>&student=<uuid>` và reader kiểm quyền/grant trước–sau HTTP. Chỉ khi tất cả mã đổi được thành ID số không trùng, UI gửi `/api/oj/links` → `oj_save_local_mapping` với revision. RPC vẫn là nơi quyết định quyền admin/tutor và ghi mapping; không đổi contract/schema OJ hoặc tự tạo đối tượng trên OJ. Thay lớp/tìm kiếm chặn phản hồi cũ và thao tác trên scope chưa tải xong; lỗi tải lại không biến thành thông báo ghi thất bại.
+
 ### Từ màn hình đến dữ liệu
 
 Đường đọc và đường ghi có thể khác nhau ngay trên cùng một màn hình. Dashboard admin gọi `admin_finance_summary` và đọc view `class_current_state`. Dashboard gia sư dùng Supabase theo phiên để đọc lớp, lịch và gọi `tutor_month_summary`. Cổng phụ huynh gọi `parent_portal` trên server để lấy phần dữ liệu được phép cho một con, sau đó tải CSATOJ riêng. Khi dời component, cần giữ cả nơi lấy phiên lẫn RLS của view/bảng hoặc quyền thực thi RPC.

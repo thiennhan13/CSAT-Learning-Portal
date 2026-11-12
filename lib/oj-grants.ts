@@ -1,4 +1,20 @@
 import { z } from 'zod';
+// Portal stores numeric OJ primary keys. Text keys must be resolved through an
+// authorized account read before saving; never Number(key) -> NaN -> JSON null.
+export function parseOJContestReferences(input: string): (number | string)[] {
+  if (!input.trim()) return [];
+  const entries = input.trim().split(/[,\n]/).map(value => value.trim());
+  if (entries.length > 20) throw new Error('Mỗi buổi tối đa 20 contest.');
+  const references = entries.map(value => {
+    if (/^-?\d+$/.test(value)) {
+      const id = Number(value);
+      if (Number.isSafeInteger(id) && id > 0) return id;
+    } else if (/^[A-Za-z0-9_-]{1,128}$/.test(value)) return value;
+    throw new Error('Nhập ID nguyên dương hoặc mã contest, cách nhau bằng dấu phẩy. Với đường dẫn OJ, chỉ lấy mã sau /contest/.');
+  });
+  if (new Set(references).size !== references.length) throw new Error('Danh sách có contest trùng. Chỉ giữ mỗi contest một lần.');
+  return references;
+}
 const count = z.number().int().nonnegative();
 const number = z.union([z.number(), z.string().regex(/^-?\d+(\.\d+)?$/)]).transform(Number);
 export const ojAccount = z.object({ profile_id: count, username: z.string(), url: z.string() });
