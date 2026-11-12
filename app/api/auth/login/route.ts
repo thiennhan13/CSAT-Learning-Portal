@@ -4,16 +4,17 @@ import { isSameOrigin } from '@/lib/parents';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/service';
 import { authAttemptKeys, readLoginBody } from '@/lib/login-security';
-import { verifyLoginCaptcha } from '@/lib/login-captcha';
+import { requireLoginVerification } from '@/lib/login-captcha';
 const schema = z.object({ email: z.email().max(254).transform(v => v.toLowerCase()), password: z.string().min(1).max(128), captchaToken: z.string().max(2048).optional() }).strict();
 const reply = (body: object, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'private, no-store', ...(status === 429 ? { 'Retry-After': '900' } : {}) } });
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return reply({ error: 'Nguồn yêu cầu không hợp lệ.' }, 403);
   const input = schema.safeParse(await readLoginBody(request));
   if (!input.success) return reply({ error: 'Kiểm tra email và mật khẩu.' }, 422);
+  if (input.data.captchaToken !== undefined) return reply({ error: 'Quy trình đăng nhập đã cập nhật. Vui lòng tải lại trang.', code: 'LOGIN_VERIFICATION_REQUIRED' }, 403);
   try {
-    const captcha = await verifyLoginCaptcha(input.data.captchaToken, 'staff_login');
-    if (!captcha.ok) return reply({ error: captcha.error }, captcha.status);
+    const captcha = await requireLoginVerification(request);
+    if (!captcha.ok) return reply(captcha, captcha.status);
     const limit = await createAdminClient().rpc('consume_auth_attempt', authAttemptKeys(request, 'staff:' + input.data.email));
     if (limit.error) return reply({ error: 'Chưa đăng nhập được. Vui lòng thử lại.' }, 503);
     if (!limit.data) return reply({ error: 'Đã vượt quá số lượt đăng nhập cho phép với thông tin hoặc mạng đang sử dụng. Vui lòng chờ 15 phút rồi thử lại. Nếu cần hỗ trợ, hãy liên hệ CSAT.' }, 429);

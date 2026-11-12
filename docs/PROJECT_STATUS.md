@@ -34,7 +34,7 @@
 
 | Chức năng | Phạm vi hiện hành | Nghiệm thu còn lại |
 |---|---|---|
-| Quyền và đăng nhập | Tách admin/gia sư/Google phụ huynh tại proxy, API, RPC/RLS; giữ phiên, callback đúng vai trò; không reset CAPTCHA sau thành công | Phiên thật ba vai trò, sai cổng/trang con/API, khóa giữa phiên, refresh/logout và Google trùng nhân sự |
+| Quyền và đăng nhập | Tách admin/gia sư/Google phụ huynh tại proxy, API, RPC/RLS; giữ phiên, callback đúng vai trò. Gate Turnstile một lần trước khung login, proof phiên tab và cookie riêng; sai mật khẩu/đổi vai trò/reload không tạo lại widget | Nghiệm thu Auth/Google thật, máy riêng CF110200, khóa giữa phiên và refresh/logout trên môi trường được phép |
 | Phụ huynh | Google → số khớp → một con; trạng thái chưa khớp/đã có chủ/khóa; reader dùng quyền hiện hành | Gmail thứ hai, chuyển/khóa và tranh chấp trên Supabase thật |
 | UI phụ huynh | Palette đã duyệt, nền trắng, menu trái; lịch nộp ô vuông toàn ngang và ba số riêng; tiến độ pixel; bản đồ lớp mobile riêng | OJ/activity thật, dữ liệu dài/rỗng và phiên phụ huynh được phép |
 | CSATOJ | Exchange/receipt/accounts, mapping/grant revision, quota; tải theo vùng, giữ nội dung/nối trang và chặn phản hồi cũ; không polling | Kết nối thật, activity, hai contest, hạng lớp/contest, cursor, 429 và thu hồi |
@@ -56,6 +56,8 @@ Luồng/quyền ở [ARCHITECTURE](ARCHITECTURE.md), [PORTAL_ACCESS_AND_ROUTES](
 Backup đã phục hồi/đối soát và diễn tập trước thao tác; biên bản [DATABASE_REINITIALIZATION_20261104](DATABASE_REINITIALIZATION_20261104.md) giữ phạm vi và bằng chứng. Đây không phải quyền reset định kỳ.
 
 ## Bằng chứng kiểm chứng
+
+- **Xác minh đăng nhập một lần, local 12/11/2026, Node 24.22.1:** database/API 353/353 không skip, gồm PostgreSQL 17; API đăng nhập 29/29 kiểm lại sau chỉnh cookie và bổ sung đổi khóa/khác binding/không timeout. Repo 56/56, typecheck, lint strict và build placeholder đạt. Edge 185 kiểm tra trên build cuối: gate chung, hai vai trò, cookie thật từ route local, Auth có sẵn ba vai trò, hai API logout, tab mới/reload/back-cache, mất cookie/bộ nhớ bị chặn, retry cùng UUID, 429, giữ trường nhập, bàn phím/no-JS và 320–1440px sáng/tối; đã xem ảnh. Hồi quy quyền/giữ phiên/URL/đội ngũ 206 checks và HTTP SEO 17 trang/5 liên kết/9 alias/5 đường dẫn riêng đạt. Lần build đầu lỗi tiến trình CSS do cache .next local cũ; chuyển cache sang scratch và build sạch, sau đó build lặp đạt. CI chỉ cache npm, không cache .next hoặc cookie. Không đổi schema/env hoặc cấu hình Cloudflare. CF110200 trên máy riêng chưa tái hiện/kết luận; thêm sao chép metadata an toàn và runbook, chờ người dùng gửi log sau. CI/deployment kiểm riêng sau push; fixture không thay nghiệm thu Google/Cloudflare thật.
 
 - **Trang chủ/CI ngày 11/11, Node 24.22.1:** ghép carousel A/B/C/E/K và sơ đồ phụ huynh lên `ca7c774`, giữ đủ tám commit main mới. Repo **56/56**, database/API **352/352** không skip; typecheck, lint strict, build placeholder, guard **750 tệp/0 finding** đạt. Edge trên build tích hợp: **42 nhóm/32 bố cục/840 assertions**, gồm lướt vòng, poster/focus/resize/remount, sáng–tối 320–1440px và no-JS/in; HTTP 17 trang đạt. CI thêm nhóm trang chủ, push `codex/**` và hai tệp PostgreSQL thật còn thiếu (xóa tài khoản/fresh-start), đủ năm ca native. Kiểm YAML/coverage/pin SHA đạt. Phát hành qua main theo yêu cầu; CI/deployment hosted đối chiếu riêng theo SHA, không suy từ kiểm local.
 

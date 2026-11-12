@@ -13,7 +13,7 @@ export async function proxy(request: NextRequest) {
   if (path === '/privacy-policy' || path === '/enroll' || path === '/' || path === '/self-study' || path === '/free-resources' || path === '/achievements' || path === '/team' || path === '/posts' || /^\/posts\/[a-z0-9-]+$/.test(path) || path === '/roadmap' || /^\/roadmap\/(a|b|c|e|k|co-ban|nang-cao|advanced|basic|hsgqg|voi|prevoi|custom|tuy-chinh)$/.test(path) || path === '/sitemap.xml' || path === '/robots.txt' || path === '/llms.txt' || path === '/api/consultations' || path === '/api/consultations/status' || path === '/api/cron/monthly-reviews') {
     return NextResponse.next({ request })
   }
-  if (path === '/api/auth/login') {
+  if (path === '/api/auth/login' || path === '/api/auth/verification') {
     const response = NextResponse.next({ request })
     response.headers.set('Cache-Control', 'private, no-store')
     response.headers.set('X-Robots-Tag', 'noindex, noarchive')

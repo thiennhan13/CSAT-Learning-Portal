@@ -64,10 +64,19 @@ jobs:
         run: npm run build
       - name: Install Chromium for public smoke tests
         run: npx --no-install playwright install --with-deps chromium
-      - name: Login CAPTCHA lifecycle (synthetic widget and API)
+      - name: Login verification, tab session, cookie and retry (synthetic)
+        timeout-minutes: 4
         env:
           CSAT_BROWSER_CHANNEL: chromium
         run: node scripts/run-login-captcha-ui.cjs
+      - name: Preserve synthetic login failure report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, verified 2026-11-05
+        with:
+          name: login-verification-diagnostics-${{ github.run_id }}
+          path: scratch/login-captcha-qa/*.png
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Public pages, home carousel, navigation and no-JS smoke
         timeout-minutes: 8
         env:

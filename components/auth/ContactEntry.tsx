@@ -8,7 +8,7 @@ import { PublicHeader } from '@/components/marketing/PublicHeader';
 import { CodeIcon } from '@/components/marketing/PublicMotion';
 import { ParentLoginForm } from './ParentLoginForm';
 import { TutorLoginForm } from './TutorLoginForm';
-import type { LoginCaptchaConfig } from './LoginCaptcha';
+import { LoginVerificationGate, type LoginCaptchaConfig } from './LoginCaptcha';
 import './contact-entry.css';
 
 type EntryRole = 'parent' | 'tutor';
@@ -30,7 +30,8 @@ export function ContactEntry({ initialRole = 'parent', captcha }: { initialRole?
       </section>
       <section className="contact-entry-card" aria-label="Chọn kênh đăng nhập">
         <div className="contact-card-mark" aria-hidden="true"><Users/></div>
-        <h2>TRANG LIÊN LẠC</h2>
+        <h2 tabIndex={-1}>TRANG LIÊN LẠC</h2>
+        <LoginVerificationGate config={captcha}>
         <fieldset className="contact-role-switch">
           <legend className="sr-only">Bạn đăng nhập với vai trò nào?</legend>
           {(['parent', 'tutor'] as const).map(value => <label key={value} className={role === value ? 'is-selected' : ''}>
@@ -39,11 +40,12 @@ export function ContactEntry({ initialRole = 'parent', captcha }: { initialRole?
           </label>)}
         </fieldset>
         <div className="contact-entry-forms">
-          <div id="entry-parent" hidden={role !== 'parent'}><p className="contact-form-intro">Theo dõi nhận xét, nội dung học và học phí của con.</p><ParentLoginForm captcha={captcha} active={role === 'parent'}/></div>
-          <div id="entry-tutor" hidden={role !== 'tutor'}><p className="contact-form-intro">Dành cho gia sư và quản trị viên của trung tâm.</p><TutorLoginForm captcha={captcha} active={role === 'tutor'}/></div>
+          <div id="entry-parent" hidden={role !== 'parent'}><p className="contact-form-intro">Theo dõi nhận xét, nội dung học và học phí của con.</p><ParentLoginForm/></div>
+          <div id="entry-tutor" hidden={role !== 'tutor'}><p className="contact-form-intro">Dành cho gia sư và quản trị viên của trung tâm.</p><TutorLoginForm/></div>
         </div>
+        </LoginVerificationGate>
         <p className="contact-entry-help">Cần hỗ trợ? <a href={publicZaloUrl} target="_blank" rel="noopener noreferrer">Nhắn CSAT qua Zalo ↗</a></p>
-        <noscript><style>{'.contact-entry-forms,.contact-role-switch{display:none!important}'}</style><p>Vui lòng bật JavaScript để đăng nhập, hoặc liên hệ CSAT để được hỗ trợ.</p></noscript>
+        <noscript><style>{'.contact-entry-forms,.contact-role-switch,[data-login-verification]{display:none!important}'}</style><p>Vui lòng bật JavaScript để đăng nhập, hoặc liên hệ CSAT để được hỗ trợ.</p></noscript>
       </section>
     </main>
   </div>;

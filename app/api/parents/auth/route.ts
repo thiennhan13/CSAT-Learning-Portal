@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/service';
 import { authAttemptKeys, readLoginBody } from '@/lib/login-security';
-import { verifyLoginCaptcha } from '@/lib/login-captcha';
+import { requireLoginVerification } from '@/lib/login-captcha';
 import { isSameOrigin } from '@/lib/parents';
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'private, no-store', ...(status === 429 ? { 'Retry-After': '900' } : {}) } });
 export async function POST(request: Request) {
@@ -11,8 +11,9 @@ export async function POST(request: Request) {
   const input = z.object({ captchaToken: z.string().max(2048).optional() }).strict().safeParse(await readLoginBody(request));
   if (!input.success) return json({ error: 'Yêu cầu không hợp lệ.' }, 422);
   try {
-    const captcha = await verifyLoginCaptcha(input.data.captchaToken, 'parent_login');
-    if (!captcha.ok) return json({ error: captcha.error }, captcha.status);
+    if (input.data.captchaToken !== undefined) return json({ error: 'Quy trình đăng nhập đã cập nhật. Vui lòng tải lại trang.', code: 'LOGIN_VERIFICATION_REQUIRED' }, 403);
+    const captcha = await requireLoginVerification(request);
+    if (!captcha.ok) return json(captcha, captcha.status);
     const keys = authAttemptKeys(request, 'google-start');
     const budget = await createAdminClient().rpc('consume_auth_attempt', { ...keys, p_identity: keys.p_source });
     if (budget.error) return json({ error: 'Chưa mở được đăng nhập.' }, 503);

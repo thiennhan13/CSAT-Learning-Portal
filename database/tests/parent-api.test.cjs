@@ -64,7 +64,7 @@ function load(relative,s) {
     if(name==='next/navigation') return {redirect: url => {throw new Error('redirect:'+url);}};
     if(name==='@/lib/parent-auth') return load('lib/parent-auth.ts',s);
     if(name==='next/server') return {NextResponse:{json:(body,init)=>Response.json(body,init),redirect:url=>Response.redirect(url,307)}};
-    if(name==='next/headers') return {cookies:async()=>({set:(...args)=>s.cookies.push(args),get:name=>s.cookieValues?.[name]?{value:s.cookieValues[name]}:undefined})};
+    if(name==='next/headers') return {cookies:async()=>({set:(...args)=>{s.cookies.push(args);(s.cookieValues ||= {})[args[0]]=args[1];},get:name=>s.cookieValues?.[name]?{value:s.cookieValues[name]}:undefined})};
     if(name==='@/lib/supabase/server') return {createClient:async()=>client(s)};
     if(name==='@/lib/supabase/service') return {createAdminClient:()=>{s.calls.push({name:'service'});return client(s);}};
     if(name==='@/lib/rate-limit') return {rateLimit:()=>({success:!s.limited}),getClientIp:()=> '127.0.0.1'};
@@ -79,7 +79,7 @@ const manage = 'app/api/admin/parents/route.ts';
 const login = 'app/api/parents/auth/route.ts';
 const password = 'app/api/parents/password/route.ts';
 const createBody = {action:'create',name:'Parent',phone:'0912 345 678',studentIds:[id(11)]};
-function post(route,s,body,origin='https://portal.test') { return load(route,s).POST(new Request('https://portal.test/api',{method:'POST',headers:{'Content-Type':'application/json',...(origin?{origin}:{})},body:JSON.stringify(body)})); }
+function post(route,s,body,origin='https://portal.test',headers={}) { return load(route,s).POST(new Request('https://portal.test/api',{method:'POST',headers:{'Content-Type':'application/json',...(origin?{origin}:{}),...headers},body:JSON.stringify(body)})); }
 const did = (s,name) => s.calls.filter(c=>c.name===name);
 
 function captchaConfig(t) {
@@ -95,16 +95,16 @@ test('login CAPTCHA fails closed on configuration errors and protects secret fro
  assert.deepEqual(captcha.loginCaptchaPresentation(),{enabled:true,siteKey:'synthetic-sitekey'});
  for(const flag of ['true','typo']){
   process.env.TURNSTILE_LOGIN_ENABLED=flag;process.env.TURNSTILE_SECRET_KEY='';
-  assert.equal((await captcha.verifyLoginCaptcha('token','parent_login',fetcher)).status,503);
+  assert.equal((await captcha.verifyLoginCaptcha('token','login_page',fetcher)).status,503);
   assert.deepEqual(captcha.loginCaptchaPresentation(),{enabled:true,siteKey:''});
  }
  process.env.TURNSTILE_LOGIN_ENABLED='false';
- assert.deepEqual(await captcha.verifyLoginCaptcha(undefined,'parent_login',fetcher),{ok:true});assert.equal(calls,0);
+ assert.deepEqual(await captcha.verifyLoginCaptcha(undefined,'login_page',fetcher),{ok:true});assert.equal(calls,0);
 });
 
 test('login CAPTCHA validates hostname/action/expiry and fails safely on network or malformed responses',async t=>{
  const {verifyLoginCaptcha}=captchaConfig(t);
- const valid={success:true,hostname:'portal.test',action:'parent_login',challenge_ts:new Date().toISOString()};
+ const valid={success:true,hostname:'portal.test',action:'login_page',challenge_ts:new Date().toISOString()};
  let calls=0;
  const fetcher=async(url,options)=>{
   calls++;assert.equal(url,'https://challenges.cloudflare.com/turnstile/v0/siteverify');
@@ -112,13 +112,13 @@ test('login CAPTCHA validates hostname/action/expiry and fails safely on network
   assert.equal(options.cache,'no-store');assert.equal(options.redirect,'error');assert.ok(options.signal);
   return Response.json(valid);
  };
- for(const token of [undefined,'','x'.repeat(2049)])assert.equal((await verifyLoginCaptcha(token,'parent_login',fetcher)).status,403);
- assert.equal(calls,0);assert.deepEqual(await verifyLoginCaptcha('synthetic-token','parent_login',fetcher),{ok:true});
- for(const result of [null,{...valid,success:false},{...valid,hostname:'attacker.test'},{...valid,action:'staff_login'},{...valid,challenge_ts:'invalid'},{...valid,challenge_ts:new Date(Date.now()-301000).toISOString()}]){
-  assert.equal((await verifyLoginCaptcha('synthetic-token','parent_login',async()=>Response.json(result))).status,403);
+ for(const token of [undefined,'','x'.repeat(2049)])assert.equal((await verifyLoginCaptcha(token,'login_page',fetcher)).status,403);
+ assert.equal(calls,0);assert.deepEqual(await verifyLoginCaptcha('synthetic-token','login_page',fetcher),{ok:true});
+ for(const result of [null,{...valid,success:false},{...valid,hostname:'attacker.test'},{...valid,action:'wrong_action'},{...valid,challenge_ts:'invalid'},{...valid,challenge_ts:new Date(Date.now()-301000).toISOString()}]){
+  assert.equal((await verifyLoginCaptcha('synthetic-token','login_page',async()=>Response.json(result))).status,403);
  }
  for(const fail of [async()=>{throw Error('timeout');},async()=>new Response('unavailable',{status:503}),async()=>new Response('not JSON')]){
-  assert.equal((await verifyLoginCaptcha('synthetic-token','parent_login',fail)).status,503);
+  assert.equal((await verifyLoginCaptcha('synthetic-token','login_page',fail)).status,503);
  }
 });
 
@@ -130,19 +130,65 @@ test('official CAPTCHA test keys cannot be used on a deployed hostname',async t=
  process.env.VERCEL_ENV='production';assert.equal(captcha.loginCaptchaPresentation().siteKey,'');
 });
 
-test('both login endpoints reject invalid/replayed CAPTCHA before Auth, database or cookies',async t=>{
+test('verification bootstrap, idempotency, proof binding, logout and both login endpoints',async t=>{
+ const captcha=captchaConfig(t),route='app/api/auth/verification/route.ts';
+ const previousFetch=global.fetch;t.after(()=>{global.fetch=previousFetch;});
+ let verifies=0;
+ global.fetch=async(url,options)=>{
+  verifies++;assert.equal(JSON.parse(options.body).idempotency_key,id(80));
+  return Response.json({success:true,hostname:'portal.test',action:'login_page',challenge_ts:new Date().toISOString()});
+ };
+ const s=state({targetUser:{id:id(1),app_metadata:{role:'admin'}}});
+ const payload={action:'verify',captchaToken:'synthetic-token',requestId:id(80)};
+ assert.equal((await post(route,s,payload)).status,409);assert.equal(verifies,0);assert.equal(s.calls.length,0);
+ let response=await post(route,s,{action:'status'});
+ assert.equal((await response.json()).verified,false);assert.match(response.headers.get('cache-control'),/private, no-store/);
+ const cookie=s.cookies[0];assert.equal(cookie[0],'csat_login_binding');assert.match(cookie[1],/^[a-f0-9]{64}$/);
+ assert.deepEqual(cookie[2],{httpOnly:true,secure:true,sameSite:'strict',path:'/'});
+ response=await post(route,s,payload);assert.equal(response.status,200);
+ const {proof}=await response.json();assert.ok(proof);assert.equal(verifies,1);
+ assert.equal((await (await post(route,s,payload)).json()).proof,proof,'Response-loss retry is deterministic');
+ const headers={'X-CSAT-Login-Verification':proof};
+ assert.equal((await (await post(route,s,{action:'status'},'https://portal.test',headers)).json()).verified,true);
+ const before=verifies;
+ for(const [endpoint,body] of [[login,{}],['app/api/auth/login/route.ts',{email:'staff@example.test',password:'synthetic-only'}]]){
+  assert.equal((await post(endpoint,s,body,'https://portal.test',headers)).status,200);
+  assert.equal((await post(endpoint,s,{...body,captchaToken:'legacy'},'https://portal.test',headers)).status,403);
+  for(const invalid of ['',proof.slice(0,-1)+(proof.endsWith('a')?'b':'a'),'x'.repeat(5000)]){
+   const other=state({cookieValues:{...s.cookieValues}});
+   const r=await post(endpoint,other,body,'https://portal.test',{'X-CSAT-Login-Verification':invalid});
+   assert.equal(r.status,403);assert.equal((await r.json()).code,'LOGIN_VERIFICATION_REQUIRED');assert.equal(other.calls.length,0);
+  }
+  const other=state();assert.equal((await post(endpoint,other,body,'https://portal.test',headers)).status,403);
+  assert.equal((await post(endpoint,state(),body,'https://foreign.test',headers)).status,403);
+ }
+ assert.equal(verifies,before,'Login and status never call Cloudflare');
+ const copied=state({cookieValues:{csat_login_binding:'b'.repeat(64)}});
+ assert.equal((await post(login,copied,{},'https://portal.test',headers)).status,403,'Proof cannot move to another browser binding');
+ const originalSecret=process.env.TURNSTILE_SECRET_KEY;
+ process.env.TURNSTILE_SECRET_KEY='rotated-synthetic-secret';
+ assert.equal((await post(login,s,{},'https://portal.test',headers)).status,403,'Secret rotation invalidates proof');
+ process.env.TURNSTILE_SECRET_KEY=originalSecret;
+ const clock=Date.now;t.after(()=>{Date.now=clock;});Date.now=()=>clock()+7*86400000;
+ assert.equal((await post(login,s,{},'https://portal.test',headers)).status,200,'Tab proof has no fixed timeout');Date.now=clock;
+ const firstBinding=s.cookieValues.csat_login_binding;
+ await post(route,s,{action:'status'});assert.equal(s.cookieValues.csat_login_binding,firstBinding,'New tab bootstrap cannot rotate shared binding');
+ await post('app/api/parents/logout/route.ts',s,{});
+ assert.equal((await (await post(route,s,{action:'status'},'https://portal.test',headers)).json()).verified,false);
+ assert.notEqual(s.cookieValues.csat_login_binding,firstBinding,'Logout invalidates all old tab proofs');
+ assert.equal((await post(route,state(),payload,'https://foreign.test')).status,403);
+ assert.equal((await post(route,state(),{...payload,requestId:'bad'})).status,422);
+ assert.equal((await post(route,state(),{...payload,captchaToken:'x'.repeat(5000)})).status,422);
+});
+
+test('verification failures never issue proof, bypass limits or mutate Auth cookies',async t=>{
  captchaConfig(t);const previousFetch=global.fetch;t.after(()=>{global.fetch=previousFetch;});
- for(const [route,body,action] of [[login,{},'parent_login'],['app/api/auth/login/route.ts',{email:'staff@example.test',password:'synthetic-only'},'staff_login']]){
-  let verifies=0;
-  global.fetch=async()=>{verifies++;return Response.json({success:verifies===1,hostname:'portal.test',action,challenge_ts:new Date().toISOString()});};
-  let s=state({targetUser:{id:id(1),app_metadata:{role:'admin'}}});
-  assert.equal((await post(route,s,body)).status,403);assert.equal(s.calls.length,0);assert.equal(verifies,0);
-  s=state({targetUser:{id:id(1),app_metadata:{role:'admin'}}});
-  assert.equal((await post(route,s,{...body,captchaToken:'synthetic-token'})).status,200);
-  if(action==='staff_login')assert.deepEqual(did(s,'login')[0].payload,body);
-  s=state();assert.equal((await post(route,s,{...body,captchaToken:'synthetic-token'})).status,403);
-  assert.equal(s.calls.length,0);assert.equal(s.cookies.length,0);
-  s=state();assert.equal((await post(route,s,{...body,captchaToken:'synthetic-token'},'https://attacker.test')).status,403);assert.equal(verifies,2);
+ const route='app/api/auth/verification/route.ts',payload={action:'verify',captchaToken:'synthetic-token',requestId:id(80)};
+ for(const [overrides,status] of [[{rpcData:false},429],[{rpcError:{}},503],[{},403]]){
+  const s=state({...overrides,cookieValues:{csat_login_binding:'a'.repeat(64)}});
+  global.fetch=async()=>Response.json({success:false});
+  const response=await post(route,s,payload);assert.equal(response.status,status);assert.equal((await response.json()).proof,undefined);
+  assert.equal(did(s,'login').length,0);assert.equal(did(s,'oauth').length,0);assert.equal(s.cookies.length,0);
  }
 });
 
@@ -222,7 +268,7 @@ test('parent phone claim is authenticated, bounded and does not reveal owner ide
 test('logout ends the local Supabase session and clears obsolete lookup cookies',async()=>{
  const s=state();assert.equal((await post('app/api/parents/logout/route.ts',s,{})).status,200);
  assert.deepEqual(did(s,'logout')[0].payload,{scope:'local'});
- assert.deepEqual(s.cookies.map(c=>c[0]).sort(),['csat_parent_lookup','parent_session']);
+ assert.deepEqual(s.cookies.map(c=>c[0]).sort(),['csat_login_binding','csat_parent_lookup','parent_session']);
  assert.ok(s.cookies.every(c=>c[2].maxAge===0));
  assert.equal((await post('app/api/parents/logout/route.ts',state({logoutError:{message:'offline'}}),{})).status,503);
 });

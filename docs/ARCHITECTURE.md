@@ -85,7 +85,7 @@ Buổi dùng chung giữ `tutor_removed`/`attendance_removed` và chứng cứ r
 
 `proxy.ts` refresh cookie và giữ cookie trên redirect. Phiên còn hợp lệ mở `/login`, kể cả `?role=tutor`, sẽ về đúng cổng; query chỉ chọn form cho khách. Đăng xuất kiểm Origin và kết thúc phiên trên thiết bị hiện tại.
 
-Google phụ huynh dùng Supabase SSR/PKCE: API auth kiểm Turnstile/budget → callback đổi code → xác định cổng theo vai trò. `parentSession()` xác thực Auth và `parent_access`; nhập số gọi `claim_parent_phone`. `parent_accounts.phone` là nguồn khớp, `parent_student_links` và `parent_identity_links` cưỡng chế một–một. Admin nhập/sửa qua `admin_save_student`/`admin_save_parent`; chuyển/khóa có revision/lý do/audit.
+Google phụ huynh dùng Supabase SSR/PKCE: gate xác minh Turnstile một lần → API auth kiểm proof phiên tab/budget → callback đổi code → xác định cổng theo vai trò. `parentSession()` xác thực Auth và `parent_access`; nhập số gọi `claim_parent_phone`. `parent_accounts.phone` là nguồn khớp, `parent_student_links` và `parent_identity_links` cưỡng chế một–một. Admin nhập/sửa qua `admin_save_student`/`admin_save_parent`; chuyển/khóa có revision/lý do/audit.
 
 Migration 30 tạo identity/contact atomic; 33 siết vai trò hiện hành ở RPC/RLS. Lookup/provisioning lịch sử đã bị thu hồi. [Mô hình danh tính](PARENT_IDENTITY_DATABASE_DESIGN.md).
 
@@ -157,7 +157,7 @@ Public catalog tại `lib/public-courses.ts`, nội dung roadmap/outcomes và pu
 
 Giữ Archivo; CSS public trong scope public, Portal có layout/palette riêng và nền phụ huynh trắng. Media tối ưu được chọn; prototype/log/ảnh QA ngoài runtime/Git. Listener/observer/rAF dọn khi unmount; giữ bàn phím/reduced motion/no-JS theo tính năng. [Design system](PUBLIC_UI_DESIGN_SYSTEM.md).
 
-Turnstile chỉ ở login, server Siteverify kiểm token/hostname/action. CSP Report-Only; Bot Protection Log theo quyết định hiện hành. Không tự enforce/nới quyền. [Bảo mật](../.github/SECURITY.md), [CAPTCHA](LOGIN_CAPTCHA.md).
+Turnstile chỉ ở login, gate chung `login_page` chiếm khung trước khi mở form. `/api/auth/verification` kiểm Siteverify token/hostname/action; proof HMAC dẫn xuất khóa theo mục đích, gắn cookie HttpOnly phiên và sessionStorage tab. Hai API Auth kiểm proof, không gọi Cloudflare lại. Logout xóa binding, không đổi tuổi phiên Supabase; không thêm schema/env. CSP Report-Only; Bot Protection Log theo quyết định hiện hành. Không tự enforce/nới quyền. [Bảo mật](../.github/SECURITY.md), [CAPTCHA và giới hạn phiên tab](LOGIN_CAPTCHA.md).
 
 **Luồng đã phát hành 36:** trigger `registration_notification` trên đơn mới dựng payload văn bản với ba Gmail cố định, Reply-To khách nếu có; không backfill hoặc thay payload legacy. `/api/consultations` gọi `sendConsultationEmail` trong Next `after()` sau xác nhận lưu. Module server-only kiểm Production/cờ/key trước khi claim; RPC cũ giữ lease, payload/sender đóng băng, tối đa ba lần trong 23 giờ và khóa Resend ổn định. Lỗi gửi không thay kết quả tiếp nhận đơn.
 

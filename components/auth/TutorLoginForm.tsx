@@ -6,10 +6,10 @@ import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AlertCircle, Users, LogIn, Eye, EyeOff } from 'lucide-react';
-import { useLoginCaptcha, type LoginCaptchaConfig } from './LoginCaptcha';
+import { useLoginVerification } from './LoginCaptcha';
 
-export function TutorLoginForm({ captcha, active = true }: { captcha?: LoginCaptchaConfig; active?: boolean }) {
-  const verification = useLoginCaptcha(captcha, active, 'staff_login');
+export function TutorLoginForm() {
+  const verification = useLoginVerification();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -26,8 +26,9 @@ export function TutorLoginForm({ captcha, active = true }: { captcha?: LoginCapt
     setLoading(true);
 
     try {
-      const response = await fetch('/api/auth/login', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, captchaToken: verification.token }) });
+      const response = await fetch('/api/auth/login', { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json', ...verification.headers }, body: JSON.stringify({ email, password }) });
       const result = await response.json();
+      if (result.code === 'LOGIN_VERIFICATION_REQUIRED') verification.invalidate();
       if (!response.ok) throw new Error(result.error || 'Chưa đăng nhập được.');
       window.location.replace(result.redirectUrl);
     } catch (err: unknown) {
@@ -40,7 +41,6 @@ export function TutorLoginForm({ captcha, active = true }: { captcha?: LoginCapt
       } else {
         setError('Đã xảy ra lỗi không xác định.');
       }
-      verification.reset();
       setLoading(false);
     }
   };
@@ -103,7 +103,6 @@ export function TutorLoginForm({ captcha, active = true }: { captcha?: LoginCapt
         </div>
       )}
 
-      {verification.widget}
       <button
         type="submit"
         aria-busy={loading}

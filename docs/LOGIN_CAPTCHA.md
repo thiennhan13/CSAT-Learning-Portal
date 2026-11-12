@@ -1,58 +1,69 @@
-# CAPTCHA chỉ cho đăng nhập
+# Xác minh trước khi đăng nhập
 
-## Phạm vi đã duyệt
+## Phạm vi và cấu hình
 
-Cloudflare Turnstile bảo vệ hai form ở `/login`: phụ huynh (`parent_login`) và gia sư/admin (`staff_login`). Một widget Cloudflare dùng chung, action khác nhau. Không thêm CAPTCHA vào đăng ký/tư vấn, trang công khai, tra cứu đang có phiên hoặc API nghiệp vụ khác. Không tạo bảng/migration. Mã local kiểm CAPTCHA trước khi bắt đầu Google OAuth; bước nhập số để liên kết không thêm CAPTCHA. SEC-02 vẫn mở vì Google không xác minh phone tự khai.
+Turnstile xác minh một lần ở `/login`, action `login_page`, trước khi mở khung chọn vai trò và đăng nhập phụ huynh/gia sư/admin. Không thêm CAPTCHA vào đăng ký/tư vấn, trang công khai hoặc nghiệp vụ đang có phiên. Không thêm bảng, migration hoặc biến môi trường. SEC-02 vẫn mở vì Google không xác minh số điện thoại tự khai. Bằng chứng theo môi trường ở [PROJECT_STATUS](PROJECT_STATUS.md).
 
-Đã phát hành; phạm vi bằng chứng và phần nghiệm thu còn chờ ở [PROJECT_STATUS](PROJECT_STATUS.md). Bot Protection Log là lớp độc lập.
+Cloudflare → Turnstile → widget **CSAT Portal Login**: Managed, pre-clearance Disabled. Hostname **portal.csatoj.vn**, không giao thức/đường dẫn; không thêm toàn bộ vercel.app, preview ngẫu nhiên hoặc localhost vào widget production.
 
-## Chủ tài khoản chuẩn bị
-
-1. Cloudflare dashboard → **Turnstile → Add widget**.
-2. Widget name: **CSAT Portal Login**.
-3. Hostnames: **portal.csatoj.vn**, không kèm giao thức hoặc đường dẫn. Không thêm toàn bộ `vercel.app`, hostname preview ngẫu nhiên hay localhost vào widget production.
-4. Mode: **Managed**. Pre-clearance: **No/Disabled**; không cần cookie `cf_clearance` cho ứng dụng này.
-5. Tạo widget; giữ Site Key và Secret Key. Không cần đổi DNS/hosting, không cần Cloudflare API token hoặc cung cấp quyền tài khoản cho agent.
-6. Vercel → project `cty-gia-dinh-csat` → Environment Variables → **Production**:
+Vercel → project **csat-learning-portal** → Environment Variables → Production:
 
 | Biến | Giá trị |
 |---|---|
-| `TURNSTILE_SITE_KEY` | Site Key của widget, được phép hiển thị trong trình duyệt |
-| `TURNSTILE_SECRET_KEY` | Secret Key, chỉ server; nhập trực tiếp vào Vercel, không gửi chat/Git |
-| `TURNSTILE_LOGIN_ENABLED` | `true` sau khi hai khóa trên đã lưu |
-| `APP_ORIGIN` | Giữ `https://portal.csatoj.vn`; server dùng hostname này để đối chiếu kết quả xác minh |
+| `TURNSTILE_SITE_KEY` | Site Key được phép hiển thị trong trình duyệt |
+| `TURNSTILE_SECRET_KEY` | Secret Key chỉ server; không gửi chat/Git |
+| `TURNSTILE_LOGIN_ENABLED` | `true` sau khi lưu hai khóa |
+| `APP_ORIGIN` | `https://portal.csatoj.vn` để kiểm hostname |
 
-Không thêm tiền tố `NEXT_PUBLIC_` cho secret. Site Key được truyền có chọn lọc từ server vào trang đăng nhập, không cần thêm một biến NEXT_PUBLIC khác. Cấu hình mới cần deployment mới; không chỉ redeploy bản mã cũ rồi coi CAPTCHA đã hoạt động. Chỉ phát hành đúng phạm vi được chủ trung tâm cho phép.
+Không thêm NEXT_PUBLIC cho secret. Trang chỉ nhận `{enabled, siteKey}`. Bật nhưng thiếu/sai cấu hình thì chặn đăng nhập; tắt rõ bằng false hoặc chưa cấu hình giữ luồng không CAPTCHA. Đổi cấu hình cần deployment mới, không tự tắt bảo vệ khi gặp lỗi.
 
-Preview/local dùng cấu hình riêng và [test keys chính thức](https://developers.cloudflare.com/turnstile/troubleshooting/testing/), không dùng dữ liệu thật. Test keys chỉ được mã chấp nhận khi APP_ORIGIN là loopback và không phải Vercel Production; không có cờ bypass trong request. QA tự động dùng widget/API giả và chặn mạng ngoài, không giải CAPTCHA thật.
+Local dùng cấu hình riêng và [test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/), chỉ chấp nhận trên loopback ngoài Vercel Production. QA tự động dùng widget/API giả, không giải challenge thật hoặc dùng tài khoản thật.
 
-## Cách hoạt động và giới hạn
+## Luồng và phiên
 
-- Trang đăng nhập đọc cấu hình phía server; chỉ truyền `{enabled, siteKey}`. Bật nhưng thiếu/sai cấu hình thì không cho đăng nhập, không âm thầm bỏ qua CAPTCHA. Tắt rõ bằng `false` hoặc chưa cấu hình thì giữ luồng trước đó.
-- Script chính thức tải theo nhu cầu khi form đăng nhập đang hoạt động. Chuyển vai trò gỡ widget cũ, giữ trường nhập và bỏ token cũ. Compact khi form hẹp, flexible khi đủ chỗ; đổi kích thước qua ngưỡng tạo lại xác minh.
-- Token được gửi riêng trong `captchaToken`. API kiểm Origin/body/schema trước; sau đó Siteverify, `success`, đúng hostname và action, thời gian phát hành hợp lệ. Timeout 5 giây/lỗi dịch vụ trả 503; token thiếu/sai/replay trả lỗi xác minh. Không tạo phiên/cookie hoặc gọi nghiệp vụ đăng nhập trước khi xác minh đạt.
-- Chỉ secret và token được gửi đến Siteverify; không gửi email, mật khẩu, số điện thoại hay hồ sơ học sinh, không ghi token vào log/database/URL. Script Cloudflare vẫn xử lý tín hiệu trình duyệt theo chính sách riêng của dịch vụ.
-- Xác minh đạt mới đi tiếp rate limit/Auth/RPC hiện có. Giữ body limit 4 KiB, cookie riêng tư và budget đăng nhập chung. Token chỉ dùng một lần; mọi lần gửi xong đều reset để lần thử lại có token mới. Trường nhập được giữ. Lỗi tải có nút thử lại và liên hệ CSAT; không JS dùng liên hệ, không có luồng đăng nhập bỏ CAPTCHA.
-- CSP Report-Only thêm đúng origin `https://challenges.cloudflare.com` cho script/frame, không wildcard. Chưa enforce CSP.
-- Bảo vệ ở hai API ứng dụng, không thay cấu hình CAPTCHA của Supabase Auth hay khả năng gọi Auth trực tiếp bằng SDK. Không bật thêm Supabase CAPTCHA cho cùng token đã được Siteverify tiêu thụ; tích hợp CAPTCHA cấp Auth cần thiết kế và nghiệm thu riêng. RLS/quyền/hồ sơ hoạt động vẫn là ranh giới dữ liệu.
-- CAPTCHA giảm tự động hóa, không xác minh sở hữu số điện thoại. Không thay DDoS protection/rate limit và không đảm bảo loại bỏ mọi bot.
+1. `POST /api/auth/verification` với `{action:'status'}` khởi tạo/kiểm cookie phiên. Widget che toàn bộ khung form và lựa chọn vai trò; liên hệ hỗ trợ vẫn hiện.
+2. Một widget `login_page` trả token; client tháo widget và gửi ngay `{action:'verify', captchaToken, requestId}`. Server kiểm Origin, schema/body 4 KiB, cookie, budget DB và Siteverify: success, hostname/action, thời hạn, timeout 5 giây. Chỉ token, secret và UUID gửi Cloudflare.
+3. Server cấp proof HMAC theo mục đích riêng, dẫn xuất từ secret Turnstile hiện có, gắn cookie `csat_login_binding`: host-only, HttpOnly, Secure trên HTTPS, SameSite=Strict, path=/, cookie phiên không Max-Age. Client xác nhận cookie được giữ rồi lưu proof riêng tab trong sessionStorage và mở khung.
+4. Hai API đăng nhập nhận `X-CSAT-Login-Verification`, kiểm chữ ký/binding tại server, không gọi Siteverify. Giữ Origin, budget, Auth, vai trò và kiểm hồ sơ gia sư hoạt động. UI cũ gửi captchaToken nhận `LOGIN_VERIFICATION_REQUIRED` yêu cầu tải lại.
+5. Retry mạng giữ cùng token/request ID, dùng `idempotency_key` của Siteverify. Không tự gửi lại thông tin đăng nhập. Token bị từ chối cần challenge mới; lỗi mạng/503 có thể thử lại xác nhận. Cookie/bộ nhớ phiên bị chặn hiển thị hướng dẫn, không bỏ qua kiểm tra.
 
-## Kiểm chứng và phát hành
+Xác minh có hiệu lực theo phiên tab, **không giới hạn giờ**. Reload, đổi vai trò, resize, nhập sai, lỗi Google hoặc 429 giữ kết quả, không tạo widget mới. Người có phiên Auth hợp lệ đi thẳng cổng của mình. Không thay cookie hoặc tuổi phiên Supabase.
 
-### Mã hỗ trợ và log trình duyệt
+Tab mới không có proof phải xác minh. Trình duyệt có thể phục hồi sessionStorage sau đóng/crash hoặc sao chép khi nhân đôi/mở tab có opener; không thể bảo đảm phát hiện chính xác lúc đóng tab. Liên kết mở tab dùng noopener. Cả hai API đăng xuất xóa binding, vô hiệu hóa proof cũ của mọi tab; tab khác kiểm lại khi trở về hoặc gọi Auth. Đổi secret cũng vô hiệu hóa proof.
 
-Bản sửa local hiển thị mã dưới widget: `CF-200500` là ví dụ mã sáu chữ số Cloudflare thực trả về, không suy đoán mã từ ảnh. Lỗi ứng dụng dùng mã riêng: `CSAT-LOAD` (tải script/API không thành công), `CSAT-CONFIG` (thiếu cấu hình widget), `CSAT-RENDER` (khởi tạo widget lỗi), `CSAT-TIMEOUT` (hết thời gian tương tác), `CSAT-WIDGET` (callback không có mã Cloudflare hợp lệ).
+Không lưu mật khẩu/email/hồ sơ hoặc token Cloudflare vào storage/log/URL. Khi mất xác minh, giữ trường nhập trong bộ nhớ trang và quay lại gate. Không JS dùng liên hệ hỗ trợ. Endpoint phản hồi private/no-store; trạng thái thêm Vary Cookie/header; client fetch no-store. Không dùng cache dùng chung cho phiên.
 
-Console trình duyệt ghi warning `[CSAT Turnstile]` với đúng `{code, action}`; một mã chỉ ghi một lần trong mỗi lần khởi tạo/thử lại. Không ghi token, site key, secret, URL, email, mật khẩu hoặc payload lỗi thô. Chỉ mã Cloudflare đúng sáu chữ số được đưa vào thông báo/log. Không thêm endpoint thu thập log hoặc gửi log trình duyệt lên Vercel. Khi hỗ trợ từ xa, lấy mã người dùng nhìn thấy hoặc warning này; `staff_login` là tên action cho gia sư/admin, không phải role tài khoản.
+Loader dùng sự kiện script load, không gọi `turnstile.ready()` với async/defer. Widget/observer/callback dọn khi token được chuyển sang bước xác nhận hoặc rời trang. Focus chuyển tới tiêu đề khung sau xác minh.
 
-Lỗi xóa token, khóa nút đăng nhập; thử lại giữ trường nhập, xóa mã cũ và xác minh lại. Thành công tự động từ widget cũng xóa thông báo lỗi. Việc thêm mã giúp chẩn đoán, không tự khắc phục lỗi kết nối Cloudflare trên thiết bị. [Quy ước callback và mã lỗi](https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/).
+CSP Report-Only chỉ cho origin challenges.cloudflare.com ở script/frame; chưa enforce. Bảo vệ tại API ứng dụng không thay cấu hình Supabase CAPTCHA hoặc khả năng gọi Auth trực tiếp bằng SDK. Không bật CAPTCHA Supabase bằng cùng token đã dùng Siteverify. RLS/quyền/trạng thái hồ sơ vẫn là ranh giới dữ liệu. CAPTCHA không chứng minh sở hữu số điện thoại và không thay rate limit/DDoS protection.
 
-Bộ API kiểm cấu hình thiếu, props không có secret, hostname/action/thời hạn, network/JSON lỗi, test key trên hostname triển khai, replay và Origin sai. Runner `scripts/run-login-captcha-ui.cjs` kiểm hai vai trò, chỉ tải ở login, dữ liệu sau lỗi, reset/expiry/retry, no-JS và responsive bằng widget/API giả; chạy trong CI. Số liệu kiểm chứng tại PROJECT_STATUS.
+## Log và hỗ trợ máy gặp lỗi
 
-Sau khi chủ tài khoản lưu cấu hình và phát hành mã mới: kiểm Managed widget thật trên tên miền, xác minh cho cả hai vai trò bằng tài khoản được phép; sai token/thiếu token phải bị chặn, lỗi mật khẩu/số liên hệ phải cho thử lại; theo dõi Turnstile Analytics theo action. Không dùng học sinh/học phí thật làm fixture hoặc ghi credential vào báo cáo.
+Console ghi `[CSAT Turnstile]` với `{code, action}`; mỗi mã chỉ ghi một lần mỗi lần khởi tạo/thử lại. Chỉ mã Cloudflare sáu chữ số hợp lệ được hiển thị với tiền tố CF-. Không ghi token, secret, URL đầy đủ, email, mật khẩu hoặc callback thô. Server chỉ ghi request ID và mã lọc khi Siteverify thất bại.
 
-Loader khởi tạo API sau sự kiện script load; không gọi `ready()` với script async/defer. Fixture kiểm riêng giới hạn này để ngăn lỗi khởi tạo widget tái diễn.
+Nút **Sao chép thông tin hỗ trợ** lấy code, stage, request ID nếu có, thời điểm, origin/path không query/hash và phiên bản quy trình. Nếu clipboard bị chặn, có ô văn bản để sao chép thủ công. Không có endpoint thu log trình duyệt.
 
-Nếu sự cố, ưu tiên sửa hostname/key, mạng/CSP và kiểm status dịch vụ. Việc tắt `TURNSTILE_LOGIN_ENABLED` trên production làm giảm bảo vệ, chỉ thực hiện khi chủ trung tâm duyệt; cần deployment mới. Dù tắt, Origin và rate limit DB vẫn giữ nguyên.
+| Mã ứng dụng | Ý nghĩa |
+|---|---|
+| CSAT-CONFIG / CSAT-LOAD / CSAT-RENDER | Cấu hình, tải script/API hoặc khởi tạo widget |
+| CSAT-TIMEOUT / CSAT-WIDGET | Hết thời gian tương tác hoặc callback không có mã hợp lệ |
+| CSAT-COOKIE / CSAT-STORAGE / CSAT-SESSION | Cookie chưa lưu hoặc không mở được bộ nhớ/phiên |
+| CSAT-SITEVERIFY / CSAT-REJECTED | Dịch vụ xác minh lỗi hoặc token bị từ chối |
+| CSAT-LIMIT / CSAT-SERVER / CSAT-CONNECTION | Giới hạn lượt, dịch vụ hoặc kết nối |
 
-Nguồn: [tạo widget](https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/), [render SPA](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/), [Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/), [CSP](https://developers.cloudflare.com/turnstile/reference/content-security-policy/).
+**Máy gặp CF110200 riêng:** chưa kết luận nguyên nhân. Cloudflare định nghĩa 110200 là hostname chưa được cho phép; cần đối chiếu trên chính máy đó trước khi đổi allowlist:
+
+1. Ghi thời điểm, trình duyệt/phiên bản, hệ điều hành và URL bỏ query.
+2. F12 → Console → Preserve log → lọc CSAT Turnstile, tải lại và sao chép warning/mã hỗ trợ.
+3. Network lọc challenges.cloudflare.com: loại tài nguyên, status, lỗi DNS/TLS/ERR_BLOCKED_BY_CLIENT và Ray ID nếu có.
+4. So sánh lần lượt cửa sổ riêng tư, trình duyệt khác cùng máy, mạng khác. Không gửi HAR nguyên bản, cookie, Authorization, token hoặc mật khẩu. HTTP 401 ở PAT có thể bình thường; đánh giá theo request cụ thể.
+
+[Mã lỗi Cloudflare](https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/error-codes/), [chẩn đoán challenge](https://developers.cloudflare.com/cloudflare-challenges/troubleshooting/challenge-solve-issues/).
+
+## Kiểm chứng và triển khai
+
+Bộ API kiểm cấu hình/secret, hostname/action/thời hạn, network/JSON, test key trên hostname triển khai, binding/chữ ký giả, logout, request ID/idempotency, Origin/body limit và budget. Runner `scripts/run-login-captcha-ui.cjs` kiểm gate, role switch, reload/tab mới, mất cookie, lỗi/thử lại, giữ dữ liệu trong bộ nhớ, focus/no-JS và responsive bằng fixture; CI dùng Chromium, local dùng Edge. CI không cache .next/cookie/Auth token.
+
+Sau deploy, kiểm Managed widget thật trên hostname với tài khoản được phép: một lần cho cả hai vai trò, mật khẩu sai không tạo lại widget, Auth có sẵn bỏ qua gate, logout bắt xác minh lại. Nghiệm thu Google và máy từng CF110200 riêng. Không coi fixture là kết luận lỗi thiết bị hoặc nghiệm thu Auth thật.
+
+Nguồn: [widget](https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/), [render](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/), [Siteverify và idempotency](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/), [CSP](https://developers.cloudflare.com/turnstile/reference/content-security-policy/).

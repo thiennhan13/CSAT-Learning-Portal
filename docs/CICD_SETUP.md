@@ -11,7 +11,7 @@ Tài liệu mô tả pipeline trong mã, không xác nhận GitHub Actions/deplo
 | `Quality (Node 24)` | Ubuntu, Node theo `.nvmrc` | Repo guard/liên kết Markdown → cài lockfile → sinh SVG dọc và kiểm diff bằng 0 → test guard → database/API regressions → TypeScript → lint strict → build với placeholder → CAPTCHA fixture → HTTP SEO/public smoke/tag chặng → cây dọc Tự học/tương tác/typography → chuyên đề phụ huynh private → Portal phụ huynh trên production build giả lập |
 | `PostgreSQL 17 (Windows, Node 24)` | Windows, Node theo `.nvmrc` | Năm ca PostgreSQL native: kế toán/email, OJ, liên kết/thu tiền, xóa tài khoản và full-chain/fresh-start; kiểm transaction đồng thời và phục hồi trên database tách biệt |
 
-CAPTCHA fixture kiểm vòng đời widget/API, không gọi Cloudflare thật. Chuyên đề private kiểm quyền và trải nghiệm đọc qua mock RPC; không dùng tài khoản thật.
+Fixture đăng nhập kiểm gate chung, phiên tab/reload, mất cookie, đổi vai trò, lỗi mạng/thử lại cùng request ID, 429, giữ trường nhập trong bộ nhớ, focus, responsive và no-JS; không gọi Cloudflare thật. Cache CI chỉ npm theo hai lockfile, không cache .next, cookie hoặc Auth token. Chuyên đề private kiểm quyền và trải nghiệm đọc qua mock RPC; không dùng tài khoản thật.
 
 `run-oj-ui.cjs` chạy với `CSAT_UI_PRODUCTION=1`: tự build lại bằng URL mock loopback của lần chạy rồi dùng `next start`. Kiểm ba ô luyện tập tách màu, ngày hoạt động cố định12 tháng, tiến độ pixel, responsive/ô vuông, trang bản đồ lớp và quyền/thu hồi; giữ các ca exchange/receipt, claim, chứng chỉ và gia sư thu tiền. Runner dev vẫn dùng được khi chạy nhanh local; CI dùng bản production để kiểm CSS/bundle thực. Không dùng cấu hình Supabase/OJ thật.
 
@@ -25,7 +25,7 @@ Preview browser chỉ lắng nghe loopback và dừng khi bước kết thúc. R
 - Checkout/setup-node được khóa bằng SHA đã đối chiếu tag upstream; khi nâng cần kiểm tra nguồn và cập nhật có review.
 - Không tham chiếu GitHub secrets, không nạp `.env` của tác giả, không có job deploy/migration/gửi thư.
 - Build chỉ dùng Supabase localhost/placeholder; các cờ tư vấn/gửi thư tắt. Không cài production key vào GitHub chỉ để build.
-- Không dùng `pull_request_target` để chạy code từ PR; không upload backup, `.env`, toàn bộ scratch hoặc dữ liệu thật làm artifact. Khi job lỗi, chỉ giữ `report*.json` của fixture chuyên đề phụ huynh trong7 ngày; report không chứa cookie/token hoặc hồ sơ thật.
+- Không dùng `pull_request_target` để chạy code từ PR; không upload backup, `.env`, toàn bộ scratch hoặc dữ liệu thật làm artifact. Khi job lỗi, chỉ giữ `report*.json` của fixture chuyên đề phụ huynh và ảnh `*.png` của fixture đăng nhập trong 7 ngày; không upload cookie/token hoặc hồ sơ thật.
 - Guard là lớp chặn bổ sung, không thay review code/PII. Workflow sửa được trong PR nên quy tắc review của chủ repo vẫn cần thiết.
 
 Quy tắc quyền tối thiểu và khóa SHA dựa trên [GitHub secure use](https://docs.github.com/en/actions/reference/security/secure-use). Chủ trung tâm đã chọn **Node.js 24 cho local, CI và deploy**, khớp `.nvmrc`/engines. Kiểm chứng runtime deployment riêng; bằng chứng QA cũ trên Node 26 không thay kiểm tra Node 24.
