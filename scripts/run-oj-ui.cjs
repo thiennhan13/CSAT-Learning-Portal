@@ -61,6 +61,7 @@ async function renderFixture(page) {
   let ready=false;for(let n=0;n<90;n++){if(server.exitCode!==null)throw Error('Preview exited');try{if((await fetch(origin+'/login')).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,500));}assert(ready,'preview ready');
   browser=await chromium.launch({headless:true,channel:process.env.CSAT_BROWSER_CHANNEL||'msedge'});
   const context=await browser.newContext({viewport:{width:1440,height:1000}});
+  await context.addInitScript(()=>{try{localStorage.setItem('csat.cookie-preferences.v1',JSON.stringify({version:1,seen:true,optional:true}));}catch{}});
   await context.addCookies([{name:'sb-127-auth-token',value:'base64-'+encode(auth),domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Lax'}]);
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   let writes=0,reads=0,denied=false,paid=false,connectionReady=false,exchangeId=null,activityMode='available',mappingError=false,organizationMode='normal';

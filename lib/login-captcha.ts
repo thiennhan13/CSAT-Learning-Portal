@@ -64,7 +64,9 @@ export async function prepareLoginVerification() {
   if (!bindingPattern.test(jar.get(bindingCookie)?.value || '')) {
     // Session cookie, host-only. Do not touch Supabase refresh/access cookies.
     jar.set(bindingCookie, randomBytes(32).toString('hex'), cookieOptions());
+    return false;
   }
+  return true;
 }
 
 export async function issueLoginVerification(requestId: string) {

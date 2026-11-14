@@ -97,6 +97,7 @@ async function main() {
     }
     async function context(options = {}) {
       const c = await browser.newContext({ viewport: { width: 1440, height: 1000 }, javaScriptEnabled: options.javaScriptEnabled !== false });
+      await c.addInitScript(()=>{try{localStorage.setItem('csat.cookie-preferences.v1',JSON.stringify({version:1,seen:true,optional:true}));}catch{}});
       if(options.blockStorage) await c.addInitScript(()=>{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(...args){if(this===sessionStorage)throw new DOMException('Blocked','SecurityError');return set.apply(this,args);};});
       const activity = { scripts: 0, renders: 0, posts: [], verifies: [], errors: [], unexpected: [], logs: [] };
       c.on('page', p => {
@@ -116,7 +117,9 @@ async function main() {
           const body = request.postDataJSON();
           const hasCookie = (request.headers().cookie || '').includes('fixture-binding=present');
           const proof = request.headers()['x-csat-login-verification'];
-          if (body.action === 'status') return route.fulfill({status:200,headers:{'Cache-Control':'private, no-store', ...(!hasCookie ? {'Set-Cookie':'fixture-binding=present; HttpOnly; SameSite=Strict; Path=/'} : {})},json:{verified:hasCookie && proof === 'fixture-signed-proof'}});
+          if (body.action === 'status' && options.serverFailure) return route.fulfill({status:503,json:{error:'Dịch vụ xác minh đang gián đoạn.',code:'CSAT-SERVER',stage:'bootstrap-cookie',requestId:'70000000-0000-4000-8000-000000000999'}});
+          if (body.action === 'status' && options.malformedStatus) return route.fulfill({status:200,contentType:'text/html',body:'<h1>Invalid upstream</h1>'});
+          if (body.action === 'status') return route.fulfill({status:200,headers:{'Cache-Control':'private, no-store', ...(!hasCookie ? {'Set-Cookie':'fixture-binding=present; HttpOnly; SameSite=Strict; Path=/'} : {})},json:{verified:hasCookie && proof === 'fixture-signed-proof',cookieReady:hasCookie && !options.blockCookies}});
           check(body.action === 'verify' && body.captchaToken.startsWith('fixture-login_page-'), 'Only common action is verified');
           check(/^[a-f0-9-]{36}$/.test(body.requestId), 'Verification has request ID');
           activity.verifies.push(body);
@@ -197,7 +200,7 @@ async function main() {
     await p.getByRole('button',{name:'Xác minh thử nghiệm',exact:true}).waitFor();
     check(!await p.locator('.contact-entry-forms').isVisible(),'Logout/cookie loss invalidates saved proof');
     await second.close();
-    check(activity.errors.length === 0 && activity.unexpected.length === 0,'No browser errors or external business calls');
+    check(activity.errors.length === 0 && activity.unexpected.length === 0,'No browser errors or external business calls: '+JSON.stringify({errors:activity.errors,unexpected:activity.unexpected}));
     await c.close();
     for (const options of [{dropFirst:true},{rejectFirst:true},{blockCookies:true},{failFirst:true}]) {
       const f=await context(options);await f.p.goto(origin+'/login');
@@ -205,10 +208,11 @@ async function main() {
         await f.p.getByRole('status').filter({hasText:'CSAT-LOAD'}).waitFor();
         await f.p.getByRole('button',{name:'Thử lại xác minh',exact:true}).click();
       }
+      if(options.blockCookies){await f.p.locator('[data-login-verification] [role="alert"]').filter({hasText:'CSAT-COOKIE'}).waitFor();check(f.activity.renders===0 && f.activity.verifies.length===0,'Blocked cookies stop before consuming a challenge');await f.c.close();continue;}
       await f.p.getByRole('button',{name:'Xác minh thử nghiệm',exact:true}).click();
       if(options.failFirst){await f.p.locator('.contact-role-switch').waitFor({state:'visible'});check(f.activity.scripts===2,'Script failure retries');}
       else {
-        await f.p.getByRole('alert').waitFor();
+        await f.p.locator('[data-login-verification] [role="alert"]').waitFor();
         check(!await f.p.locator('.contact-entry-forms').isVisible(),'Server failure keeps login gated');
         if(options.dropFirst){
           await f.p.getByRole('button',{name:'Thử lại xác nhận',exact:true}).click();
@@ -221,9 +225,15 @@ async function main() {
           await f.p.locator('.contact-role-switch').waitFor({state:'visible'});
           check(f.activity.verifies[0].requestId!==f.activity.verifies[1].requestId,'Expired/rejected token gets a new verification');
         }
-        if(options.blockCookies){await f.p.getByRole('alert').filter({hasText:'CSAT-COOKIE'}).waitFor();check(true,'Cookie error is actionable');}
+        if(options.blockCookies){await f.p.locator('[data-login-verification] [role="alert"]').filter({hasText:'CSAT-COOKIE'}).waitFor();check(true,'Cookie error is actionable');}
       }
       check(f.activity.posts.length===0,'No credentials sent while gate is failing');await f.c.close();
+    }
+    for(const options of [{serverFailure:true},{malformedStatus:true}]){
+      const f=await context(options);await f.p.goto(origin+'/login');await f.p.locator('[data-login-verification] [role="alert"]').waitFor();
+      const message=await f.p.locator('[data-login-verification] [role="alert"]').innerText();check(message.includes(options.serverFailure?'CSAT-SERVER':'CSAT-RESPONSE'),'Bootstrap errors have specific support codes');
+      check(!message.includes('cho phép cookie'),'Server/response failures do not blame browser cookies');check(f.activity.renders===0,'Bootstrap failure never consumes a challenge');
+      await f.p.getByRole('button',{name:'Thử lại xác nhận',exact:true}).click();await f.p.locator('[data-login-verification] [role="alert"]').waitFor();check(f.activity.posts.length===0,'Retry never submits credentials');await f.c.close();
     }
     const errors=await context();await errors.p.goto(origin+'/login');
     await errors.p.getByRole('button',{name:'Lỗi hostname thử nghiệm',exact:true}).click();

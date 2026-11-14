@@ -21,7 +21,7 @@ Local dùng cấu hình riêng và [test keys](https://developers.cloudflare.com
 
 ## Luồng và phiên
 
-1. `POST /api/auth/verification` với `{action:'status'}` khởi tạo/kiểm cookie phiên. Widget che toàn bộ khung form và lựa chọn vai trò; liên hệ hỗ trợ vẫn hiện.
+1. `POST /api/auth/verification` với `{action:'status'}` khởi tạo/kiểm cookie phiên, trả `cookieReady` theo cookie nhận vào. Khi vừa cấp cookie, kiểm lại một lần trước khi dựng widget; cookie bị chặn thì báo lỗi trước khi tiêu thụ challenge. Widget che toàn bộ khung form và lựa chọn vai trò; liên hệ hỗ trợ vẫn hiện.
 2. Một widget `login_page` trả token; client tháo widget và gửi ngay `{action:'verify', captchaToken, requestId}`. Server kiểm Origin, schema/body 4 KiB, cookie, budget DB và Siteverify: success, hostname/action, thời hạn, timeout 5 giây. Chỉ token, secret và UUID gửi Cloudflare.
 3. Server cấp proof HMAC theo mục đích riêng, dẫn xuất từ secret Turnstile hiện có, gắn cookie `csat_login_binding`: host-only, HttpOnly, Secure trên HTTPS, SameSite=Strict, path=/, cookie phiên không Max-Age. Client xác nhận cookie được giữ rồi lưu proof riêng tab trong sessionStorage và mở khung.
 4. Hai API đăng nhập nhận `X-CSAT-Login-Verification`, kiểm chữ ký/binding tại server, không gọi Siteverify. Giữ Origin, budget, Auth, vai trò và kiểm hồ sơ gia sư hoạt động. UI cũ gửi captchaToken nhận `LOGIN_VERIFICATION_REQUIRED` yêu cầu tải lại.
@@ -39,7 +39,7 @@ CSP Report-Only chỉ cho origin challenges.cloudflare.com ở script/frame; ch�
 
 ## Log và hỗ trợ máy gặp lỗi
 
-Console ghi `[CSAT Turnstile]` với `{code, action}`; mỗi mã chỉ ghi một lần mỗi lần khởi tạo/thử lại. Chỉ mã Cloudflare sáu chữ số hợp lệ được hiển thị với tiền tố CF-. Không ghi token, secret, URL đầy đủ, email, mật khẩu hoặc callback thô. Server chỉ ghi request ID và mã lọc khi Siteverify thất bại.
+Console ghi `[CSAT Turnstile]` với `{code, action}`; mỗi mã chỉ ghi một lần mỗi lần khởi tạo/thử lại. Chỉ mã Cloudflare sáu chữ số hợp lệ được hiển thị với tiền tố CF-. Không ghi token, secret, URL đầy đủ, email, mật khẩu hoặc callback thô. Server ghi `{requestId, stage, code}` đã lọc cho lỗi bootstrap/cookie, budget, Siteverify và cấp proof; không ghi exception hoặc payload nhà cung cấp.
 
 Nút **Sao chép thông tin hỗ trợ** lấy code, stage, request ID nếu có, thời điểm, origin/path không query/hash và phiên bản quy trình. Nếu clipboard bị chặn, có ô văn bản để sao chép thủ công. Không có endpoint thu log trình duyệt.
 
@@ -49,7 +49,9 @@ Nút **Sao chép thông tin hỗ trợ** lấy code, stage, request ID nếu có
 | CSAT-TIMEOUT / CSAT-WIDGET | Hết thời gian tương tác hoặc callback không có mã hợp lệ |
 | CSAT-COOKIE / CSAT-STORAGE / CSAT-SESSION | Cookie chưa lưu hoặc không mở được bộ nhớ/phiên |
 | CSAT-SITEVERIFY / CSAT-REJECTED | Dịch vụ xác minh lỗi hoặc token bị từ chối |
-| CSAT-LIMIT / CSAT-SERVER / CSAT-CONNECTION | Giới hạn lượt, dịch vụ hoặc kết nối |
+| CSAT-LIMIT / CSAT-SERVER / CSAT-CONNECTION / CSAT-RESPONSE | Giới hạn lượt, lỗi server, kết nối hoặc phản hồi không hợp lệ |
+
+Ảnh báo **CSAT-SERVER trước widget** không chứng minh cookie bị chặn hoặc lỗi hostname Cloudflare. Phiên bản trước dùng chung hướng dẫn bật cookie cho nhiều lỗi; bản mới phân biệt server/mạng/phản hồi/storage/cookie. Sao chép thông tin hỗ trợ v2, đối chiếu request ID và thời điểm với Vercel Function logs của `/api/auth/verification`; `bootstrap-cookie` chỉ lỗi xử lý cookie phía server, khác với cookie không quay lại từ trình duyệt. Không tắt Turnstile, nới hostname hay xóa toàn bộ cookie để thử mù. Pop-up cookie chỉ quản lý nhóm tùy chọn, không tự cấp quyền trong cài đặt trình duyệt.
 
 **Máy gặp CF110200 riêng:** chưa kết luận nguyên nhân. Cloudflare định nghĩa 110200 là hostname chưa được cho phép; cần đối chiếu trên chính máy đó trước khi đổi allowlist:
 

@@ -64,7 +64,7 @@ function load(relative,s) {
     if(name==='next/navigation') return {redirect: url => {throw new Error('redirect:'+url);}};
     if(name==='@/lib/parent-auth') return load('lib/parent-auth.ts',s);
     if(name==='next/server') return {NextResponse:{json:(body,init)=>Response.json(body,init),redirect:url=>Response.redirect(url,307)}};
-    if(name==='next/headers') return {cookies:async()=>({set:(...args)=>{s.cookies.push(args);(s.cookieValues ||= {})[args[0]]=args[1];},get:name=>s.cookieValues?.[name]?{value:s.cookieValues[name]}:undefined})};
+    if(name==='next/headers') return {cookies:async()=>({set:(...args)=>{if(s.cookieWriteFailure)throw Error('Synthetic private provider detail');s.cookies.push(args);(s.cookieValues ||= {})[args[0]]=args[1];},get:name=>s.cookieValues?.[name]?{value:s.cookieValues[name]}:undefined})};
     if(name==='@/lib/supabase/server') return {createClient:async()=>client(s)};
     if(name==='@/lib/supabase/service') return {createAdminClient:()=>{s.calls.push({name:'service'});return client(s);}};
     if(name==='@/lib/rate-limit') return {rateLimit:()=>({success:!s.limited}),getClientIp:()=> '127.0.0.1'};
@@ -142,7 +142,8 @@ test('verification bootstrap, idempotency, proof binding, logout and both login 
  const payload={action:'verify',captchaToken:'synthetic-token',requestId:id(80)};
  assert.equal((await post(route,s,payload)).status,409);assert.equal(verifies,0);assert.equal(s.calls.length,0);
  let response=await post(route,s,{action:'status'});
- assert.equal((await response.json()).verified,false);assert.match(response.headers.get('cache-control'),/private, no-store/);
+ const boot=await response.json();assert.equal(boot.verified,false);assert.equal(boot.cookieReady,false);assert.match(boot.requestId,/^[a-f0-9-]{36}$/);assert.match(response.headers.get('cache-control'),/private, no-store/);
+ assert.equal((await(await post(route,s,{action:'status'})).json()).cookieReady,true);
  const cookie=s.cookies[0];assert.equal(cookie[0],'csat_login_binding');assert.match(cookie[1],/^[a-f0-9]{64}$/);
  assert.deepEqual(cookie[2],{httpOnly:true,secure:true,sameSite:'strict',path:'/'});
  response=await post(route,s,payload);assert.equal(response.status,200);
@@ -423,4 +424,14 @@ test('API roles reject other portals before RPC and local staff logout enforces 
  const route=load('app/api/auth/signout/route.ts',state());
  const foreign=new Request('https://portal.test/api/auth/signout',{method:'POST',headers:{Origin:'https://foreign.test'}});
  assert.equal((await route.POST(foreign)).status,403);
+});
+
+
+test('verification bootstrap distinguishes server cookie-write failure and emits only safe correlation metadata',async t=>{
+ captchaConfig(t);const logs=[],warn=console.warn;t.after(()=>{console.warn=warn;});console.warn=(...args)=>logs.push(args);
+ const s=state({cookieWriteFailure:true});const response=await post('app/api/auth/verification/route.ts',s,{action:'status'}),body=await response.json();
+ assert.equal(response.status,503);assert.equal(body.code,'CSAT-SERVER');assert.equal(body.stage,'bootstrap-cookie');assert.match(body.requestId,/^[a-f0-9-]{36}$/);
+ assert.equal(body.proof,undefined);assert.equal(body.cookieReady,undefined);assert.equal(s.calls.length,0);assert.equal(s.cookies.length,0);
+ assert.deepEqual(logs,[['[CSAT login verification]',{requestId:body.requestId,stage:'bootstrap-cookie',code:'CSAT-SERVER'}]]);
+ assert.ok(!JSON.stringify(body).includes('Synthetic private provider detail'));
 });

@@ -14,6 +14,7 @@ let browser;
 try {
   browser = await chromium.launch({ headless: true, channel: process.env.CSAT_BROWSER_CHANNEL || 'msedge' });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  await context.addInitScript(()=>{try{localStorage.setItem('csat.cookie-preferences.v1',JSON.stringify({version:1,seen:true,optional:true}));}catch{}});
   await context.route('**/*', route => { const request = route.request(); if (new URL(request.url()).origin !== new URL(base).origin || !['GET', 'HEAD'].includes(request.method())) return route.abort(); return route.continue(); });
   const page = await context.newPage(), errors = [], requests = [], initialResponses = [];
   let initial = true;

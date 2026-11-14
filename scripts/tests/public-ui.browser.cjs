@@ -15,6 +15,7 @@ let assertions=0,layouts=0,checksRun=0;
 function check(value,message){assertions++;if(!value)throw Error(message);}
 async function run(name,fn){if(filter&&!filter.test(name))return;checksRun++;try{await fn();console.log('PASS '+name);}catch(e){failures.push({name,error:e.message});console.error('FAIL '+name+': '+e.message);}}
 async function secure(context){
+ await context.addInitScript(()=>{try{localStorage.setItem('csat.cookie-preferences.v1',JSON.stringify({version:1,seen:true,optional:true}));}catch{}});
  await context.route('**/*',async route=>{const req=route.request(),url=new URL(req.url());
   if(['data:','blob:'].includes(url.protocol))return route.continue();
   if(url.origin!==base.origin)return route.abort('blockedbyclient');

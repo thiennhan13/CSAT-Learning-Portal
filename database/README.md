@@ -1,6 +1,6 @@
 # Database: phiên bản, kiểm chứng và bảo trì
 
-Nguồn schema/dependency là SQL trong `migrations/`; [PROJECT_STATUS](../docs/PROJECT_STATUS.md) sở hữu trạng thái theo môi trường. Mốc production đã đối soát ngày **09/11/2026**: registry 37 phiên bản, mới nhất **20261109_42**. Không suy trạng thái database từ số file lớn nhất hoặc deployment ứng dụng.
+Nguồn schema/dependency là SQL trong `migrations/`; [PROJECT_STATUS](../docs/PROJECT_STATUS.md) sở hữu trạng thái theo môi trường. Mốc production đã đối soát ngày **14/11/2026**: registry 38 phiên bản, mới nhất **20261114_43**. Không suy trạng thái database từ số file lớn nhất hoặc deployment ứng dụng.
 
 | Nhóm | Nguồn hiện hành |
 |---|---|
@@ -9,6 +9,7 @@ Nguồn schema/dependency là SQL trong `migrations/`; [PROJECT_STATUS](../docs/
 | OJ accounts/grants | [Bàn giao OJ](../docs/CSATOJ_INTEGRATION.md), migration 32; không dùng bindings 28 để dựng mới |
 | Đơn và email | [Runbook email](../docs/EMAIL_VERCEL_SETUP_20260914.md), migrations 24/34/36/37 |
 | Chương trình và quyền lớp | [Backend](../docs/BACKEND_COMPLETION.md), migrations 38–42; V2/phối A/B/C, E riêng, K chọn nguồn/nội dung riêng |
+| Đọc hồ sơ học sinh cho gia sư | Migration [43](migrations/20261114_43_student_detail.sql), sau 42; `student_detail(uuid)` kiểm phân công hiện hành, không đổi RLS/quyền ghi hoặc dữ liệu nghiệp vụ |
 
 ## Migration là gì?
 

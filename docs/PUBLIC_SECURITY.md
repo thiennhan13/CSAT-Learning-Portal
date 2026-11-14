@@ -8,13 +8,15 @@ Phạm vi: bảo vệ HTTP, chống tự động hóa, dependency và giới h�
 |---|---|---|
 | API | Origin, schema strict, giới hạn body; login tối đa 4 KiB | Không thay quyền nghiệp vụ/RPC |
 | Đăng nhập | Turnstile trước rate limit/Auth/RPC; budget nguồn dùng chung trong DB | Chỉ hai API ứng dụng; không bảo vệ mọi đường gọi Supabase Auth trực tiếp |
-| Đăng ký/tư vấn | Consent, honeypot, validation, request ID, giới hạn nguồn/số | Không CAPTCHA; email đơn mới chưa triển khai |
+| Đăng ký/tư vấn | Consent, honeypot, validation, request ID, giới hạn nguồn/số | Không CAPTCHA; lỗi email hàng đợi không thay kết quả lưu đơn |
 | Dữ liệu phụ huynh | Google/Supabase Auth qua cookie SSR; phiên/link active/published kiểm tại server; private/no-store | Số điện thoại không chứng minh danh tính |
 | Secret | Service client có `server-only`, không truyền key/token vào client/log/URL | Guard không thay kiểm quyền khi dùng service role |
 | HTTP | HTTPS/HSTS; nosniff, X-Frame-Options DENY, strict-origin-when-cross-origin | CSP đang Report-Only, chưa chặn tài nguyên |
 | Bot | Vercel Bot Protection Log; DDoS mitigation nền tảng | Log không chặn; chưa Challenge, custom rate rule, Attack Mode hoặc BotID SDK |
 
 CSP chỉ quan sát tại trình duyệt, không có collector lưu URL riêng tư. Không đổi route tĩnh thành dynamic chỉ để thêm nonce. Turnstile chỉ tải tại form đăng nhập đang hoạt động; cấu hình, fail-closed và nghiệm thu ở [LOGIN_CAPTCHA](LOGIN_CAPTCHA.md).
+
+Cài đặt cookie không thay quyền Auth hoặc khả năng lưu trữ của trình duyệt. Theo DECISIONS 14/11, Analytics nằm trong nhóm cần thiết luôn bật, Speed Insights thuộc nhóm tùy chọn mặc định bật; cả hai chỉ đo trang công khai Production, bỏ query/hash. Từ chối không xóa phiên đăng nhập/bảo mật. Website không tuyên bố mặc định bật là cơ chế opt-in; [chính sách](../app/privacy-policy/page.tsx) giải thích cách nhóm và lưu lựa chọn.
 
 ## Giới hạn danh tính
 

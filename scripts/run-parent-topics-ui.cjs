@@ -219,6 +219,7 @@ async function main() {
     report.browser = { channel: process.env.CSAT_BROWSER_CHANNEL || 'msedge', version: browser.version() };
     async function context(mode = 'valid', options = {}, role = 'parent') {
       const result = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+      await result.addInitScript(()=>{try{if(!localStorage.getItem('csat.cookie-preferences.v1'))localStorage.setItem('csat.cookie-preferences.v1',JSON.stringify({version:1,seen:true,optional:true}));}catch{}});
       await result.route('**/*', route => {
         const request = route.request(), url = new URL(request.url());
         if (['data:', 'blob:'].includes(url.protocol)) return route.continue();

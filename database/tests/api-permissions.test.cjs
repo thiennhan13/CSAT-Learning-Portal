@@ -181,3 +181,17 @@ test('admin classification sends every approved combined code to the revision-pr
  for(const code of ['PREVOI','D','ABCD',''])assert.equal((await api.POST(req({action:'set_program',class_id:id(42),code,revision:1,reason:'Approved fixture change'}))).status,422);
  assert.equal(s.calls.length,before);
 });
+
+
+test('tutor student GET authenticates, validates UUID, uses scoped RPC and never caches private data',async()=>{
+ const file='app/api/tutor/students/[studentId]/route.ts';
+ const get=(s,studentId=id(10))=>load(file,s).GET(new Request('https://portal.test/api/tutor/students/'+studentId),{params:Promise.resolve({studentId})});
+ for(const [user,inactive,status]of [[null,false,401],[{app_metadata:{role:'parent'}},false,403],[{app_metadata:{role:'admin'}},false,403],[{app_metadata:{role:'tutor'}},true,403]]){
+  const s=state();s.user=user;s.inactive=inactive;const r=await get(s);assert.equal(r.status,status);assert.equal(s.calls.length,0);assert.match(r.headers.get('cache-control'),/private, no-store/);
+ }
+ const s=state('tutor');assert.equal((await get(s,'bad')).status,422);assert.equal(s.calls.length,0);
+ s.rpcData={student:{student_id:id(10)},attendance:[],enrolledClasses:[],payments:[],reviews:[]};
+ const response=await get(s);assert.equal(response.status,200);assert.equal((await response.json()).student.student_id,id(10));assert.deepEqual(s.calls,[{name:'student_detail',params:{p_student_id:id(10)}}]);assert.equal(response.headers.get('vary'),'Cookie');
+ s.rpcError={code:'42501',message:'No longer assigned'};assert.equal((await get(s)).status,403);
+ s.rpcError={code:'PGRST202'};assert.equal((await get(s)).status,503);
+});

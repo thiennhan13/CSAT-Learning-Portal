@@ -3,10 +3,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Archivo } from 'next/font/google';
 import { cn } from '@/lib/utils';
-import { SpeedInsights } from '@vercel/speed-insights/next';
 import { ThemeProvider } from '@/components/theme-provider';
 import { publicPagePaths, publicSiteOrigin } from '@/lib/public-seo';
-import { PublicWebAnalytics } from '@/components/PublicWebAnalytics';
+import { CookiePreferences } from '@/components/CookiePreferences';
 
 /** Primary font — Archivo 400-900 (csatoj.vn uses only Archivo) */
 const archivo = Archivo({
@@ -44,9 +43,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           <LegacyFragment />
           {children}
-          <SpeedInsights />
+          <CookiePreferences production={process.env.VERCEL_ENV === 'production'} publicPaths={publicPagePaths} />
         </ThemeProvider>
-        {process.env.VERCEL_ENV === 'production' && <PublicWebAnalytics publicPaths={publicPagePaths} />}
       </body>
     </html>
   );

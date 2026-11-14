@@ -103,6 +103,25 @@ export function LoginCaptcha({ siteKey, action, onToken }: {
 
 const storageKey = 'csat.login-verification.v1';
 const verificationHeader = 'X-CSAT-Login-Verification';
+type VerificationReply = { verified?: boolean; cookieReady?: boolean; proof?: string; error?: string; code?: string; stage?: string; requestId?: string };
+async function verificationReply(response: Response): Promise<VerificationReply> {
+  let body: unknown;
+  try { body = await response.json(); } catch { throw new Error('CSAT-RESPONSE'); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('CSAT-RESPONSE');
+  const result = body as Record<string, unknown>;
+  for (const key of ['proof', 'error', 'code', 'stage', 'requestId']) {
+    if (key in result && typeof result[key] !== 'string') throw new Error('CSAT-RESPONSE');
+  }
+  return body as VerificationReply;
+}
+function initializationError(code: string) {
+  if (code === 'CSAT-STORAGE') return 'Trình duyệt đang chặn bộ nhớ phiên. Vui lòng cho phép lưu dữ liệu của trang rồi thử lại.';
+  if (code === 'CSAT-COOKIE') return 'Trình duyệt chưa giữ được cookie xác minh. Vui lòng cho phép cookie của trang rồi thử lại.';
+  if (code === 'CSAT-CONFIG') return 'Chưa cấu hình được xác minh. Vui lòng liên hệ CSAT.';
+  if (code === 'CSAT-SERVER') return 'Dịch vụ xác minh đang gián đoạn. Vui lòng thử lại hoặc gửi thông tin hỗ trợ cho CSAT.';
+  if (code === 'CSAT-RESPONSE') return 'Phản hồi xác minh không hợp lệ. Vui lòng tải lại trang hoặc thử lại.';
+  return 'Kết nối xác minh bị gián đoạn. Vui lòng kiểm tra mạng rồi thử lại.';
+}
 const VerificationContext = createContext({ ready: false, headers: {} as Record<string, string>, invalidate: () => {} });
 export const useLoginVerification = () => useContext(VerificationContext);
 
@@ -110,7 +129,7 @@ function SupportCopy({ code, stage, requestId }: { code: string; stage: string; 
   const [copied, setCopied] = useState(false);
   const [info, setInfo] = useState('');
   async function copy() {
-    const text = JSON.stringify({ code, stage, requestId, time: new Date().toISOString(), page: location.origin + location.pathname, version: 'login-verification-v1' }, null, 2);
+    const text = JSON.stringify({ code, stage, requestId, time: new Date().toISOString(), page: location.origin + location.pathname, version: 'login-verification-v2' }, null, 2);
     try { await navigator.clipboard.writeText(text); setCopied(true); }
     catch { setInfo(text); }
   }
@@ -127,6 +146,7 @@ export function LoginVerificationGate({ config, children }: { config?: LoginCapt
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [requestId, setRequestId] = useState<string>();
+  const [stage, setStage] = useState('bootstrap');
   const [retry, setRetry] = useState(0);
   const pending = useRef<{ captchaToken: string; requestId: string } | null>(null);
   const inFlight = useRef(false);
@@ -144,22 +164,34 @@ export function LoginVerificationGate({ config, children }: { config?: LoginCapt
     const controller = new AbortController();
     let disposed = false;
     async function initialize() {
-      setError(''); setCode('');
+      setError(''); setCode(''); setStage('storage-check');
       try {
         // Probe write access too; private/browser policy can allow reads but reject writes.
         const stored = sessionStorage.getItem(storageKey) || '';
         sessionStorage.setItem(storageKey, stored);
-        const response = await fetch('/api/auth/verification', { method: 'POST', cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]), headers: { 'Content-Type': 'application/json', ...(stored ? { [verificationHeader]: stored } : {}) }, body: JSON.stringify({ action: 'status' }) });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.code || 'CSAT-SERVER');
+        setStage('bootstrap');
+        const status = async () => {
+          const response = await fetch('/api/auth/verification', { method: 'POST', cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]), headers: { 'Content-Type': 'application/json', ...(stored ? { [verificationHeader]: stored } : {}) }, body: JSON.stringify({ action: 'status' }) });
+          const result = await verificationReply(response);
+          if (disposed) return result;
+          if (typeof result.requestId === 'string' && /^[a-f0-9-]{36}$/.test(result.requestId)) setRequestId(result.requestId);
+          if (typeof result.stage === 'string' && /^[a-z-]{1,40}$/.test(result.stage)) setStage(result.stage);
+          if (!response.ok) throw new Error(typeof result.code === 'string' && /^CSAT-[A-Z]+$/.test(result.code) ? result.code : 'CSAT-SERVER');
+          if (typeof result.verified !== 'boolean' || typeof result.cookieReady !== 'boolean') throw new Error('CSAT-RESPONSE');
+          return result;
+        };
+        let result = await status();
+        if (disposed) return;
+        if (!result.cookieReady) { setStage('cookie-check'); result = await status(); }
+        if (!result.cookieReady) { setStage('cookie-check'); throw new Error('CSAT-COOKIE'); }
         if (disposed) return;
         if (result.verified && stored) { setProof(stored); setReady(true); }
         else sessionStorage.removeItem(storageKey);
         setInitialized(true);
       } catch (error) {
         if (disposed) return;
-        setCode(error instanceof DOMException && ['SecurityError', 'QuotaExceededError'].includes(error.name) ? 'CSAT-STORAGE' : error instanceof Error && /^CSAT-[A-Z]+$/.test(error.message) ? error.message : 'CSAT-SESSION');
-        setError('Chưa mở được phiên xác minh. Vui lòng cho phép cookie và bộ nhớ phiên của trang, rồi thử lại.');
+        const reason = error instanceof DOMException && ['SecurityError', 'QuotaExceededError'].includes(error.name) ? 'CSAT-STORAGE' : error instanceof Error && /^CSAT-[A-Z]+$/.test(error.message) ? error.message : 'CSAT-CONNECTION';
+        setCode(reason); setError(initializationError(reason));
       }
     }
     void initialize();
@@ -171,11 +203,12 @@ export function LoginVerificationGate({ config, children }: { config?: LoginCapt
     if (!attempt || inFlight.current) return;
     inFlight.current = true;
     const current = generation.current;
-    setBusy(true); setError(''); setCode('');
+    setBusy(true); setError(''); setCode(''); setStage('server-verification');
     try {
       const response = await fetch('/api/auth/verification', { method: 'POST', cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'verify', ...attempt }) });
-      const result = await response.json();
+      const result = await verificationReply(response);
       if (current !== generation.current) return;
+      if (typeof result.stage === 'string' && /^[a-z-]{1,40}$/.test(result.stage)) setStage(result.stage);
       if (!response.ok || !result.proof) {
         setCode(result.code || 'CSAT-SERVER');
         if (response.status === 403) { pending.current = null; setToken(''); }
@@ -183,12 +216,21 @@ export function LoginVerificationGate({ config, children }: { config?: LoginCapt
       }
       // Confirm browser accepted the binding cookie before exposing the forms.
       const check = await fetch('/api/auth/verification', { method: 'POST', cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'application/json', [verificationHeader]: result.proof }, body: JSON.stringify({ action: 'status' }) });
-      if (!check.ok || !(await check.json()).verified) { setCode('CSAT-COOKIE'); throw new Error('Trình duyệt chưa giữ được cookie xác minh. Vui lòng cho phép cookie và thử lại.'); }
+      const checked = await verificationReply(check);
+      if (typeof checked.requestId === 'string' && /^[a-f0-9-]{36}$/.test(checked.requestId)) setRequestId(checked.requestId);
+      if (typeof checked.stage === 'string' && /^[a-z-]{1,40}$/.test(checked.stage)) setStage(checked.stage);
+      if (!check.ok) { setCode(checked.code || 'CSAT-SERVER'); throw new Error(initializationError(checked.code || 'CSAT-SERVER')); }
+      if (!checked.verified || !checked.cookieReady) { setCode('CSAT-COOKIE'); throw new Error(initializationError('CSAT-COOKIE')); }
       if (current !== generation.current) return;
+      setStage('proof-storage');
       sessionStorage.setItem(storageKey, result.proof);
       setProof(result.proof); setReady(true); pending.current = null;
     } catch (error) {
-      if (current === generation.current) setError(error instanceof Error && error.name !== 'TimeoutError' ? error.message : 'Kết nối bị gián đoạn. Vui lòng thử lại xác nhận.');
+      if (current === generation.current) {
+        if (error instanceof DOMException && ['SecurityError', 'QuotaExceededError'].includes(error.name)) { setCode('CSAT-STORAGE'); setError(initializationError('CSAT-STORAGE')); }
+        else if (error instanceof Error && error.message === 'CSAT-RESPONSE') { setCode('CSAT-RESPONSE'); setError(initializationError('CSAT-RESPONSE')); }
+        else setError(error instanceof Error && error.name !== 'TimeoutError' && !(error instanceof TypeError) ? error.message : initializationError('CSAT-CONNECTION'));
+      }
     } finally {
       if (current === generation.current) { inFlight.current = false; setBusy(false); }
     }
@@ -225,7 +267,7 @@ export function LoginVerificationGate({ config, children }: { config?: LoginCapt
         {!initialized && !error && <p role="status">Đang mở phiên xác minh…</p>}
         {initialized && !token && <LoginCaptcha siteKey={config?.siteKey || ''} action="login_page" onToken={setToken} />}
         {busy && <p role="status">Đang xác nhận…</p>}
-        {error && <div role="alert" className="space-y-3 text-sm"><p>{error}</p><p>Mã hỗ trợ: {code || 'CSAT-CONNECTION'}</p><SupportCopy key={code} code={code || 'CSAT-CONNECTION'} stage="server-verification" requestId={requestId} />
+        {error && <div role="alert" className="space-y-3 text-sm"><p>{error}</p><p>Mã hỗ trợ: {code || 'CSAT-CONNECTION'}</p><SupportCopy key={`${code}:${stage}:${requestId}`} code={code || 'CSAT-CONNECTION'} stage={stage} requestId={requestId} />
           <button type="button" disabled={busy} className="text-primary font-semibold underline" onClick={() => pending.current ? void confirm() : invalidate()}>Thử lại xác nhận</button>
         </div>}
       </div>}

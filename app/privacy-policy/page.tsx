@@ -5,6 +5,7 @@ import { publicZaloUrl } from '@/lib/public-contact';
 import { privacyPolicy } from '@/lib/public-privacy';
 import { publicPageMetadata } from '@/lib/public-seo';
 import styles from './privacy.module.css';
+import { CookiePreferencesButton } from '@/components/CookiePreferences';
 
 export const metadata: Metadata = publicPageMetadata({
   path: '/privacy-policy',
@@ -26,7 +27,7 @@ export default function PrivacyPolicyPage() {
           <h2>Trong chính sách này</h2>
           <ol>{privacyPolicy.sections.map(section => <li key={section.id}>
             <a href={`#${section.id}`}>{section.title}</a>
-          </li>)}</ol>
+          </li>)}<li><a href="#portal-cookies">Cookie trên website và Portal</a></li></ol>
           <a className={styles.contactLink} href="#contact">Liên hệ về dữ liệu</a>
         </nav>
         <article className={styles.article} aria-label="Nội dung chính sách quyền riêng tư">
@@ -35,6 +36,14 @@ export default function PrivacyPolicyPage() {
             {section.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
             {section.id === 'recipients' && <p><a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener noreferrer">Đọc chính sách quyền riêng tư của Meta (mở tab mới)</a></p>}
           </section>)}
+          <section id="portal-cookies" className={styles.section} aria-labelledby="portal-cookies-heading">
+            <h2 id="portal-cookies-heading">Cookie trên website và Portal</h2>
+            <p>Website sử dụng cookie và bộ nhớ trình duyệt để giữ phiên đăng nhập Supabase, xác minh bảo mật và các cài đặt phục vụ vận hành. Từ chối cookie tùy chọn không đăng xuất tài khoản hoặc tắt bảo vệ đăng nhập.</p>
+            <p>Nhóm cần thiết luôn bật, bao gồm Vercel Analytics để đo lượt truy cập trang công khai. Vercel Analytics không sử dụng cookie theo dõi; việc xếp nhóm ở đây là cách tổ chức cài đặt của website. Nhóm tùy chọn gồm Vercel Speed Insights để đo hiệu năng trang công khai.</p>
+            <p>Cả hai nhóm mặc định bật, kể cả khi bạn chưa chọn. Nút Từ chối chỉ tắt nhóm tùy chọn; nút Đồng ý lưu trạng thái công tắc đang chọn. Cửa sổ chỉ tự hiện trong lần truy cập đầu trên trình duyệt này; lựa chọn và dấu đã hiển thị được lưu đến khi bạn xóa dữ liệu website.</p>
+            <p>Đo lường không được gửi từ trang đăng nhập hoặc khu vực riêng của Portal. Địa chỉ trang gửi đi không chứa phần truy vấn hoặc mã neo. Đổi nhóm tùy chọn tại đây: <CookiePreferencesButton />.</p>
+            <p>Nếu trình duyệt chặn cookie hoặc bộ nhớ, website không thể tự cấp quyền thay cho bạn và có thể không nhớ được lựa chọn sau khi đóng hoặc tải lại trang. Mục này cập nhật ngày 14/11/2026, độc lập với phạm vi tư vấn Messenger bên trên.</p>
+          </section>
           <section id="contact" className={styles.contact} aria-labelledby="contact-heading">
             <h2 id="contact-heading">Liên hệ về dữ liệu</h2>
             <p>Gửi yêu cầu trực tiếp đến CSAT Tutor qua email hoặc Zalo.</p>

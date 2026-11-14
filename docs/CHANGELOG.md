@@ -8,6 +8,8 @@ Các mục dưới đây nằm sau tag lịch sử v2.1.0; deployment ứng dụ
 
 - CSATOJ: contest nhận ID số/mã; tổ chức lớp nhận tên/slug qua membership học sinh có grant. Giữ revision, draft khi lỗi, phân trang và thu hồi; không polling. [Bàn giao hai phía](CSATOJ_INTEGRATION.md).
 - Đăng nhập: Turnstile một lần trước form, proof phiên tab/cookie; giữ xác minh khi reload/đổi vai trò/sai mật khẩu, logout vô hiệu hóa.
+- Hồ sơ học sinh 43: gia sư xem đầy đủ thông tin và lịch sử của học sinh đang phụ trách, gồm lớp khác/nhận xét nháp; không mở quyền ghi. Lỗi mở phiên xác minh có mã/stage/request ID riêng, kiểm cookie trước widget.
+- Pop-up cookie góc trái chỉ tự hiện lần đầu; cần thiết/Analytics luôn bật, tùy chọn/Speed Insights mặc định bật và tắt khi từ chối. Chỉ đo trang công khai; giữ cookie đăng nhập và cho đổi lựa chọn trong chính sách.
 - Email 36–37: thông báo ba Gmail, receipt riêng cho đơn mới, mẫu HTML/văn bản với logo csat-mark đầy đủ/căn giữa; nhắc gia sư ngày 28 theo lớp. Sửa tuổi tổng hợp admin và retry sau worker crash; gửi sau lưu và cron ngày dự phòng. [Runbook](EMAIL_VERCEL_SETUP_20260914.md).
 - Vòng đời tài khoản 35: tách Lưu trữ/Xóa hoàn toàn, phụ huynh xóa cứng; operation Auth/Storage có thử lại và audit, giải phóng số, ngoại lệ dọn lịch sử riêng.
 - Lớp: ba cụm lịch, học sinh/học phí, điều kiện lớp; snapshot tải/retry, giá theo ngày hiệu lực và request ID. 38 sửa quyền/học phí; 39–41 chuẩn V2/phối A/B/C, E riêng, K chọn nguồn; 42 mở quyền gia sư tạo học sinh mới trong lớp/gia hạn/đổi loại.

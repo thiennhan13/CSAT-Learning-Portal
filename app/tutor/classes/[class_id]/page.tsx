@@ -63,7 +63,7 @@ export default function TutorClassDetailPage() {
       {({ composer, history }) => <><div className="grid items-start gap-6 lg:grid-cols-2"><Card>
         <CardHeader className="flex flex-wrap items-start justify-between gap-3"><CardTitle>Học sinh trong lớp ({students.length})</CardTitle><TutorNewStudent classId={classId} disabled={classInfo.status !== 'active'} onSaved={load}/></CardHeader>
         <CardContent className="space-y-3">{students.map(({ students: student, tuition_fee_per_session }) => student && <article key={student.student_id} className="space-y-2 rounded-lg border p-3">
-          <h2 className="font-semibold">{student.name}</h2><p className="break-words text-sm">Liên hệ: {student.student_contact || student.parent_number || student.parent_link || 'Chưa có'}</p>
+          <h2 className="font-semibold"><Link className="underline underline-offset-4" href={`/tutor/students/${student.student_id}`}>{student.name}</Link></h2><p className="break-words text-sm">Liên hệ: {student.student_contact || student.parent_number || student.parent_link || 'Chưa có'}</p>
           <p className="text-sm">Học phí / buổi: {formatVND(tuition_fee_per_session)}</p>
           <Link className="inline-flex min-h-11 items-center text-sm text-foreground underline" href={`/tutor/classes/${classId}/students/${student.student_id}/review`}>Nhận xét</Link>
         </article>)}{!students.length && <p className="text-sm text-muted-foreground">Chưa có học sinh.</p>}</CardContent>

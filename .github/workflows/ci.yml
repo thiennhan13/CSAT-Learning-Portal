@@ -26,6 +26,7 @@ jobs:
       CRON_SECRET: placeholder-cron-secret-for-ci-only
       CONSULTATIONS_ENABLED: 'false'
       CONSULTATIONS_EMAIL_ENABLED: 'false'
+      CONSULTATIONS_RECEIPT_ENABLED: 'false'
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - name: Checkout
@@ -69,12 +70,21 @@ jobs:
         env:
           CSAT_BROWSER_CHANNEL: chromium
         run: node scripts/run-login-captcha-ui.cjs
-      - name: Preserve synthetic login failure report
+      - name: Student profile and cookie preferences (synthetic)
+        timeout-minutes: 4
+        env:
+          CSAT_BROWSER_CHANNEL: chromium
+        run: node scripts/run-student-cookie-ui.cjs
+      - name: Preserve synthetic login, student and cookie failure reports
         if: ${{ failure() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, verified 2026-11-05
         with:
           name: login-verification-diagnostics-${{ github.run_id }}
-          path: scratch/login-captcha-qa/*.png
+          path: |
+            scratch/login-captcha-qa/*.png
+            scratch/student-cookie-ui/cookie-*.png
+            scratch/student-cookie-ui/student-*.png
+            scratch/student-cookie-ui/report.json
           if-no-files-found: ignore
           retention-days: 7
       - name: Public pages, home carousel, navigation and no-JS smoke
@@ -147,7 +157,7 @@ jobs:
         run: |
           npm ci
           npm ci --prefix database/tests
-      - name: Real PostgreSQL concurrency and restore
+      - name: Fixture PostgreSQL concurrency, scoped reads and restore
         run: >-
           node --test --test-concurrency=2
           database/tests/postgres-concurrency.test.cjs
@@ -155,3 +165,4 @@ jobs:
           database/tests/portal-concurrency.test.cjs
           database/tests/account-removal.test.cjs
           database/tests/fresh-start.test.cjs
+          database/tests/student-detail.test.cjs

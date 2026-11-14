@@ -18,12 +18,15 @@ Biểu mẫu đăng nhập giữ trạng thái đang chuyển cổng khi thành 
 |---|---|---|
 | Nội dung, nhận xét, điểm danh và thêm/hủy lịch chưa chốt | Theo lớp/buổi được phân công | Theo nghiệp vụ hiện có |
 | Tạo học sinh mới và xếp vào lớp | Có, một giao dịch; không xem danh sách học sinh tổng | Có |
+| Xem hồ sơ và toàn bộ lịch sử học sinh | Học sinh chưa lưu trữ trong lớp hoạt động đang phụ trách; gồm lớp khác/nhận xét nháp, chỉ đọc | Có |
 | Gia hạn kèm lịch, đổi loại lớp | Có, kiểm phân công hiện tại; loại lớp kiểm revision và quy tắc E riêng | Có |
 | Xác nhận đã thu | Đủ dư nợ dương của từng chứng từ đã chốt | Có, qua sổ giao dịch |
 | Sửa hồ sơ học sinh, đổi học phí/phí trung tâm/gia sư | Không | Có |
 | Chốt sổ, đính chính, hoàn/đảo, lưu trữ/xóa hồ sơ | Không | Có |
 
 Migration [42](../database/migrations/20261109_42_tutor_class_management.sql) bổ sung quyền lớp đã chốt ngày 09/11. API gia sư chỉ nhận các thao tác được phép; RPC kiểm lại danh tính/phân công, kể cả yêu cầu thử lại. Thu hồi phân công chặn thao tác mới. Trạng thái áp dụng và nghiệm thu thật xem PROJECT_STATUS.
+
+Migration [43](../database/migrations/20261114_43_student_detail.sql) thêm `student_detail(uuid)`; gia sư mở từ tên học sinh trong lớp tới `/tutor/students/<id>`. RPC/API kiểm lại scope, không cấp quyền truy cập trang admin, danh sách tổng hoặc sửa dữ liệu. Hồ sơ phụ huynh/Auth và dữ liệu các học sinh khác không nằm trong projection.
 
 ## URL và dữ liệu công khai
 

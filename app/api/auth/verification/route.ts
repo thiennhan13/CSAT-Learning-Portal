@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { isSameOrigin } from '@/lib/parents';
 import { createAdminClient } from '@/lib/supabase/service';
@@ -15,27 +16,35 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return reply({ error: 'Nguồn yêu cầu không hợp lệ.' }, 403);
   const input = schema.safeParse(await readLoginBody(request));
   if (!input.success) return reply({ error: 'Yêu cầu xác minh không hợp lệ.' }, 422);
+  const requestId = input.data.action === 'verify' ? input.data.requestId : randomUUID();
+  let stage = input.data.action === 'status' ? 'bootstrap' : 'cookie-check';
+  const failure = (error: string, code: string, status: number) => {
+    console.warn('[CSAT login verification]', { requestId, stage, code });
+    return reply({ error, code, stage, requestId }, status);
+  };
   try {
     const presentation = loginCaptchaPresentation();
     if (!presentation.enabled) return reply({ verified: true });
-    if (!presentation.siteKey) return reply({ error: 'Chưa cấu hình được xác minh. Vui lòng liên hệ CSAT.', code: 'CSAT-CONFIG' }, 503);
+    if (!presentation.siteKey) return failure('Chưa cấu hình được xác minh. Vui lòng liên hệ CSAT.', 'CSAT-CONFIG', 503);
     if (input.data.action === 'status') {
       const result = await requireLoginVerification(request);
-      await prepareLoginVerification();
-      return reply({ verified: result.ok });
+      stage = 'bootstrap-cookie';
+      const cookieReady = await prepareLoginVerification();
+      return reply({ verified: result.ok, cookieReady, requestId, stage: 'bootstrap' });
     }
     // Require the bootstrap cookie before consuming the single-use Cloudflare token.
-    if (!await issueLoginVerification(input.data.requestId)) return reply({ error: 'Trình duyệt chưa lưu được cookie xác minh. Vui lòng cho phép cookie và thử lại.', code: 'CSAT-COOKIE' }, 409);
+    if (!await issueLoginVerification(input.data.requestId)) return failure('Trình duyệt chưa lưu được cookie xác minh. Vui lòng cho phép cookie và thử lại.', 'CSAT-COOKIE', 409);
+    stage = 'budget';
     const keys = authAttemptKeys(request, 'login-verification');
     const budget = await createAdminClient().rpc('consume_auth_attempt', { ...keys, p_identity: keys.p_source });
-    if (budget.error) return reply({ error: 'Chưa xác nhận được. Vui lòng thử lại.', code: 'CSAT-SERVER' }, 503);
-    if (!budget.data) return reply({ error: 'Vui lòng chờ 15 phút trước khi thử lại.', code: 'CSAT-LIMIT' }, 429);
+    if (budget.error) return failure('Dịch vụ xác minh đang gián đoạn. Vui lòng thử lại.', 'CSAT-SERVER', 503);
+    if (!budget.data) return failure('Vui lòng chờ 15 phút trước khi thử lại.', 'CSAT-LIMIT', 429);
+    stage = 'siteverify';
     const result = await verifyLoginCaptcha(input.data.captchaToken, 'login_page', fetch, input.data.requestId);
     if (!result.ok) {
-      // Only safe metadata; never log request bodies, tokens, cookies or provider payloads.
-      console.warn('[CSAT login verification]', { requestId: input.data.requestId, code: result.status === 503 ? 'CSAT-SITEVERIFY' : 'CSAT-REJECTED' });
-      return reply({ error: result.error, code: result.status === 503 ? 'CSAT-SITEVERIFY' : 'CSAT-REJECTED' }, result.status);
+      return failure(result.error, result.status === 503 ? 'CSAT-SITEVERIFY' : 'CSAT-REJECTED', result.status);
     }
+    stage = 'issue-proof';
     return reply({ verified: true, proof: await issueLoginVerification(input.data.requestId) });
-  } catch { return reply({ error: 'Chưa xác nhận được. Vui lòng thử lại.', code: 'CSAT-SERVER' }, 503); }
+  } catch { return failure('Dịch vụ xác minh đang gián đoạn. Vui lòng thử lại hoặc gửi thông tin hỗ trợ cho CSAT.', 'CSAT-SERVER', 503); }
 }
