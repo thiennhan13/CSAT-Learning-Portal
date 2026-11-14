@@ -56,7 +56,10 @@ async function main(){
   await p.getByRole('button',{name:'Tùy chọn cookie',exact:true}).click();await p.getByRole('switch',{name:'Cookie tùy chọn',exact:true}).check();await p.getByRole('button',{name:'Đồng ý',exact:true}).click();await second.waitForFunction(()=>window.fixtureHooks?.si);check(await second.evaluate(()=>!!window.fixtureHooks.si({type:'vital',url:location.href})),'Other tab observes re-enable');
   await second.goto(origin+'/tutor/students/'+id(10));await second.getByText('Ghi chú kiểm thử',{exact:true}).waitFor();check(await second.locator('script[src*="insights/script"]').count()===0,'Private page loads neither SDK');
   check(await second.getByText('0912345678',{exact:true}).count()===1,'Full parent contact is visible');
-  await second.getByRole('tab',{name:'Học phí',exact:true}).click();check(await second.getByText('Lớp của gia sư khác',{exact:true}).count()===1,'Student finance includes other class');check(await second.getByRole('button',{name:/Ghi nhận đã/}).count()===0,'Tutor has no admin payment action');
+  await second.getByRole('tab',{name:'Học phí',exact:true}).click();
+  const finance=second.getByRole('tabpanel',{name:'Học phí',exact:true});
+  await finance.getByText('Lớp của gia sư khác',{exact:true}).waitFor();
+  check(await finance.getByText('Lớp của gia sư khác',{exact:true}).count()===1,'Student finance includes other class');check(await finance.getByRole('button',{name:/Ghi nhận đã/}).count()===0,'Tutor has no admin payment action');
   await second.getByRole('tab',{name:'Nhận xét',exact:true}).click();await second.getByText('Nhận xét nháp gia sư khác',{exact:true}).waitFor();
   for(const width of [320,390,1440]){await second.setViewportSize({width,height:1000});check(await second.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Student profile fits '+width);await second.screenshot({path:path.join(out,'student-'+width+'.png')});}
   let denied=true;await second.route('**/api/tutor/students/*',route=>denied?route.fulfill({status:403,json:{error:'Bạn không còn phụ trách học sinh này.'}}):route.fulfill({json:detail}));
