@@ -22,7 +22,7 @@ Các mốc dưới đây là bằng chứng tại lần kiểm, không phải s�
 
 | Chức năng | Phạm vi hiện hành | Nghiệm thu còn lại |
 |---|---|---|
-| Đăng nhập/quyền | Ba cổng admin/gia sư/Google phụ huynh; proxy/API/RPC/RLS. Turnstile một gate trước form, proof phiên tab; giữ xác minh khi reload/sai mật khẩu, logout vô hiệu hóa | Phiên thật/refresh/khóa giữa phiên; CF110200 trên máy riêng chờ log |
+| Đăng nhập/quyền | Ba cổng admin/gia sư/Google phụ huynh; proxy/API/RPC/RLS. Turnstile một gate trước form, proof phiên tab; giữ xác minh khi reload/sai mật khẩu, logout vô hiệu hóa | Nghiệm thu ba vai trò, refresh và khóa giữa phiên theo AUTH-01 |
 | Phụ huynh | Google → số khớp → một con; reader theo quyền hiện hành, chuyển/khóa có revision | Gmail khác, tranh chấp/chuyển/khóa và dữ liệu học/tài chính thật |
 | CSATOJ | Exchange/receipt/accounts; contest nhận ID số/mã; tổ chức chỉ nhận tên/slug qua membership học sinh có grant; khóa nội bộ/revision, phân trang/thu hồi, không polling | Kết nối thật, activity, hai contest, hạng, cursor/429, timeout/receipt và thu hồi hai phía |
 | Chương trình/lớp | A/B/C phối nguồn, E riêng, K nguồn hoặc nội dung riêng; snapshot/công bố. Ba cụm lịch, học sinh/học phí, điều kiện lớp; giá theo ngày hiệu lực | Pilot đổi lớp/gia sư/giá, point-in-time roster, chốt và thu cùng ledger |
@@ -36,7 +36,7 @@ Các mốc dưới đây là bằng chứng tại lần kiểm, không phải s�
 
 ## Bằng chứng kiểm chứng
 
-- **Đăng nhập 21/11:** trước bản sửa, URL cũ mở được trang nhưng yêu cầu khởi tạo phiên trả 403; trên `portal.csatoj.vn` yêu cầu trả 200 và nhận lại cookie ở lần kiểm kế tiếp. Hai log cùng URL cũ khớp hành vi này. Còn nghiệm thu đăng nhập hoàn chỉnh trên máy từng báo CF110200 theo [runbook](LOGIN_CAPTCHA.md).
+- **Đăng nhập 21/11, production `5b2aa53`.** GET/HEAD từ dấu trang cũ trả 308 đến `portal.csatoj.vn/login`, giữ `?role=tutor`. API ở tên miền cũ trả 403 với `CSAT-ORIGIN` và request ID; trên tên miền chính, bootstrap trả 200 và nhận lại cookie. Gia sư đã mở dấu trang cũ và đăng nhập thành công trên máy từng báo CF110200 theo xác nhận của người dùng. [Runbook đăng nhập](LOGIN_CAPTCHA.md).
 
 - **Hồ sơ/cookie/đăng nhập, local 14/11, Node 24.22.1:** repo **59/59**, database/API **357/357**, không skip, gồm migration 43 trên PostgreSQL 17 native; typecheck/lint strict/build fixture đạt. Edge: login **202** kiểm, hồ sơ/cookie **31** kiểm, public smoke **36 nhóm / 32 bố cục / 335 assertions**, HTTP 17 trang đạt; pop-up/từ chối trên Next build thật đạt. Đã xem ảnh 320–1440px, sáng/tối; sửa tab hồ sơ mobile chồng nội dung và tương phản liên kết. Kiểm từ chối/đổi tab/SDK đã tải, giữ binding/proof, fallback admin trước 43. Build đạt sau giữ cache CSS lỗi trong scratch và cho phép tải font. Không gọi Auth/Cloudflare/đo lường thật, không gửi đơn/email, áp migration hoặc sửa dữ liệu production. Lỗi CSAT-SERVER/CF110200 của máy riêng vẫn cần request ID/log thật để xác định nguyên nhân gốc.
 - **Migration 43, production 14/11:** kiểm đúng project/registry 42 trước áp; áp duy nhất 43 trong transaction, đối chiếu dữ liệu 92 bảng và quyền/RLS trước khi commit. Registry tăng 37→38; kết nối mới xác nhận function, quyền authenticated, chặn anon/service role và gia sư không hợp lệ, đọc đủ projection với một phân công hiện hành. Không tạo/sửa hồ sơ, Auth, Storage hoặc dữ liệu học phí; không reset/restore database. Kiểm RPC bằng ngữ cảnh vai trò tại database không thay nghiệm thu đăng nhập/phiên trình duyệt thật.
