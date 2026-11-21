@@ -1,9 +1,15 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { authRedirect, portalRole } from '@/lib/auth-routing'
+import { authRedirect, officialLoginUrl, portalRole } from '@/lib/auth-routing'
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname
+  if (path === '/login' && (request.method === 'GET' || request.method === 'HEAD')
+      && request.headers.get('host')?.toLowerCase() === 'ctycsat.vercel.app') {
+    return NextResponse.redirect(officialLoginUrl(request.nextUrl.searchParams), {
+      status: 308, headers: { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, noarchive' },
+    })
+  }
   if (process.env.PORTAL_MAINTENANCE === 'true' && /^\/(api|admin|tutor|parents|auth|login)(\/|$)/.test(path)) {
     return NextResponse.json({ error: 'Portal đang bảo trì. Vui lòng quay lại sau.' }, { status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '300', 'X-Robots-Tag': 'noindex' } })
   }

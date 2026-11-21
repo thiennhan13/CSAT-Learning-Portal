@@ -36,6 +36,8 @@ Các mốc dưới đây là bằng chứng tại lần kiểm, không phải s�
 
 ## Bằng chứng kiểm chứng
 
+- **Đăng nhập 21/11:** trước bản sửa, URL cũ mở được trang nhưng yêu cầu khởi tạo phiên trả 403; trên `portal.csatoj.vn` yêu cầu trả 200 và nhận lại cookie ở lần kiểm kế tiếp. Hai log cùng URL cũ khớp hành vi này. Còn nghiệm thu đăng nhập hoàn chỉnh trên máy từng báo CF110200 theo [runbook](LOGIN_CAPTCHA.md).
+
 - **Hồ sơ/cookie/đăng nhập, local 14/11, Node 24.22.1:** repo **59/59**, database/API **357/357**, không skip, gồm migration 43 trên PostgreSQL 17 native; typecheck/lint strict/build fixture đạt. Edge: login **202** kiểm, hồ sơ/cookie **31** kiểm, public smoke **36 nhóm / 32 bố cục / 335 assertions**, HTTP 17 trang đạt; pop-up/từ chối trên Next build thật đạt. Đã xem ảnh 320–1440px, sáng/tối; sửa tab hồ sơ mobile chồng nội dung và tương phản liên kết. Kiểm từ chối/đổi tab/SDK đã tải, giữ binding/proof, fallback admin trước 43. Build đạt sau giữ cache CSS lỗi trong scratch và cho phép tải font. Không gọi Auth/Cloudflare/đo lường thật, không gửi đơn/email, áp migration hoặc sửa dữ liệu production. Lỗi CSAT-SERVER/CF110200 của máy riêng vẫn cần request ID/log thật để xác định nguyên nhân gốc.
 - **Migration 43, production 14/11:** kiểm đúng project/registry 42 trước áp; áp duy nhất 43 trong transaction, đối chiếu dữ liệu 92 bảng và quyền/RLS trước khi commit. Registry tăng 37→38; kết nối mới xác nhận function, quyền authenticated, chặn anon/service role và gia sư không hợp lệ, đọc đủ projection với một phân công hiện hành. Không tạo/sửa hồ sơ, Auth, Storage hoặc dữ liệu học phí; không reset/restore database. Kiểm RPC bằng ngữ cảnh vai trò tại database không thay nghiệm thu đăng nhập/phiên trình duyệt thật.
 

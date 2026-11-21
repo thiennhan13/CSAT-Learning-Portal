@@ -66,6 +66,26 @@ async function main() {
     check(ready, 'Preview started');
     browser = await chromium.launch({ headless: true, channel: process.env.CSAT_BROWSER_CHANNEL || 'msedge' });
     const bootstrap = await browser.newContext();
+    const legacyHost = { Host: 'ctycsat.vercel.app' };
+    for (const [method, query, expected] of [
+      ['GET', '', ''], ['HEAD', '?role=tutor', '?role=tutor'],
+      ['GET', '?role=parent&error=google&other=ignored', '?role=parent&error=google'],
+    ]) {
+      const response = await bootstrap.request.fetch(origin + '/login' + query, { method, headers: legacyHost, maxRedirects: 0 });
+      check(response.status() === 308 && response.headers().location === 'https://portal.csatoj.vn/login' + expected, 'Old login bookmarks lead directly to the official login');
+    }
+    for (const [method, pathname, headers] of [
+      ['GET', '/login', { Host: 'portal.csatoj.vn' }], ['GET', '/', legacyHost], ['POST', '/login', legacyHost],
+    ]) {
+      const response = await bootstrap.request.fetch(origin + pathname, { method, headers, maxRedirects: 0 });
+      check(!response.headers().location, 'Only navigation to the legacy login is redirected');
+    }
+    const wrongOrigin = await bootstrap.request.post(origin+'/api/auth/verification', {
+      headers: { ...legacyHost, Origin: 'https://ctycsat.vercel.app' }, data: { action: 'status' }, maxRedirects: 0,
+    });
+    const diagnostic = await wrongOrigin.json();
+    check(wrongOrigin.status() === 403 && diagnostic.code === 'CSAT-ORIGIN' && diagnostic.stage === 'origin-check', 'Legacy verification is rejected before bootstrap');
+    check(/^[a-f0-9-]{36}$/.test(diagnostic.requestId) && !wrongOrigin.headers()['set-cookie'], 'Origin rejection supplies correlation without starting a session');
     const status = await bootstrap.request.post(origin+'/api/auth/verification',{headers:{Origin:origin},data:{action:'status'}});
     check(status.status()===200 && !(await status.json()).verified,'Actual bootstrap requires proof');
     const binding = (await bootstrap.cookies()).find(cookie=>cookie.name==='csat_login_binding');
@@ -117,6 +137,7 @@ async function main() {
           const body = request.postDataJSON();
           const hasCookie = (request.headers().cookie || '').includes('fixture-binding=present');
           const proof = request.headers()['x-csat-login-verification'];
+          if (body.action === 'status' && options.originFailure) return route.fulfill({status:403,json:diagnostic});
           if (body.action === 'status' && options.serverFailure) return route.fulfill({status:503,json:{error:'Dịch vụ xác minh đang gián đoạn.',code:'CSAT-SERVER',stage:'bootstrap-cookie',requestId:'70000000-0000-4000-8000-000000000999'}});
           if (body.action === 'status' && options.malformedStatus) return route.fulfill({status:200,contentType:'text/html',body:'<h1>Invalid upstream</h1>'});
           if (body.action === 'status') return route.fulfill({status:200,headers:{'Cache-Control':'private, no-store', ...(!hasCookie ? {'Set-Cookie':'fixture-binding=present; HttpOnly; SameSite=Strict; Path=/'} : {})},json:{verified:hasCookie && proof === 'fixture-signed-proof',cookieReady:hasCookie && !options.blockCookies}});
@@ -235,6 +256,13 @@ async function main() {
       check(!message.includes('cho phép cookie'),'Server/response failures do not blame browser cookies');check(f.activity.renders===0,'Bootstrap failure never consumes a challenge');
       await f.p.getByRole('button',{name:'Thử lại xác nhận',exact:true}).click();await f.p.locator('[data-login-verification] [role="alert"]').waitFor();check(f.activity.posts.length===0,'Retry never submits credentials');await f.c.close();
     }
+    const oldTab = await context({originFailure:true});
+    await oldTab.p.goto(origin+'/login?role=tutor');
+    const recovery = oldTab.p.getByRole('link',{name:'Mở trang đăng nhập chính thức'});
+    await recovery.waitFor();
+    check(await recovery.getAttribute('href') === 'https://portal.csatoj.vn/login?role=tutor', 'Origin recovery keeps the selected role');
+    check((await oldTab.p.getByRole('alert').filter({hasText:'CSAT-ORIGIN'}).count()) === 1 && oldTab.activity.renders === 0, 'Origin error appears before the widget');
+    await oldTab.c.close();
     const errors=await context();await errors.p.goto(origin+'/login');
     await errors.p.getByRole('button',{name:'Lỗi hostname thử nghiệm',exact:true}).click();
     await errors.p.getByRole('status').filter({hasText:'CF-110200'}).waitFor();

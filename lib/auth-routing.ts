@@ -1,4 +1,12 @@
 type AuthUser = { app_metadata?: Record<string, unknown> } | null;
+export function officialLoginUrl(params: URLSearchParams) {
+  const url = new URL('https://portal.csatoj.vn/login');
+  const role = params.get('role');
+  if (role === 'parent' || role === 'tutor') url.searchParams.set('role', role);
+  if (params.get('error') === 'google') url.searchParams.set('error', 'google');
+  return url;
+}
+
 export type PortalRole = 'admin' | 'tutor' | 'parent';
 export function portalRole(user: AuthUser): PortalRole | null {
   const meta = user?.app_metadata;

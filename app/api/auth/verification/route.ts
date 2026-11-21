@@ -12,16 +12,20 @@ const schema = z.discriminatedUnion('action', [
 ]);
 const reply = (body: object, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'private, no-store', 'Vary': 'Cookie, X-CSAT-Login-Verification', ...(status === 429 ? { 'Retry-After': '900' } : {}) } });
 
+function verificationFailure(error: string, code: string, status: number, stage: string, requestId: string) {
+  console.warn('[CSAT login verification]', { requestId, stage, code });
+  return reply({ error, code, stage, requestId }, status);
+}
+
 export async function POST(request: Request) {
-  if (!isSameOrigin(request)) return reply({ error: 'Nguồn yêu cầu không hợp lệ.' }, 403);
+  if (!isSameOrigin(request)) {
+    return verificationFailure('Vui lòng mở trang đăng nhập chính thức của CSAT.', 'CSAT-ORIGIN', 403, 'origin-check', randomUUID());
+  }
   const input = schema.safeParse(await readLoginBody(request));
   if (!input.success) return reply({ error: 'Yêu cầu xác minh không hợp lệ.' }, 422);
   const requestId = input.data.action === 'verify' ? input.data.requestId : randomUUID();
   let stage = input.data.action === 'status' ? 'bootstrap' : 'cookie-check';
-  const failure = (error: string, code: string, status: number) => {
-    console.warn('[CSAT login verification]', { requestId, stage, code });
-    return reply({ error, code, stage, requestId }, status);
-  };
+  const failure = (error: string, code: string, status: number) => verificationFailure(error, code, status, stage, requestId);
   try {
     const presentation = loginCaptchaPresentation();
     if (!presentation.enabled) return reply({ verified: true });

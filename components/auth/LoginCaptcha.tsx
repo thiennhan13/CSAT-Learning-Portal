@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { officialLoginUrl } from '@/lib/auth-routing';
 
 export type LoginCaptchaConfig = { enabled: boolean; siteKey: string };
 type Turnstile = {
@@ -115,6 +116,7 @@ async function verificationReply(response: Response): Promise<VerificationReply>
   return body as VerificationReply;
 }
 function initializationError(code: string) {
+  if (code === 'CSAT-ORIGIN') return 'Vui lòng mở trang đăng nhập chính thức của CSAT.';
   if (code === 'CSAT-STORAGE') return 'Trình duyệt đang chặn bộ nhớ phiên. Vui lòng cho phép lưu dữ liệu của trang rồi thử lại.';
   if (code === 'CSAT-COOKIE') return 'Trình duyệt chưa giữ được cookie xác minh. Vui lòng cho phép cookie của trang rồi thử lại.';
   if (code === 'CSAT-CONFIG') return 'Chưa cấu hình được xác minh. Vui lòng liên hệ CSAT.';
@@ -208,6 +210,7 @@ export function LoginVerificationGate({ config, children }: { config?: LoginCapt
       const response = await fetch('/api/auth/verification', { method: 'POST', cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(12000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'verify', ...attempt }) });
       const result = await verificationReply(response);
       if (current !== generation.current) return;
+      if (typeof result.requestId === 'string' && /^[a-f0-9-]{36}$/.test(result.requestId)) setRequestId(result.requestId);
       if (typeof result.stage === 'string' && /^[a-z-]{1,40}$/.test(result.stage)) setStage(result.stage);
       if (!response.ok || !result.proof) {
         setCode(result.code || 'CSAT-SERVER');
@@ -265,10 +268,12 @@ export function LoginVerificationGate({ config, children }: { config?: LoginCapt
         <p className="font-semibold">XÁC MINH BẢO MẬT</p>
         <p className="text-sm text-muted-foreground">Vui lòng xác minh một lần để mở trang đăng nhập.</p>
         {!initialized && !error && <p role="status">Đang mở phiên xác minh…</p>}
-        {initialized && !token && <LoginCaptcha siteKey={config?.siteKey || ''} action="login_page" onToken={setToken} />}
+        {initialized && !token && code !== 'CSAT-ORIGIN' && <LoginCaptcha siteKey={config?.siteKey || ''} action="login_page" onToken={setToken} />}
         {busy && <p role="status">Đang xác nhận…</p>}
         {error && <div role="alert" className="space-y-3 text-sm"><p>{error}</p><p>Mã hỗ trợ: {code || 'CSAT-CONNECTION'}</p><SupportCopy key={`${code}:${stage}:${requestId}`} code={code || 'CSAT-CONNECTION'} stage={stage} requestId={requestId} />
-          <button type="button" disabled={busy} className="text-primary font-semibold underline" onClick={() => pending.current ? void confirm() : invalidate()}>Thử lại xác nhận</button>
+          {code === 'CSAT-ORIGIN'
+            ? <a className="text-primary font-semibold underline" href={officialLoginUrl(new URLSearchParams(window.location.search)).href}>Mở trang đăng nhập chính thức</a>
+            : <button type="button" disabled={busy} className="text-primary font-semibold underline" onClick={() => pending.current ? void confirm() : invalidate()}>Thử lại xác nhận</button>}
         </div>}
       </div>}
     </div>

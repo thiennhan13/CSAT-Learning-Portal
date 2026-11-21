@@ -45,6 +45,7 @@ Nút **Sao chép thông tin hỗ trợ** lấy code, stage, request ID nếu có
 
 | Mã ứng dụng | Ý nghĩa |
 |---|---|
+| CSAT-ORIGIN | API từ chối nguồn trước khi khởi tạo phiên. Mở [trang đăng nhập chính thức](https://portal.csatoj.vn/login). Mã hỗ trợ có bước `origin-check` và request ID |
 | CSAT-CONFIG / CSAT-LOAD / CSAT-RENDER | Cấu hình, tải script/API hoặc khởi tạo widget |
 | CSAT-TIMEOUT / CSAT-WIDGET | Hết thời gian tương tác hoặc callback không có mã hợp lệ |
 | CSAT-COOKIE / CSAT-STORAGE / CSAT-SESSION | Cookie chưa lưu hoặc không mở được bộ nhớ/phiên |
@@ -53,7 +54,9 @@ Nút **Sao chép thông tin hỗ trợ** lấy code, stage, request ID nếu có
 
 Ảnh báo **CSAT-SERVER trước widget** không chứng minh cookie bị chặn hoặc lỗi hostname Cloudflare. Phiên bản trước dùng chung hướng dẫn bật cookie cho nhiều lỗi; bản mới phân biệt server/mạng/phản hồi/storage/cookie. Sao chép thông tin hỗ trợ v2, đối chiếu request ID và thời điểm với Vercel Function logs của `/api/auth/verification`; `bootstrap-cookie` chỉ lỗi xử lý cookie phía server, khác với cookie không quay lại từ trình duyệt. Không tắt Turnstile, nới hostname hay xóa toàn bộ cookie để thử mù. Pop-up cookie chỉ quản lý nhóm tùy chọn, không tự cấp quyền trong cài đặt trình duyệt.
 
-**Máy gặp CF110200 riêng:** chưa kết luận nguyên nhân. Cloudflare định nghĩa 110200 là hostname chưa được cho phép; cần đối chiếu trên chính máy đó trước khi đổi allowlist:
+Liên kết cũ `ctycsat.vercel.app/login` chuyển hướng 308 cho GET/HEAD sang tên miền chính, giữ vai trò và thông báo lỗi Google nếu có. API tiếp tục kiểm Origin. Nếu tab mở từ trước khi phát hành vẫn hiện thông báo cũ, mở trực tiếp trang đăng nhập chính thức.
+
+**Máy gặp CF110200 riêng:** Cloudflare định nghĩa 110200 là hostname chưa được cho phép. Managed có thể hiện ô tích khi Cloudflare yêu cầu; bấm thử lại sẽ tải lại widget. Cần đối chiếu trên chính máy đó trước khi đổi danh sách hostname:
 
 1. Ghi thời điểm, trình duyệt/phiên bản, hệ điều hành và URL bỏ query.
 2. F12 → Console → Preserve log → lọc CSAT Turnstile, tải lại và sao chép warning/mã hỗ trợ.
