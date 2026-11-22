@@ -10,6 +10,7 @@
     "lint": "eslint . --max-warnings 30",
     "lint:strict": "eslint . --max-warnings 0",
     "check:repo": "node scripts/check-repository.cjs",
+    "db:bundle:testing": "node database/build-testing-schema.cjs",
     "test:repo": "node --test scripts/tests/*.test.cjs",
     "test:public": "node scripts/check-public-site.cjs",
     "test:db": "npm test --prefix database/tests",

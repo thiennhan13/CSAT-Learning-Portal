@@ -6,17 +6,13 @@ Các mốc dưới đây là bằng chứng tại lần kiểm, không phải s�
 
 | Phạm vi | Mốc đã kiểm |
 |---|---|
-| Repository | `thiennhan13/CSAT-Learning-Portal`, nhánh `main`; commit trực tiếp sau review/kiểm chứng, không force-push. Bản ứng dụng tên/slug OJ: `8b6c31a` ngày 12/11 |
-| CI bản ứng dụng | [Run 43228487071](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/runs/43228487071), `8b6c31a`: **success**, Quality Node 24 và PostgreSQL 17 Windows đều đạt |
-| Vercel 12/11 | `8b6c31a`, Production `7738707229` **success**. [Deployment](https://csat-learning-portal-agh7ti7ij-thiennhan13s-projects.vercel.app). Không suy từ deployment rằng OJ/Google/Storage thật đã nghiệm thu |
+| Mã và triển khai đã kiểm | Bản đăng nhập `5b2aa53` đã nghiệm thu trên máy gia sư. Commit ghi nhận `779f78f` đạt [CI Node 24 và PostgreSQL 17](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/runs/44896331610) và [Vercel Production](https://vercel.com/thiennhan13s-projects/csat-learning-portal/D34W68G7onEb17km9jTFtpXiDMBc). |
 | Supabase 14/11 | Đã áp **43**, registry 38 phiên bản, mới nhất `20261114_43`. Thêm RPC đọc hồ sơ học sinh theo phân công; đối chiếu dữ liệu 92 bảng và ACL/RLS cũ không đổi. Kết nối mới kiểm registry, quyền và đọc/từ chối đúng phạm vi đạt. Không chạy lại migration/reset |
 | Email | Thông báo ba Gmail đã gửi thành công theo xác nhận người dùng. 36–37 đã áp; mẫu csat-mark/receipt/nhắc tháng đã triển khai. Người dùng xác nhận lưu hai biến receipt/reply-to và hai Cron Jobs Enabled. Cờ tháng DB đã bật, người nhận tổng hợp giữ qua làm mới 09/11. Thực nhận receipt/mẫu tháng và cron có xác thực còn cần đối soát |
 | Staging | Chưa có bằng chứng Supabase/OJ thử riêng. Fixture/PGlite/PostgreSQL/CI không thay nghiệm thu hosted |
 | GitHub/Release | Định hướng public, giấy phép nội bộ CSAT; lần kiểm 06/11 repo còn private, protection/ruleset trả 403. Package giữ nền 2.1.0; tag lịch sử `4963d06` không đại diện main hiện tại. Không tự đổi visibility/tag hoặc tạo Release |
 
-Đợt dọn tài liệu 12/11 chỉ đổi Markdown; không dùng trạng thái của đợt đó thay kiểm chứng bản ứng dụng 14/11. [Bàn giao OJ](CSATOJ_INTEGRATION.md), [database](../database/README.md), [phát hành](RELEASES.md).
-
-**Thay đổi 14/11:** đã bổ sung hồ sơ đầy đủ chỉ đọc cho gia sư theo học sinh đang phụ trách (gồm lịch sử lớp khác/nhận xét nháp), chẩn đoán bootstrap xác minh và pop-up cookie theo lựa chọn mới nhất. Người dùng đã cho phép áp migration, cập nhật CI và commit/push main; **43 đã áp production**, kiểm sau commit database bằng kết nối chỉ đọc mới đạt. Các môi trường chưa áp 43 vẫn giữ fallback admin; trang hồ sơ mới của gia sư trả 503 hướng dẫn, không tự nới quyền. Không cần biến môi trường/package mới. CI/deploy ứng dụng phải kiểm riêng sau push.
+Môi trường chưa áp 43 dùng reader cũ cho admin. Trang hồ sơ của gia sư trả 503 đến khi có RPC mới.
 
 ## Đã có trong mã
 
@@ -38,11 +34,11 @@ Các mốc dưới đây là bằng chứng tại lần kiểm, không phải s�
 
 - **Đăng nhập 21/11, production `5b2aa53`.** GET/HEAD từ dấu trang cũ trả 308 đến `portal.csatoj.vn/login`, giữ `?role=tutor`. API ở tên miền cũ trả 403 với `CSAT-ORIGIN` và request ID; trên tên miền chính, bootstrap trả 200 và nhận lại cookie. Gia sư đã mở dấu trang cũ và đăng nhập thành công trên máy từng báo CF110200 theo xác nhận của người dùng. [Runbook đăng nhập](LOGIN_CAPTCHA.md).
 
-- **Hồ sơ/cookie/đăng nhập, local 14/11, Node 24.22.1:** repo **59/59**, database/API **357/357**, không skip, gồm migration 43 trên PostgreSQL 17 native; typecheck/lint strict/build fixture đạt. Edge: login **202** kiểm, hồ sơ/cookie **31** kiểm, public smoke **36 nhóm / 32 bố cục / 335 assertions**, HTTP 17 trang đạt; pop-up/từ chối trên Next build thật đạt. Đã xem ảnh 320–1440px, sáng/tối; sửa tab hồ sơ mobile chồng nội dung và tương phản liên kết. Kiểm từ chối/đổi tab/SDK đã tải, giữ binding/proof, fallback admin trước 43. Build đạt sau giữ cache CSS lỗi trong scratch và cho phép tải font. Không gọi Auth/Cloudflare/đo lường thật, không gửi đơn/email, áp migration hoặc sửa dữ liệu production. Lỗi CSAT-SERVER/CF110200 của máy riêng vẫn cần request ID/log thật để xác định nguyên nhân gốc.
+- **Hồ sơ/cookie/đăng nhập, local 14/11, Node 24.22.1:** repo **59/59**, database/API **357/357**, không skip, gồm migration 43 trên PostgreSQL 17 native; typecheck/lint strict/build fixture đạt. Edge: login **202** kiểm, hồ sơ/cookie **31** kiểm, public smoke **36 nhóm / 32 bố cục / 335 assertions**, HTTP 17 trang đạt; pop-up/từ chối trên Next build thật đạt. Đã xem ảnh 320–1440px, sáng/tối; sửa tab hồ sơ mobile chồng nội dung và tương phản liên kết. Kiểm từ chối/đổi tab/SDK đã tải, giữ binding/proof, fallback admin trước 43. Build đạt sau giữ cache CSS lỗi trong scratch và cho phép tải font. Không gọi Auth/Cloudflare/đo lường thật, không gửi đơn/email, áp migration hoặc sửa dữ liệu production.
 - **Migration 43, production 14/11:** kiểm đúng project/registry 42 trước áp; áp duy nhất 43 trong transaction, đối chiếu dữ liệu 92 bảng và quyền/RLS trước khi commit. Registry tăng 37→38; kết nối mới xác nhận function, quyền authenticated, chặn anon/service role và gia sư không hợp lệ, đọc đủ projection với một phân công hiện hành. Không tạo/sửa hồ sơ, Auth, Storage hoặc dữ liệu học phí; không reset/restore database. Kiểm RPC bằng ngữ cảnh vai trò tại database không thay nghiệm thu đăng nhập/phiên trình duyệt thật.
 
 - **OJ/UX, local 12/11, Node 24.22.1:** repo **59/59**, database/API **353/353**, không skip; typecheck/lint strict/build fixture đạt. Edge 320–1440px sáng/tối/bàn phím đạt: key→ID, tên/slug qua nhiều trang, thiếu học sinh/trùng tên, OJ lỗi, revision conflict, giữ nhập và gửi lặp; hồi quy phụ huynh/OJ đạt, đã xem ảnh. Build sạch đạt sau giữ cache CSS lỗi trong scratch. Không đổi schema/env hoặc ghi OJ/Supabase thật.
-- **Login gate, local 12/11:** database/API 353/353; API login 29/29; Edge 185 kiểm trên build, gồm cookie thật của route local, tab mới/reload/back-cache/logout, bộ nhớ bị chặn, retry/429, focus và no-JS. Hồi quy quyền/URL/giữ phiên 206 kiểm, HTTP 17 trang đạt. CF110200 riêng một máy chưa tái hiện/kết luận.
+- **Login gate, local 12/11:** database/API 353/353; API login 29/29; Edge 185 kiểm trên build, gồm cookie thật của route local, tab mới/reload/back-cache/logout, bộ nhớ bị chặn, retry/429, focus và no-JS. Hồi quy quyền/URL/giữ phiên 206 kiểm, HTTP 17 trang đạt.
 - **Trang chủ, local 11/11:** 42 nhóm/32 bố cục/840 assertions, 320–1440px, sáng/tối/no-JS/in; HTTP 17 trang đạt. Không suy đây là nghiệm thu bằng dữ liệu thật.
 - **Email 37:** DB/API 336/336, repo 52/52 tại lần kiểm 07/11; năm mẫu ở 320/375/700px sáng/tối, 300 kiểm và UI quản trị đạt. MAIL-01/02 đã sửa trong 37: tuổi tổng hợp theo thư admin và chờ năm phút kể cả worker crash. Đây là bằng chứng lịch sử, không gộp thành một suite mới hoặc chứng minh thực nhận tháng.
 
@@ -51,10 +47,6 @@ Các mốc dưới đây là bằng chứng tại lần kiểm, không phải s�
 Đợt làm mới **09/11** thay trạng thái nhập mẫu **04/11**: xóa 66 Auth ngoài admin, 10 avatar và dữ liệu vận hành theo phạm vi riêng; giữ admin/dòng gia sư, cấu hình/email, giáo trình. Mốc sau 39–41 còn hai nguồn V2/hai mặc định. Các số là ảnh chụp lúc thao tác, không mô tả dữ liệu hiện tại.
 
 Người dùng xác nhận thu hồi hai grant OJ và đăng nhập admin lại sau khôi phục ACL bảo trì. Không xóa tài khoản/bài nộp OJ. Đợt 09/11 không tạo backup mới theo chỉ đạo riêng. Các lần backup được diễn tập trước đó phục hồi vào PostgreSQL local, **không restore đè production**; dump database không chứa byte avatar. Không chạy lại reset/nhập mẫu để sửa chức năng. [Giới hạn bảo trì](../database/README.md#bảo-trì-và-dữ-liệu-lịch-sử).
-
-## Chuẩn hóa tài liệu 12/11
-
-Gỡ 21 tài liệu chuyển hướng, kế hoạch đã thay thế và nhật ký triển khai/QA khỏi cây hiện hành; quy tắc còn giá trị được gộp vào nguồn chủ quản. Giữ SQL/fixture và tệp còn được migration tham chiếu. [Danh mục](README.md) xác định trách nhiệm; [bàn giao OJ](CSATOJ_INTEGRATION.md) là tài liệu riêng để chia sẻ. Kiểm Node 24: repo 59/59; 102 Markdown, 428 liên kết tương đối và 28 tiêu đề đích không lỗi. Không đổi mã ứng dụng, migration hoặc dữ liệu production trong đợt dọn docs. Lịch sử chi tiết dùng Git/kho nội bộ.
 
 ## Backlog và điều kiện đóng
 

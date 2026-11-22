@@ -4,7 +4,7 @@ Tài liệu mô tả pipeline trong mã, không xác nhận GitHub Actions/deplo
 
 ## Pipeline hiện có trong mã
 
-`.github/workflows/ci.yml` chạy khi push `main`/`dev`/`codex/**`, PR vào `main`/`dev`, hoặc được gọi thủ công. Hai job:
+`.github/workflows/ci.yml` chạy khi push `main`/`testing`/`dev`/`codex/**`, PR vào `main`/`testing`/`dev`, hoặc được gọi thủ công. Hai job:
 
 | Job | Môi trường | Kiểm tra |
 |---|---|---|
@@ -32,7 +32,7 @@ Quy tắc quyền tối thiểu và khóa SHA dựa trên [GitHub secure use](ht
 
 ## Chủ repo cần cấu hình một lần
 
-Áp dụng cho `thiennhan13/CSAT-Learning-Portal`. Merge chỉ chuyển tệp workflow, không chuyển ruleset, secrets, môi trường hoặc release. Kiểm GitHub API ngày 06/11/2026: Actions bật, token mặc định chỉ đọc, không cho Actions duyệt PR; policy cho phép mọi action nhưng workflow hiện khóa SHA. Ruleset/branch protection trả 403 yêu cầu GitHub Pro hoặc repo public. Không ghi nhận main đã được bảo vệ, không tự đổi visibility/nâng gói để vượt giới hạn. [Kết quả chuyển repo](REPOSITORY_HANDOFF.md).
+Áp dụng cho `thiennhan13/CSAT-Learning-Portal`. Merge chỉ chuyển tệp workflow, không chuyển ruleset, secrets, môi trường hoặc release. Kiểm GitHub API ngày 06/11/2026: Actions bật, token mặc định chỉ đọc, không cho Actions duyệt PR; policy cho phép mọi action nhưng workflow hiện khóa SHA. Ruleset/branch protection trả 403 yêu cầu GitHub Pro hoặc repo public. Không ghi nhận main đã được bảo vệ, không tự đổi visibility/nâng gói để vượt giới hạn. [Trạng thái repository](PROJECT_STATUS.md).
 
 1. Sau khi đưa workflow lên nhánh/PR được phép, chờ **cả hai job** chạy thành công; đối chiếu log và những ca skipped. Tên status check chính xác chọn từ lần chạy thực trong GitHub, không chọn tên workflow cũ theo trí nhớ.
 2. Theo chỉ đạo 09/11/2026, commit/push trong phạm vi được giao đi thẳng main sau review và kiểm chứng; PR không bắt buộc. Nếu đề xuất ruleset/branch protection, trình người dùng duyệt phạm vi trước khi bật, gồm checks, chống force-push/xóa và cách cho phép quy trình vận hành hiện tại.

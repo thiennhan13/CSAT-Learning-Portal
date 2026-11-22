@@ -20,13 +20,9 @@ Hướng dẫn dựng môi trường thử và nghiệm thu Google, CSATOJ, hồ
 
 ## Bước 2 — Dựng schema trên Supabase thử trống
 
-Supabase thử → SQL Editor → New query. Mở file SQL trong repo, sao chép toàn bộ nội dung vào query rồi Run. Mỗi file chạy riêng; lỗi thì dừng, không bỏ qua precondition.
+Dựng schema và đối chiếu registry theo [hướng dẫn database thử](../database/README.md#khởi-tạo-database-thử-mới). Để nghiệm thu avatar, cấu hình [bucket và policy](../database/verification/20260923_tutor_avatar_storage_setup.sql) trên môi trường thử đã chọn.
 
-1. Dựng schema theo [hướng dẫn khởi tạo database thử mới](../database/README.md) trên **project thử trống**. Chuỗi cho mã hiện hành gồm baseline đến 10, các migration 11–27 rồi 29–37.
-2. Chạy [avatar storage setup](../database/verification/20260923_tutor_avatar_storage_setup.sql). Đây là SQL có ghi bucket/policy. Chỉ dùng sau 22 ở project được phép.
-3. Chạy [kiểm tra Google/gia sư](../database/verification/20261031_google_tutor_readiness.sql) và [kiểm tra profile/avatar](../database/verification/20260923_tutor_profiles.sql).
-
-**Đạt khi** registry khớp chuỗi đã dựng đến `20261107_37`. Riêng phần Google/gia sư cần cột `certificates`, RPC `save_tutor_profile`, bảng identity/grants và bucket `tutor-avatars`. Kiểm `invalid_avatar_links=0` và quyền ghi/cleanup bị chặn với anon.
+Kiểm [Google/gia sư](../database/verification/20261031_google_tutor_readiness.sql) và [hồ sơ/avatar](../database/verification/20260923_tutor_profiles.sql). Đối chiếu RPC `save_tutor_profile`, bucket `tutor-avatars`, `invalid_avatar_links=0` và quyền ghi bị chặn với anon.
 
 ## Bước 3 — Đăng ký Google OAuth
 

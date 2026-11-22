@@ -2,9 +2,9 @@ name: CI — Quality & Public UI
 
 on:
   push:
-    branches: [main, dev, 'codex/**']
+    branches: [main, testing, dev, 'codex/**']
   pull_request:
-    branches: [main, dev]
+    branches: [main, testing, dev]
   workflow_dispatch:
 
 permissions:

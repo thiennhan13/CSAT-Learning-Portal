@@ -68,7 +68,7 @@ Gốc repository giữ README, giấy phép và các tệp cấu hình cần thi
 
 Repo dành cho thành viên được cấp quyền; chưa cấp giấy phép nguồn mở. Giữ thông báo bản quyền và giấy phép của các thành phần bên thứ ba. Công cụ biên tập hoặc trợ lý lập trình là lựa chọn cá nhân, không phải điều kiện để phát triển ứng dụng.
 
-Repository chính thức duy nhất cho phát triển và phát hành là `thiennhan13/CSAT-Learning-Portal`, nhánh `main`. [Quy trình release](docs/RELEASES.md), [CI và triển khai](docs/CICD_SETUP.md).
+Nhánh `main` dùng để phát hành. Nhánh `testing` bắt đầu từ cùng commit để thành viên kiểm thử trên máy riêng. Sau khi clone, chạy `git switch testing` và `npm run db:bundle:testing` để tạo gói SQL. [Dựng database thử](database/README.md#khởi-tạo-database-thử-mới) · [CI](docs/CICD_SETUP.md) · [Phát hành](docs/RELEASES.md).
 
 Định hướng đã chốt là **public**, với quyền sử dụng nội bộ CSAT; trạng thái visibility và release thực tế xem [PROJECT_STATUS](docs/PROJECT_STATUS.md). Package giữ nền 2.1.0; mã sau tag lịch sử nằm trong [Chưa phát hành](docs/CHANGELOG.md#chưa-phát-hành). CI, GitHub Release và deployment Vercel được kiểm chứng riêng.
 

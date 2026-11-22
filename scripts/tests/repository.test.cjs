@@ -13,7 +13,7 @@ test('private paths stay blocked even if force-added; approved source stays allo
 
 test('agent instructions and personal Markdown workflows cannot enter Git or release archives', () => {
   for (const p of ['AGENTS.md', 'features/classes/AGENTS.override.md', 'CLAUDE.md', 'docs/GEMINI.md', '.github/copilot-instructions.md', '.cursor/rules/project.mdc', '.claude/settings.json', 'docs/FRONTEND_WORKFLOW.md', 'docs/BACKEND_WORKFLOW.md', 'docs/UI_MOTION_WORKFLOW.md', 'docs/HANDOFF.md', 'WORKFLOW.md']) assert.ok(pathRule(p), p);
-  for (const p of ['.github/workflows/ci.yml', '.github/pull_request_template.md', 'docs/ARCHITECTURE.md', 'docs/REPOSITORY_HANDOFF.md']) assert.equal(pathRule(p), null, p);
+  for (const p of ['.github/workflows/ci.yml', '.github/pull_request_template.md', 'docs/ARCHITECTURE.md', 'docs/CSATOJ_INTEGRATION.md']) assert.equal(pathRule(p), null, p);
 });
 test('source media and local IDE state cannot enter Git; selected derivatives remain allowed', () => {
   for (const file of ['public/videos/writing.mp4', 'public/images/tutors/poster.png', 'public/images/courses/A.jpg', 'public/images/students/poster.jpg', 'public/images/3D/orb.jpg', 'public/images/books.jpg', 'public/images/light-bulb.svg', '.idea/workspace.xml', '.vscode/settings.json']) assert.ok(pathRule(file), file);

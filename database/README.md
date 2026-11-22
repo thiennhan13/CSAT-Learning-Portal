@@ -11,17 +11,13 @@ Nguồn schema/dependency là SQL trong `migrations/`; [PROJECT_STATUS](../docs/
 | Chương trình và quyền lớp | [Backend](../docs/BACKEND_COMPLETION.md), migrations 38–42; V2/phối A/B/C, E riêng, K chọn nguồn/nội dung riêng |
 | Đọc hồ sơ học sinh cho gia sư | Migration [43](migrations/20261114_43_student_detail.sql), sau 42; `student_detail(uuid)` kiểm phân công hiện hành, không đổi RLS/quyền ghi hoặc dữ liệu nghiệp vụ |
 
-## Migration là gì?
+## Kiểm tra phiên bản
 
-Migration đăng nhập [29](migrations/20261024_29_login_identity_budget.sql) nâng budget định danh từ 10 lên 20 trong 15 phút, giữ nguồn 50 và bộ đếm/phiên hiện có. Phụ thuộc 27, độc lập OJ 28 (có thể áp trước hoặc sau 28); đã áp Supabase hiện tại03/11. Chỉ thay `consume_auth_attempt`, giữ chữ ký và quyền service role. Kiểm thử `login-identity-budget.test.cjs` và PostgreSQL native kiểm biên, bảo toàn bộ đếm và tranh chấp lượt 20.
-
-Migration là bản SQL thay đổi cấu trúc, quyền/RPC hoặc dữ liệu có kiểm soát. Deploy Next.js lên Vercel **không tự chạy migration**. Nguồn thứ tự/phụ thuộc là file SQL trong `migrations/`; trạng thái môi trường lấy từ registry và kiểm chứng thực tế, không lấy số file lớn nhất.
+Registry của Portal bắt đầu từ 05. Kiểm phiên bản trên đúng database trước khi nâng cấp.
 
 ```sql
 SELECT version FROM csat_internal.schema_migrations ORDER BY version;
 ```
-
-Registry bắt đầu từ 05; thiếu dòng 01–04 không có nghĩa phải chạy lại. Dùng `csat_internal.schema_migrations`, không giả định bảng `supabase_migrations.schema_migrations` của CLI tồn tại. Bằng chứng production ở [PROJECT_STATUS](../docs/PROJECT_STATUS.md); kiểm tra lại registry, cấu trúc và quyền trước thao tác, không chạy lại migration đã có.
 
 ## Bản đồ các nhóm migration
 
@@ -56,20 +52,29 @@ Registry bắt đầu từ 05; thiếu dòng 01–04 không có nghĩa phải ch
 | 40 | AB/AC/BC/ABC, E riêng, K nguồn A/B/C hoặc riêng; snapshot nguồn V2 trong giáo án lớp; cần39 |
 | 41 | Chặn đổi lớp còn nguồn A/B/C sang E, giữ nguyên nội dung khi đổi phân loại; cần40 |
 | 42 | Gia sư tạo học sinh mới trong lớp, gia hạn kèm lịch và đổi loại; không mở danh sách tổng/quyền tài chính khác; cần41 |
-
-20 chỉ phụ thuộc 17, nên có thể có 20 trong khi 18/19 chưa áp dụng. 21 cần 19 và 20; 22 cần 21; 23 chỉ cần 20 và bảo toàn các trường 21/22 nếu có. Có thể phát hành 23 độc lập; kiểm thử xác nhận 21/22 áp sau vẫn giữ aggregate. Dependency hồ sơ là **19 →21 →22** (cần18/20 theo precondition); chuỗi này đã có trong registry hiện tại, không chạy lại. Xác minh registry trước mọi thao tác. Không chỉnh migration đã phát hành; sửa bằng migration mới sau số cuối thực tế. Migration26 đã áp cùng RLS, mọi sửa đổi tiếp theo dùng migration mới.
+| 43 | Hồ sơ và lịch sử học sinh, chỉ đọc cho gia sư có phân công hiện hành. Cần 42 |
 
 ## Khởi tạo database thử mới
 
-Dùng project Supabase thử **trống**, có schema Auth và roles chuẩn. Không chạy trên production hoặc project chứa dữ liệu cần giữ.
+Mỗi thành viên tự quản lý database local của mình. Từ thư mục repo, dùng Node.js 24 để tạo gói SQL cho bản mã đang kiểm thử.
 
-1. [CSAT_master_schema.sql](CSAT_master_schema.sql) là baseline tổng hợp **đến migration 10**.
-2. Chạy baseline một lần trên project trống; kiểm tra registry 05–10. Không chạy lại 01–10 sau đó.
-3. Áp từng migration **11–27, rồi 29–42** theo thứ tự và kiểm điều kiện trong từng file trên database thử trống. Chuỗi này bỏ qua adapter OJ cũ ở 28. 39 chặn nếu có giáo án/lịch sử tham chiếu V1; không xóa lịch sử để vượt guard trên database đã vận hành. Nếu kiểm thử nâng cấp từ môi trường đã có 28, giữ bản ghi lịch sử đó. Nếu dùng gói lịch sử `upgrade-learning-portal.sql` cho 11–15, tiếp tục từ 16. Đối chiếu registry sau cùng với chuỗi đã chọn, bao gồm `20261109_42`.
-4. Tạo tài khoản và fixture giả qua luồng được phép; không seed dump production. Bucket avatar/policy là bước Supabase Storage riêng sau 22.
-5. Kiểm tra API/RLS theo vai trò và UI. Bộ test cục bộ có Auth helper giả, không thay thế Supabase thật.
+```sh
+npm run db:bundle:testing
+```
 
-`build-master.cjs` chỉ dựng lại baseline 05–10 từ fixture/migration lịch sử; `build-learning-upgrade.cjs` dựng gói 11–15. Không dùng chúng để tuyên bố master đã chứa các migration mới; không chạy generator rồi commit diff ngoài phạm vi.
+Tệp `scratch/testing-schema.sql` nằm ngoài Git. Gói gồm [baseline đến 10](CSAT_master_schema.sql), các migration 11–27 và 29–43 theo thứ tự. Migration 28 thuộc bộ kết nối OJ cũ. Gói giữ transaction của từng migration và các cấu hình, giáo trình khởi tạo sẵn.
+
+1. Chuẩn bị một Supabase local **mới và riêng**, có Auth và các role chuẩn, chưa có bảng ứng dụng hoặc người dùng. Với Supabase CLI và Docker, chạy `supabase init` rồi `supabase start` trong một thư mục trống ngoài repo. Ghi nhận cổng database local. [Hướng dẫn Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
+2. Từ thư mục repo, chạy lệnh dưới bằng `psql`. Thay cổng nếu CLI cấp cổng khác và dùng mật khẩu local khi được hỏi.
+
+   ```sh
+   psql -X -h 127.0.0.1 -p 54322 -U postgres -d postgres -f scratch/testing-schema.sql
+   ```
+
+3. Kết quả cuối có **38 phiên bản**, dòng cuối `20261114_43`. Nếu một migration lỗi, psql dừng tại đó. Các transaction trước đó có thể đã commit. Sửa nguyên nhân và dùng một database thử trống khác để dựng lại.
+4. Khi chạy Portal, điền URL và key **local** vào `.env.development.local` theo [mẫu](../.env.example). Giữ gửi thư tắt, dùng tài khoản và hồ sơ giả. Để thử avatar, cấu hình riêng [bucket và policy](verification/20260923_tutor_avatar_storage_setup.sql) trên cùng môi trường local.
+
+Bộ test tự động dùng fixture. Sau khi cài dependency theo README gốc, chạy `npm run test:db` để kiểm tra database và API.
 
 ## Kiểm chứng và maintenance
 

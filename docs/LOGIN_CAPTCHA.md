@@ -69,6 +69,6 @@ Liên kết cũ `ctycsat.vercel.app/login` chuyển hướng 308 cho GET/HEAD sa
 
 Bộ API kiểm cấu hình/secret, hostname/action/thời hạn, network/JSON, test key trên hostname triển khai, binding/chữ ký giả, logout, request ID/idempotency, Origin/body limit và budget. Runner `scripts/run-login-captcha-ui.cjs` kiểm gate, role switch, reload/tab mới, mất cookie, lỗi/thử lại, giữ dữ liệu trong bộ nhớ, focus/no-JS và responsive bằng fixture; CI dùng Chromium, local dùng Edge. CI không cache .next/cookie/Auth token.
 
-Sau deploy, kiểm Managed widget thật trên hostname với tài khoản được phép: một lần cho cả hai vai trò, mật khẩu sai không tạo lại widget, Auth có sẵn bỏ qua gate, logout bắt xác minh lại. Nghiệm thu Google và máy từng CF110200 riêng. Không coi fixture là kết luận lỗi thiết bị hoặc nghiệm thu Auth thật.
+Sau deploy, kiểm Managed widget thật trên hostname với tài khoản được phép: một lần cho cả hai vai trò, mật khẩu sai không tạo lại widget, Auth có sẵn bỏ qua gate, logout bắt xác minh lại. Ca dấu trang cũ trên máy từng báo CF110200 đã được gia sư xác nhận đăng nhập thành công. [Kết quả nghiệm thu](PROJECT_STATUS.md).
 
 Nguồn: [widget](https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/), [render](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/), [Siteverify và idempotency](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/), [CSP](https://developers.cloudflare.com/turnstile/reference/content-security-policy/).

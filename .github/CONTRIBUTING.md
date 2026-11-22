@@ -6,7 +6,7 @@ Dành cho thành viên được cấp quyền phát triển CSAT Learning Portal
 
 - Node.js 24.x, Git và dependency theo lockfile: `npm ci`; bộ database: `npm ci --prefix database/tests`.
 - Dùng fixture hoặc Supabase thử riêng, cấu hình theo `.env.example`. Không sao chép secret, hồ sơ thật hoặc cấu hình tài khoản giữa thành viên.
-- Kiểm tra working tree/remote và giữ thay đổi có sẵn. Theo chỉ đạo 09/11/2026, commit/push trong phạm vi công việc đưa thẳng lên `main` của repo chính thức; không mặc định tạo nhánh riêng hoặc PR. Review diff/guard và kiểm thử phù hợp trước khi ghi, không force-push.
+- Kiểm tra working tree và remote, giữ thay đổi đang có. `main` là nhánh phát hành. `testing` xuất phát từ cùng commit để chạy CI và kiểm thử với database local do từng người tự dựng. Review diff và kết quả kiểm thử trước khi push, giữ lịch sử nhánh.
 
 ## Quy trình
 
