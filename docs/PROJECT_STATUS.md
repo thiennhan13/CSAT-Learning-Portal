@@ -57,7 +57,7 @@ Người dùng xác nhận thu hồi hai grant OJ và đăng nhập admin lại 
 | OJ-01 | Nghiệm thu CSATOJ | Cùng tài khoản ở admin/parent, activity là lượt nộp, hạng đúng phạm vi, timeout/receipt/revision/429/cursor và roster có quyền |
 | PROFILE-01 | Hồ sơ/avatar | Upload/thay/gỡ/lỗi DB–Storage, revision/quyền khi tạo gia sư mới; hồ sơ chờ khớp cũ đã xóa trong đợt 09/11 |
 | BILLING-01 | Pilot lớp/thu tiền | Roster và giá theo ngày, kỳ chốt, idempotency/concurrency, đổi gia sư và cùng ledger |
-| INTAKE-01 | Nhận đơn | Đối chiếu một đơn hợp lệ từ form đến admin, kể cả khi gửi lại cùng ID. Xác nhận đúng nguồn, khóa học và revision khi cập nhật trạng thái. Thực nhận email theo MAIL-03 |
+| INTAKE-01 | Nhận đơn | Local 29/11: 51 test API/DB liên quan đạt; Edge đạt 218 điều kiện cho đăng nhập và gửi đơn, gồm hết hạn và mất phản hồi. Production cần đối chiếu một đơn hợp lệ từ form đến admin, kể cả khi gửi lại cùng ID. Xác nhận đúng nguồn, khóa học và revision khi cập nhật trạng thái. Thực nhận email theo MAIL-03 |
 | UI-01 | Lỗi theo trường của form đăng ký | Dùng fields từ API 422, invalid/focus, giữ bản nhập/request ID; cần kiểm lại caller khi nhận việc |
 | SEC-01 | Mật khẩu khởi tạo gia sư | Chốt và kiểm luồng mời/đổi mật khẩu cùng xử lý tài khoản cũ; không reset hàng loạt |
 | SEC-02 | Không xác minh sở hữu số | Giới hạn được chấp nhận của luồng tự nhận số; không đổi sang OTP/admin duyệt khi chưa có quyết định mới |

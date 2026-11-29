@@ -59,7 +59,8 @@ Vào Settings → Environment Variables, chọn **Production**. Nhập giá tr�
 | `AUTH_RATE_LIMIT_KEY` | Secret HMAC riêng cho giới hạn login; mã có fallback service-role key | Khuyến nghị cấu hình ổn định trên server, không NEXT_PUBLIC |
 | `CONSULTATIONS_ENABLED` | `false` cho môi trường mới; production đã bật | Đổi `true` khi đã kiểm thử lưu form và có người xử lý |
 | `TURNSTILE_LOGIN_ENABLED` | `true` khi cấu hình widget đầy đủ | Production đã bật; chỉ cho login |
-| `TURNSTILE_SITE_KEY` | Site Key công khai của widget Managed | Truyền có chọn lọc vào trang login |
+| `TURNSTILE_CONSULTATIONS_ENABLED` | Mặc định `false`. Đặt `true` cho Production rồi triển khai lại | Dùng cùng hai khóa và hostname với đăng nhập. Đặt lại `false` và triển khai lại để tắt riêng cho đơn |
+| `TURNSTILE_SITE_KEY` | Site Key công khai của widget Managed | Truyền tới form có bật xác minh |
 | `TURNSTILE_SECRET_KEY` | Secret Key cùng widget, chỉ server | Không NEXT_PUBLIC; xem [CAPTCHA](LOGIN_CAPTCHA.md) |
 | `CONSULTATIONS_EMAIL_ENABLED` | Môi trường mới giữ `false`. Production đang vận hành giữ cấu hình đã duyệt | Bật gửi thông báo đơn cho nhân sự theo [runbook email](EMAIL_VERCEL_SETUP_20260914.md) |
 | `CONSULTATIONS_RECEIPT_ENABLED` | Production `true` sau 37/mã mới; môi trường khác `false` | Thư cảm ơn riêng tới email người điền đơn |

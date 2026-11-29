@@ -2,7 +2,7 @@
 
 ## Phạm vi và cấu hình
 
-Turnstile xác minh một lần ở `/login`, action `login_page`, trước khi mở khung chọn vai trò và đăng nhập phụ huynh/gia sư/admin. Không thêm CAPTCHA vào đăng ký/tư vấn, trang công khai hoặc nghiệp vụ đang có phiên. Không thêm bảng, migration hoặc biến môi trường. SEC-02 vẫn mở vì Google không xác minh số điện thoại tự khai. Bằng chứng theo môi trường ở [PROJECT_STATUS](PROJECT_STATUS.md).
+Turnstile xác minh một lần ở `/login`, action `login_page`, trước khi mở khung chọn vai trò và đăng nhập phụ huynh/gia sư/admin. Đơn tư vấn dùng action và cờ bật riêng theo [bảo vệ website](PUBLIC_SECURITY.md). SEC-02 vẫn mở vì Google không xác minh số điện thoại tự khai. Bằng chứng theo môi trường ở [PROJECT_STATUS](PROJECT_STATUS.md).
 
 Cloudflare → Turnstile → widget **CSAT Portal Login**: Managed, pre-clearance Disabled. Hostname **portal.csatoj.vn**, không giao thức/đường dẫn; không thêm toàn bộ vercel.app, preview ngẫu nhiên hoặc localhost vào widget production.
 

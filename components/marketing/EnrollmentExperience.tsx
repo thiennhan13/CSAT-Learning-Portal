@@ -2,11 +2,11 @@ import './course-e-theme.css';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, Clock3, Users } from 'lucide-react';
 import { enrollmentHref, publicCourses, type PublicCourseCode } from '@/lib/public-courses';
-import { PublicConsultation } from './PublicConsultation';
+import { PublicConsultation, type ConsultationCaptcha } from './PublicConsultation';
 import { CoursePosterPreview } from './CoursePosterPreview';
 import './enrollment.css';
 
-export function EnrollmentExperience({ selectedCourse }: { selectedCourse?: PublicCourseCode }) {
+export function EnrollmentExperience({ selectedCourse, captcha }: { captcha: ConsultationCaptcha; selectedCourse?: PublicCourseCode }) {
   const selected = publicCourses.find(course => course.code === selectedCourse);
   return <div className="enrollment-page">
     <header className="wrap enrollment-intro">
@@ -28,6 +28,6 @@ export function EnrollmentExperience({ selectedCourse }: { selectedCourse?: Publ
       <aside className="enrollment-help"><span aria-hidden="true">{'{ ? }'}</span><p className="eyebrow">Cùng chọn hướng đi</p><h2>Chưa rõ nên<br />bắt đầu ở đâu?</h2><p>Nhìn lại nền tảng, những bài đã làm và mục tiêu của bạn. Gia sư sẽ cùng bạn trao đổi trước khi chọn lớp.</p><Link className="btn secondary" href="/roadmap#choose-roadmap">Tìm điểm bắt đầu <ArrowUpRight aria-hidden="true" size={18} /></Link></aside>
     </section>
     <p className="wrap enrollment-catalog-note">Lịch mở lớp được trao đổi theo đợt tuyển sinh.</p>
-    <section className="enrollment-registration" id="details" aria-labelledby="registration-title"><div className="wrap enrollment-registration-layout"><h2 id="registration-title">Chọn lớp cùng CSAT TUTOR!</h2><PublicConsultation key={selectedCourse || 'undecided'} defaultCourse={selectedCourse} context={selected ? `${selected.code} — ${selected.name}` : undefined} showInstructions={false} /></div></section>
+    <section className="enrollment-registration" id="details" aria-labelledby="registration-title"><div className="wrap enrollment-registration-layout"><h2 id="registration-title">Chọn lớp cùng CSAT TUTOR!</h2><PublicConsultation captcha={captcha} key={selectedCourse || 'undecided'} defaultCourse={selectedCourse} context={selected ? `${selected.code} — ${selected.name}` : undefined} showInstructions={false} /></div></section>
   </div>;
 }

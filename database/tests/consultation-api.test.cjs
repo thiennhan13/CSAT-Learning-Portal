@@ -13,10 +13,38 @@ function load(relative,s={}){const filename=path.join(root,relative),m=new Modul
  if(name.startsWith('./')&&!name.endsWith('.json'))return load(path.relative(root,path.join(path.dirname(filename),name+'.ts')),s);
  return req(name);
  };m._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,filename);return m.exports;}
-function env(){process.env.CONSULTATIONS_ENABLED='true';process.env.CONSULTATIONS_HASH_KEY='synthetic-test-only-key';process.env.APP_ORIGIN='https://portal.example.test';delete process.env.VERCEL;delete process.env.CONSULTATIONS_EMAIL_ENABLED;delete process.env.CONSULTATIONS_RECEIPT_ENABLED;}
+function env(){delete process.env.TURNSTILE_CONSULTATIONS_ENABLED;process.env.CONSULTATIONS_ENABLED='true';process.env.CONSULTATIONS_HASH_KEY='synthetic-test-only-key';process.env.APP_ORIGIN='https://portal.example.test';delete process.env.VERCEL;delete process.env.CONSULTATIONS_EMAIL_ENABLED;delete process.env.CONSULTATIONS_RECEIPT_ENABLED;}
 function request(body=input(),headers={}){return new Request('https://portal.example.test/api/consultations',{method:'POST',headers:{origin:'https://portal.example.test','content-type':'application/json',...headers},body:JSON.stringify(body)});}
 test('mapping never treats custom or university as HSGQG; public curriculum preserves the new approved topic codes and titles',()=>{const learning=load('lib/public-learning.ts');for(const level of ['thcs','thpt']){assert.equal(learning.recommendedProgram(level,'specialist'),'co-ban');assert.equal(learning.recommendedProgram(level,'thcs'),'co-ban');assert.equal(learning.recommendedProgram(level,'province'),'nang-cao');assert.equal(learning.recommendedProgram(level,'national'),'hsgqg');}assert.equal(learning.recommendedProgram('university','national'),'consultation');assert.equal(learning.recommendedProgram('thpt','custom'),'consultation');assert.equal(learning.validGoal('__proto__'),'undecided');for(const [slug,code] of [['co-ban','basic'],['nang-cao','advanced']]){const source=require('../../lib/learning-curriculum-20260922.json').find(t=>t.program===code);const stages=learning.publicStages(slug);assert.equal(stages.length,source.stages.length);assert.deepEqual(stages.flatMap(s=>s.lessons),source.stages.flatMap(s=>s.lessons.map(({code,title})=>({range:code,title}))));assert.doesNotMatch(JSON.stringify(stages),/Đề xuất|30 buổi|35 buổi/);}});
 test('public API denies foreign or missing origin, malformed/oversized input, honeypot and missing consent before DB',async()=>{env();const s={mockMail:true},route=load('app/api/consultations/route.ts',s);for(const headers of [{origin:'https://evil.test'},{origin:''}])assert.equal((await route.POST(request(input(),headers))).status,403);for(const patch of [{consent:false},{website:'bot'},{phone:'123'},{role:'admin'},{message:'a'.repeat(2001)},{program:'hsgqg'}])assert.equal((await route.POST(request({...input(),...patch}))).status,422);assert.equal((await route.POST(request({...input(),message:'a'.repeat(20000)}))).status,413);assert.equal(s.calls,undefined);});
+test('intake checks its own Turnstile action before saving or scheduling email', async t => {
+  env();
+  Object.assign(process.env, {
+    TURNSTILE_CONSULTATIONS_ENABLED: 'true', TURNSTILE_LOGIN_ENABLED: 'false',
+    TURNSTILE_SITE_KEY: 'fixture-site-key', TURNSTILE_SECRET_KEY: 'fixture-secret',
+  });
+  const state = {mockMail: true};
+  const route = load('app/api/consultations/route.ts', state);
+  const submit = token => route.POST(request(input(), token ? {'X-CSAT-Turnstile': token} : {}));
+  const valid = {success: true, hostname: 'portal.example.test', action: 'consultation_submit', challenge_ts: new Date().toISOString()};
+  const fetcher = t.mock.method(global, 'fetch', async () => Response.json(valid));
+  assert.equal((await submit()).status, 403);
+  assert.equal(fetcher.mock.callCount(), 0);
+  for (const invalid of [{action: 'login_page'}, {hostname: 'other.example.test'}, {challenge_ts: new Date(Date.now()-301000).toISOString()}, {success: false}]) {
+    fetcher.mock.mockImplementation(async () => Response.json({...valid, ...invalid}));
+    assert.equal((await submit('fixture-token')).status, 403);
+  }
+  fetcher.mock.mockImplementation(async () => { throw new Error('fixture timeout'); });
+  assert.equal((await submit('fixture-token')).status, 503);
+  assert.equal(state.calls, undefined);
+  assert.equal(state.after, undefined);
+  fetcher.mock.mockImplementation(async () => Response.json(valid));
+  assert.equal((await submit('new-fixture-token')).status, 201);
+  assert.deepEqual(JSON.parse(fetcher.mock.calls.at(-1).arguments[1].body), {secret:'fixture-secret', response:'new-fixture-token'});
+  assert.equal(state.calls.length, 1);
+  assert.equal(state.after.length, 1);
+  assert.ok(!JSON.stringify(state.calls).includes('fixture-token'));
+});
 test('registration schedules mail only after confirmed save; provider failure cannot undo acceptance',async()=>{
  env();const s={mockMail:true,mailError:true},route=load('app/api/consultations/route.ts',s),result=await route.POST(request());
  assert.equal(result.status,201);assert.equal((await result.json()).request_id,input().request_id);assert.equal(s.sent,undefined);assert.equal(s.after.length,1);

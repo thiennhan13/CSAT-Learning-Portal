@@ -1,4 +1,5 @@
 'use client';
+import dynamic from 'next/dynamic';
 import { publicZaloUrl } from '@/lib/public-contact';
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
@@ -7,6 +8,9 @@ import { PublicSelect } from './PublicSelect';
 import { parentPhoneSchema } from '@/lib/parents';
 import type { PublicCourseCode } from '@/lib/public-courses';
 import { intakeChoices, intakeSchema, type IntakeInput } from '@/lib/intake';
+
+const TurnstileWidget = dynamic(() => import('@/components/auth/TurnstileWidget').then(module => module.TurnstileWidget));
+export type ConsultationCaptcha = { enabled: boolean; siteKey: string };
 
 const choices = {
   role: ['Phụ huynh', 'Học sinh'],
@@ -20,7 +24,7 @@ function Select({ name, label, full = false, defaultValue }: { name: keyof typeo
 }
 
 /** Registration submits directly; materials retain their copy/contact review. */
-export function PublicConsultation({ kind = 'consultation', context = '', defaultCourse, showInstructions = true }: { kind?: 'materials' | 'consultation'; context?: string; defaultCourse?: PublicCourseCode; showInstructions?: boolean }) {
+export function PublicConsultation({ kind = 'consultation', captcha, context = '', defaultCourse, showInstructions = true }: { captcha?: ConsultationCaptcha; kind?: 'materials' | 'consultation'; context?: string; defaultCourse?: PublicCourseCode; showInstructions?: boolean }) {
   const courseDefault = choices.course.find(value => value.startsWith(`${defaultCourse} —`));
   const [ready, setReady] = useState(false);
   const [review, setReview] = useState<string | null>(null);
@@ -31,6 +35,10 @@ export function PublicConsultation({ kind = 'consultation', context = '', defaul
   const reviewButton = useRef<HTMLButtonElement>(null);
   const restoreReviewFocus = useRef(false);
   const id = useId();
+  const needsCaptcha = kind === 'consultation' && !!captcha?.enabled;
+  const [interacted, setInteracted] = useState(false);
+  const [token, setToken] = useState('');
+  const [challenge, setChallenge] = useState(0);
   const [sending, setSending] = useState(false);
   const [saved, setSaved] = useState(false);
   const sendLock = useRef(false);
@@ -66,6 +74,11 @@ export function PublicConsultation({ kind = 'consultation', context = '', defaul
       if (requestKey.current?.body !== signature) requestKey.current = { body: signature, id: crypto.randomUUID() };
       const parsed = intakeSchema.safeParse({ ...body, request_id: requestKey.current.id });
       if (!parsed.success) { setError('Vui lòng kiểm tra thông tin và đồng ý để CSAT lưu đơn, liên hệ tư vấn.'); return; }
+      if (needsCaptcha && !token) {
+        setInteracted(true);
+        setError('Vui lòng hoàn tất xác minh trước khi gửi đơn.');
+        return;
+      }
       void send(parsed.data);
       return;
     }
@@ -88,17 +101,27 @@ export function PublicConsultation({ kind = 'consultation', context = '', defaul
     sendLock.current = true;
     setSending(true); setError('');
     try {
-      const response = await fetch('/api/consultations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(submission) });
+      const response = await fetch('/api/consultations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(needsCaptcha ? { 'X-CSAT-Turnstile': token } : {}) },
+        signal: AbortSignal.timeout(20000),
+        body: JSON.stringify(submission),
+      });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || 'Chưa lưu được đơn. Vui lòng thử lại.');
       setSaved(true);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Kết nối bị gián đoạn. Thông tin vẫn được giữ để bạn thử lại.'); }
-    finally { sendLock.current = false; setSending(false); }
+    } catch (e) {
+      setError(e instanceof Error && !(e instanceof TypeError) && e.name !== 'TimeoutError' ? e.message : 'Kết nối bị gián đoạn. Thông tin vẫn được giữ để bạn thử lại.');
+      if (needsCaptcha) {
+        setToken('');
+        setChallenge(value => value + 1);
+      }
+    } finally { sendLock.current = false; setSending(false); }
   }
 
   return <div className="public-intake" data-intake-mode={kind === 'materials' ? 'frontend' : 'registration'}>
     {ready ? <>
-      <form hidden={review !== null || saved} onSubmit={prepare} aria-busy={sending} aria-label={kind === 'materials' ? 'Đăng ký nhận tài liệu' : 'Thông tin tư vấn học tập'} aria-describedby={showInstructions ? `${id}-note` : undefined}>
+      <form hidden={review !== null || saved} onSubmit={prepare} onFocus={needsCaptcha ? () => setInteracted(true) : undefined} onPointerDown={needsCaptcha ? () => setInteracted(true) : undefined} aria-busy={sending} aria-label={kind === 'materials' ? 'Đăng ký nhận tài liệu' : 'Thông tin tư vấn học tập'} aria-describedby={showInstructions ? `${id}-note` : undefined}>
         {showInstructions && <div className="intake-step mono">01 / CHIA SẺ CÙNG CSAT</div>}
         <fieldset disabled={sending} aria-label="Thông tin liên hệ và nhu cầu học tập" className="form-grid">
           <Select name="role" label="Bạn là" />
@@ -113,6 +136,8 @@ export function PublicConsultation({ kind = 'consultation', context = '', defaul
           <label className="field full">{kind === 'materials' ? 'Bạn muốn tìm tài liệu về nội dung nào?' : 'Bạn muốn trao đổi điều gì?'}<textarea name="message" maxLength={2000} rows={3} placeholder="Chia sẻ điều đang học, phần còn vướng hoặc lịch học mong muốn…" /></label>
           {kind !== 'materials' && <><label className="full intake-consent"><input name="consent" type="checkbox" required /><span>Tôi đồng ý để CSAT lưu thông tin và liên hệ về nhu cầu học tập.</span></label><div hidden aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off" /></div></>}
         </fieldset>
+        {kind === 'consultation' && <p className="intake-note">Để hạn chế đơn rác, CSAT lưu mã tạo từ địa chỉ IP của người gửi.{needsCaptcha && ' Cloudflare Turnstile xác minh lượt gửi đơn.'}</p>}
+        {needsCaptcha && interacted && !saved && <TurnstileWidget key={challenge} siteKey={captcha.siteKey} action="consultation_submit" onToken={setToken} />}
         <p id={`${id}-error`} className="form-feedback" role={error ? 'alert' : undefined}>{error}</p>
         <button ref={reviewButton} type="submit" className="btn intake-submit" disabled={sending}>{kind === 'materials' ? 'Kiểm tra thông tin' : sending ? 'Đang gửi…' : 'Đăng kí ngay'} <ArrowRight size={18} aria-hidden="true" /></button>
         {showInstructions && <p id={`${id}-note`} className="intake-note">{kind === 'materials' ? 'Kiểm tra và sao chép thông tin để trao đổi cùng CSAT. Nội dung chỉ được giữ trong trang đang mở.' : 'CSAT sẽ liên hệ với bạn sau khi tiếp nhận đăng ký.'}</p>}

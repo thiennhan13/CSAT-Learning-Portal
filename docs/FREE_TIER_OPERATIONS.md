@@ -34,6 +34,7 @@ Chưa có staging Supabase. Project thử dùng fixture không mặc nhiên đư
 
 ## Theo dõi và xử lý
 
+- Sau khi bật Turnstile cho đơn, đối chiếu p95, 5xx và 429 của `POST /api/consultations` trên Vercel với CPU/kết nối Supabase lúc cao điểm. Nếu 429 tập trung ở người dùng chung mạng, rà ngưỡng nguồn; khi RPC chậm cùng lúc database quá tải, kiểm truy vấn trước khi thêm index hoặc nâng gói.
 - Đọc dashboard cùng kỳ; lưu tổng hợp đã lược PII, không chụp trang secret. Ảnh trong repo tiêu băng thông hosting, không phải Supabase Storage.
 - Ngưỡng 70% để điều tra, 85% để thống nhất giảm tải là **đề xuất**, chưa có alert tự động. Không tự ngắt login/nhận đơn hoặc xóa lịch sử.
 - Duyệt lịch backup theo tốc độ thay đổi dữ liệu và thời gian mất dữ liệu chấp nhận được; chưa có lịch tự động.

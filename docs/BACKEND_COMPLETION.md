@@ -32,7 +32,7 @@ Migration 25 đối soát loại lớp đã nhận diện để bổ sung mã, t
 
 ## Truy cập phụ huynh
 
-Google qua Supabase Auth/PKCE → nhập số chuẩn hóa khớp → liên kết một tài khoản/một số/một học sinh. Turnstile chỉ ở login, không ở claim. Admin/tutor dùng Google vẫn vào cổng nhân sự; không cấp quyền parent bổ sung cho nhân sự.
+Google qua Supabase Auth/PKCE → nhập số chuẩn hóa khớp → liên kết một tài khoản/một số/một học sinh. Bước claim dùng phiên đã đăng nhập. Admin/tutor dùng Google vẫn vào cổng nhân sự; không cấp quyền parent bổ sung cho nhân sự.
 
 Migration30/33 kiểm nhận số, chuyển/khóa và reader hiện hành. Lookup27/provisioning26 là lịch sử đã thu hồi; không chạy lại để triển khai Google. Mã OJ độc lập với liên kết phụ huynh. [Danh tính/database](PARENT_IDENTITY_DATABASE_DESIGN.md), [CAPTCHA](LOGIN_CAPTCHA.md).
 

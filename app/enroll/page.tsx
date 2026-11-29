@@ -1,3 +1,4 @@
+import { captchaPresentation } from '@/lib/turnstile';
 import type { Metadata } from 'next';
 import { publicPageMetadata } from '@/lib/public-seo';
 import { PublicShell } from '@/components/marketing/PublicShell';
@@ -12,5 +13,5 @@ export const metadata: Metadata = publicPageMetadata({
 
 export default async function EnrollmentPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const search = await searchParams;
-  return <PublicShell><EnrollmentExperience selectedCourse={publicCourseCode(search.course)} /></PublicShell>;
+  return <PublicShell><EnrollmentExperience captcha={captchaPresentation('consultation_submit')} selectedCourse={publicCourseCode(search.course)} /></PublicShell>;
 }

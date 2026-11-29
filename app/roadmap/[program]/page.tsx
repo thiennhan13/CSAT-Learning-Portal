@@ -1,3 +1,4 @@
+import { captchaPresentation } from '@/lib/turnstile';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -78,6 +79,6 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
     <CoursePathway code={code} />
     {code === 'E' || code === 'K' ? <CourseSpecialDirection code={code} /> : <CourseCurriculum code={code} stages={stages} />}
     <CourseOutcomes code={code} />
-    <section className="rm-consult-section" id="consultation"><div className="wrap rm-consult-layout"><div><p className="eyebrow">Cùng CSAT chọn bước tiếp theo</p><h2>Chia sẻ việc học.<br /><em>Cùng chọn hướng đi.</em></h2><p>Bạn đang quan tâm {course.name.toLowerCase()}? Hãy bắt đầu từ những điều đã học và mục tiêu muốn hướng tới.</p><div className="rm-consult-context"><span className="mono">NỘI DUNG QUAN TÂM</span><p>{context.join(' · ')}</p></div></div><PublicConsultation kind="consultation" context={context.join(' · ')} defaultCourse={code} /></div></section>
+    <section className="rm-consult-section" id="consultation"><div className="wrap rm-consult-layout"><div><p className="eyebrow">Cùng CSAT chọn bước tiếp theo</p><h2>Chia sẻ việc học.<br /><em>Cùng chọn hướng đi.</em></h2><p>Bạn đang quan tâm {course.name.toLowerCase()}? Hãy bắt đầu từ những điều đã học và mục tiêu muốn hướng tới.</p><div className="rm-consult-context"><span className="mono">NỘI DUNG QUAN TÂM</span><p>{context.join(' · ')}</p></div></div><PublicConsultation captcha={captchaPresentation('consultation_submit')} kind="consultation" context={context.join(' · ')} defaultCourse={code} /></div></section>
   </div></PublicShell>;
 }

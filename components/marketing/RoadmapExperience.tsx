@@ -1,3 +1,4 @@
+import { captchaPresentation } from '@/lib/turnstile';
 import Image from 'next/image';
 import { CodeIcon } from './CodeIcon';
 import { Reveal } from './PublicMotion';
@@ -20,6 +21,6 @@ export function RoadmapExperience() {
     <RoadmapSelector />
     <RoadmapAssembly />
     {(['A', 'B', 'C', 'E', 'K'] as const).map((code, index) => <RoadmapCourseSection key={code} code={code} chapter={String(index + 2).padStart(2, '0')} />)}
-    <RoadmapConsultation />
+    <RoadmapConsultation captcha={captchaPresentation('consultation_submit')} />
   </div></RoadmapSelectionProvider>;
 }

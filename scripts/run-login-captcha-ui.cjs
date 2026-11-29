@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 const origin = 'http://127.0.0.1:3198';
 const output = path.join(root, 'scratch/login-captcha-qa');
 const secret = 'synthetic-captcha-secret';
-const env = { ...process.env, NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54329', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-qa-anon-placeholder', SUPABASE_SERVICE_ROLE_KEY: 'local-qa-service-placeholder', APP_ORIGIN: origin, CONSULTATIONS_ENABLED: 'false', CONSULTATIONS_EMAIL_ENABLED: 'false', TURNSTILE_LOGIN_ENABLED: 'true', TURNSTILE_SITE_KEY: 'synthetic-sitekey', TURNSTILE_SECRET_KEY: secret, NEXT_TELEMETRY_DISABLED: '1' };
+const env = { ...process.env, NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54329', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-qa-anon-placeholder', SUPABASE_SERVICE_ROLE_KEY: 'local-qa-service-placeholder', APP_ORIGIN: origin, CONSULTATIONS_ENABLED: 'false', CONSULTATIONS_EMAIL_ENABLED: 'false', TURNSTILE_LOGIN_ENABLED: 'true', TURNSTILE_CONSULTATIONS_ENABLED: 'true', TURNSTILE_SITE_KEY: 'synthetic-sitekey', TURNSTILE_SECRET_KEY: secret, NEXT_TELEMETRY_DISABLED: '1' };
 const widgetScript = `(() => {
  let serial=0; const widgets=new Map();
  window.turnstile={ready(){throw Error('Turnstile.ready is incompatible with async/defer');},render(container,options){
@@ -174,10 +174,41 @@ async function main() {
       check(await fixture.p.locator('[data-login-captcha]').count() === 0, 'Widget removed after verification');
       check(await fixture.p.locator('h2').evaluate(node => document.activeElement === node), 'Focus transferred to login heading');
     }
+    {
+      const { p, c, activity } = await context();
+      const attempts = [];
+      await p.route(origin + '/api/consultations', async route => {
+        attempts.push({ body: route.request().postDataJSON(), token: route.request().headers()['x-csat-turnstile'] });
+        if (attempts.length === 1) return route.abort('failed');
+        return route.fulfill({status:201, json:{ok:true, request_id:attempts[1].body.request_id}});
+      });
+      await p.goto(origin + '/enroll', {waitUntil:'networkidle'});
+      check(activity.scripts === 0, 'Reading enrollment does not load Cloudflare');
+      const form = p.locator('.public-intake form');
+      await form.locator('[name=name]').fill('Fixture Parent');
+      await form.locator('[name=phone]').fill('0912345678');
+      await form.locator('[name=consent]').check();
+      const solve = form.getByRole('button', {name:'Xác minh thử nghiệm', exact:true});
+      const submit = form.locator('button[type=submit]');
+      await solve.click();
+      await form.getByRole('button', {name:'Hết hạn thử nghiệm'}).click();
+      await submit.click();
+      check(attempts.length === 0, 'Expired token blocks submission');
+      await solve.click();
+      await submit.click();
+      await form.getByRole('alert').filter({hasText:'gián đoạn'}).waitFor();
+      check(await form.locator('[name=name]').inputValue() === 'Fixture Parent', 'Lost response retains form fields');
+      await solve.click();
+      await submit.click();
+      await p.locator('.intake-success').waitFor();
+      check(attempts.length === 2 && attempts[0].body.request_id === attempts[1].body.request_id, 'Lost response retries the same registration');
+      check(attempts.every(a => a.token?.startsWith('fixture-consultation_submit-')) && attempts[0].token !== attempts[1].token, 'Retry obtains a new consultation token');
+      await c.close();
+    }
     const f = await context(), {p,c,activity} = f;
     for (const pathname of ['/', '/enroll', '/roadmap/a']) {
       await p.goto(origin + pathname, {waitUntil:'networkidle'});
-      check(activity.scripts === 0, 'No CAPTCHA outside login');
+      check(activity.scripts === 0, 'No CAPTCHA on passive public page visits');
     }
     await openAndSolve(f);
     check(activity.verifies.length === 1, 'One common server verification');

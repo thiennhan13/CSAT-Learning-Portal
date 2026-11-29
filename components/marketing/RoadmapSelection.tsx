@@ -6,7 +6,7 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { CodeIcon } from './CodeIcon';
 import { GlyphHeading, Reveal } from './PublicMotion';
 import { PublicSelect } from './PublicSelect';
-import { PublicConsultation } from './PublicConsultation';
+import { PublicConsultation, type ConsultationCaptcha } from './PublicConsultation';
 import { publicCourseCode } from '@/lib/public-courses';
 
 const levels = { primary: 'Tiểu học', thcs: 'THCS', thpt: 'THPT' } as const;
@@ -105,7 +105,7 @@ export function RoadmapSelector() {
       <div className="rm-result" ref={resultRef} tabIndex={-1} aria-live="polite" aria-atomic="true"><div><p className="eyebrow">Gợi ý ban đầu</p><h3>{submitted ? result.title : 'Bạn muốn bắt đầu từ đâu?'}</h3><p>{submitted ? result.description : 'Điền ba lựa chọn phía trên để xem gợi ý, hoặc khám phá từng nhóm kiến thức bên dưới. Bạn luôn có thể tìm hiểu lớp khác.'}</p></div><div className="rm-result-links">{(submitted ? result.choices : ['A', 'B', 'C'] as Course[]).map(course => <Link className="rm-result-course" key={course} href={href(course)}><b>{course}</b><span>{courses[course]}</span><ArrowUpRight aria-hidden="true" size={18} /></Link>)}{submitted && result.choices.length === 0 && <a className="rm-result-course" href="#consultation"><b>↗</b><span>Chia sẻ mục tiêu với CSAT</span></a>}</div></div>
     </Reveal></section>;
 }
-export function RoadmapConsultation() {
+export function RoadmapConsultation({ captcha }: { captcha: ConsultationCaptcha }) {
   const { selection, serialized, context } = useRoadmapSelection();
-  return <section className="rm-consult-section" id="consultation"><Reveal className="wrap rm-section-reveal" variant="right"><div className="rm-chapter mono"><span>07 / CÙNG CHỌN BƯỚC TIẾP THEO</span><span>CSAT</span></div><div className="rm-consult-layout"><div><h2>Chọn bước tiếp theo.<br /><em>Cùng CSAT.</em></h2><p>Kể một chút về việc học của bạn: những bài đã làm, câu hỏi còn vướng và mục tiêu muốn theo đuổi. Đó là điểm khởi đầu để cùng đội ngũ trao đổi lộ trình.</p><div className="rm-consult-context"><span className="mono">NỘI DUNG QUAN TÂM</span><p>{context}</p></div><span className="rm-consult-symbol" aria-hidden="true"><CodeIcon name="brackets" />+</span></div><PublicConsultation kind="consultation" context={serialized ? context : undefined} defaultCourse={publicCourseCode(selection.course)} /></div></Reveal></section>;
+  return <section className="rm-consult-section" id="consultation"><Reveal className="wrap rm-section-reveal" variant="right"><div className="rm-chapter mono"><span>07 / CÙNG CHỌN BƯỚC TIẾP THEO</span><span>CSAT</span></div><div className="rm-consult-layout"><div><h2>Chọn bước tiếp theo.<br /><em>Cùng CSAT.</em></h2><p>Kể một chút về việc học của bạn: những bài đã làm, câu hỏi còn vướng và mục tiêu muốn theo đuổi. Đó là điểm khởi đầu để cùng đội ngũ trao đổi lộ trình.</p><div className="rm-consult-context"><span className="mono">NỘI DUNG QUAN TÂM</span><p>{context}</p></div><span className="rm-consult-symbol" aria-hidden="true"><CodeIcon name="brackets" />+</span></div><PublicConsultation captcha={captcha} kind="consultation" context={serialized ? context : undefined} defaultCourse={publicCourseCode(selection.course)} /></div></Reveal></section>;
 }

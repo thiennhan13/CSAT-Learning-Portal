@@ -1,6 +1,7 @@
 import { after, NextResponse } from 'next/server';
 import { createHmac } from 'node:crypto';
 import { createAdminClient } from '@/lib/supabase/service';
+import { verifyTurnstile } from '@/lib/turnstile';
 import { intakeSchema } from '@/lib/intake';
 import { sendConsultationEmail } from '@/lib/consultation-email';
 export const runtime='nodejs';
@@ -22,6 +23,8 @@ export async function POST(request:Request){
  const parsed=intakeSchema.safeParse(raw);if(!parsed.success)return reply({error:'Vui lòng kiểm tra tên, số điện thoại, email và các mục bắt buộc.',fields:parsed.error.issues.map(i=>i.path[0])},422);
  const input=parsed.data;
  if(process.env.CONSULTATIONS_ENABLED!=='true'||!process.env.CONSULTATIONS_HASH_KEY)return reply({error:'Form tư vấn đang được chuẩn bị. Vui lòng liên hệ Facebook CSAT Tutor hoặc thử lại sau.'},503);
+ const verification = await verifyTurnstile(request.headers.get('X-CSAT-Turnstile') ?? undefined, 'consultation_submit');
+ if (!verification.ok) return reply({error:verification.error}, verification.status);
  // Vercel overwrites x-vercel-forwarded-for. Ignore client-supplied forwarding headers elsewhere.
  const ip=process.env.VERCEL==='1'?request.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim()||'unknown':'local';
  const sourceHash=createHmac('sha256',process.env.CONSULTATIONS_HASH_KEY).update(ip).digest('hex');
