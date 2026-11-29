@@ -44,8 +44,8 @@ Các bước chủ trung tâm thực hiện:
 
 1. Kiểm tra `https://portal.csatoj.vn/google8e5ffbef59a10505.html` trả 200 với nội dung đúng và không yêu cầu đăng nhập.
 2. Trong tài khoản Google của chủ trung tâm, hoàn tất xác minh tệp HTML cho thuộc tính URL-prefix trên. Giữ tệp sau xác minh để Google kiểm tra lại.
-3. Gửi `https://portal.csatoj.vn/sitemap.xml` tại Sitemaps.
-4. Sau deploy, dùng URL Inspection cho trang chủ, /lo-trinh, /lo-trinh/a và /tu-hoc; chạy Test live URL, đối chiếu canonical, robots/noindex và kết quả render. Có thể yêu cầu lập chỉ mục cho các trang chính đã thay đổi.
+3. Trong Sitemaps, kiểm tra trạng thái và ngày đọc gần nhất của `https://portal.csatoj.vn/sitemap.xml`. Nếu chưa gửi hoặc lần đọc cuối có trước đợt đổi URL, gửi lại một lần.
+4. Dùng URL Inspection cho `/`, `/roadmap`, `/roadmap/a`, `/self-study` và `/enroll`. Trong kết quả đã lập chỉ mục, đối chiếu URL chuẩn do Google chọn với URL chuẩn của trang. Nếu trang quan trọng chưa được lập chỉ mục, dùng Test live URL để kiểm tra khả năng thu thập hiện tại trước khi yêu cầu lập chỉ mục.
 5. Theo dõi Page indexing, Sitemaps, Core Web Vitals, Manual actions và Security issues. Chỉ xử lý URL public cần index; không yêu cầu index /parents, /admin, /tutor hoặc API.
 6. Kiểm quyền Users and permissions của thuộc tính hiện có; chỉ thêm hai tài khoản Gmail nếu chủ trung tâm muốn họ quản trị Search Console. Hiển thị email trên website không tự cấp quyền Google. Không chia sẻ mật khẩu/verification token trong Issue.
 

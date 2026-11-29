@@ -66,7 +66,7 @@ Người dùng xác nhận thu hồi hai grant OJ và đăng nhập admin lại 
 | OPS-01 | Backup/khôi phục định kỳ | Đã restore cho đợt reset/migration; lịch, mã hóa, offsite và thời hạn giữ chưa chốt |
 | GH-01 | Public và bảo vệ repo | Review dữ liệu/lịch sử/asset trước công khai; private hiện tại có API protection/ruleset 403, security alerts chưa xác minh |
 | RELEASE-01 | Release tiếp theo | Chọn phiên bản mới, package/lock/tag khớp, CI đúng commit đạt, gói/checksum và ghi chú; không dời tag 2.1.0 |
-| SEO-01 | Google Search | Người dùng xác minh/gửi sitemap, kiểm mẫu URL mới và index/CWV; chưa có quyền Search Console |
+| SEO-01 | Google Search | Kiểm HTTP production 29/11/2026: 17/17 URL trong sitemap trả 200, cho phép lập chỉ mục và khai báo chính mình là canonical. Hai URL đăng nhập có noindex, robots chặn /parents, hai favicon được báo đều trả 200. Chờ kết quả Google đọc sitemap, canonical Google chọn và URL mẫu của nhóm 404 hoặc trang thay thế. [Cách đối chiếu](PUBLIC_SEO.md#search-console) |
 | MAIL-03 | Thực nhận thư mới | Mẫu/luồng đã duyệt, 37 đã áp; kiểm deployment/cờ gửi, receipt từ đơn hợp lệ và thư gia sư ngày 28 theo [runbook](EMAIL_VERCEL_SETUP_20260914.md) |
 | DEP-01 | Dependency | Giữ bản vá hiện có; kiểm advisory theo thời điểm thay đổi, không dùng audit cũ làm bằng chứng hiện tại |
 | DATA-01 | Hồ sơ vận hành | Admin xác nhận liên hệ/trạng thái, sửa có audit; không lấy số học sinh thay số phụ huynh |
