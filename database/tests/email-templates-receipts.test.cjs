@@ -16,6 +16,34 @@ async function monthly(db,date='2026-11-28 08:00'){
  await service(db);
 }
 
+test('44 captures the first trusted IP in staff mail and isolates receipts and historical mail',async()=>{
+ const db=await portalDB('20261109_38',undefined,{skipLegacyOJ:true});
+ const headers=address=>value(db,"select set_config('request.headers',$1,false)",[JSON.stringify({'x-csat-sender-ip':address})]);
+ try {
+  await db.exec('reset role;truncate learning_history,csat_internal.curriculum_migration_snapshots,learning_records');
+  const dir=path.join(__dirname,'../migrations');
+  for(const file of fs.readdirSync(dir).filter(name=>name>='20261109_39' && name<'20261129_44').sort()) {
+   await db.exec(fs.readFileSync(path.join(dir,file),'utf8'));
+  }
+  await service(db);await submit(db,970);await db.exec('reset role');
+  await db.exec(fs.readFileSync(path.join(__dirname,'../migrations/20261129_44_registration_sender_ip.sql'),'utf8'));
+  await service(db);await headers('2001:db8::12');await submit(db,971,data(1));
+  await headers('192.0.2.48');await submit(db,971,data(1));
+  await submit(db,972,data(2));
+  await headers('invalid');await submit(db,973,data(3));
+  await headers('');
+  const staff=await claim(db,971,'staff');
+  for (const body of [staff.payload.text,staff.payload.html]) {
+   assert.match(body,/IP người gửi: 2001:db8::12/);assert.doesNotMatch(body,/192\.0\.2\.48/);
+  }
+  assert.match((await claim(db,972,'staff')).payload.text,/IP người gửi: 192\.0\.2\.48/);
+  for (const n of [970,973]) assert.doesNotMatch((await claim(db,n,'staff')).payload.text,/IP người gửi/);
+  assert.doesNotMatch(JSON.stringify((await claim(db,971,'receipt')).payload),/2001:db8|IP người gửi/);
+  await db.exec('reset role');
+  assert.ok(!(await value(db,'select data::text from consultation_requests where request_id=$1',[id(971)])).includes('2001:db8'));
+ } finally {await db.close();}
+});
+
 test('37 preserves old mail/data/settings; queues staff and short receipt atomically for new applications only',async()=>{
  const db=await portalDB('20261107_36');try{
   await service(db);await submit(db,900);const old=await value(db,'select claim_consultation_email($1,$2)',[id(900),config.sender]);

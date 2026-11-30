@@ -4,7 +4,7 @@ const input=()=>({request_id:'30000000-0000-4000-8000-000000000001',role:'parent
 function load(relative,s={}){const filename=path.join(root,relative),m=new Module(filename,module);m.paths=module.paths;const req=m.require.bind(m);m.require=name=>{
  if(name==='server-only')return {};
  if(name==='next/server')return {NextResponse:{json:(b,o)=>Response.json(b,o)},after:fn=>{(s.after??=[]).push(fn);}};
- if(name==='@/lib/supabase/service')return {createAdminClient:()=>({rpc:(name,args)=>{(s.calls??=[]).push({name,args});const result=Promise.resolve(s.rpc?s.rpc(name,args):{data:args.p_id,error:s.dbError});result.abortSignal=()=>result;return result;}})};
+ if(name==='@/lib/supabase/service')return {createAdminClient:()=>({rpc:(name,args)=>{(s.calls??=[]).push({name,args});const result=Promise.resolve(s.rpc?s.rpc(name,args):{data:args.p_id,error:s.dbError});result.setHeader=(key,value)=>{(s.rpcHeaders??={})[key]=value;return result;};result.abortSignal=()=>result;return result;}})};
  if(name==='@/lib/business-api')return {businessSession:async()=>s.adminDb?{supabase:s.adminDb}:{response:Response.json({error:'denied'},{status:s.denied||403})},businessError:()=>Response.json({error:'error'},{status:500})};
  if(name==='@/lib/consultation-email'&&s.mockMail)return {sendConsultationEmail:async()=>{s.sent=true;if(s.mailError)throw Error('fake');}};
  if(name.startsWith('@/')&&name.endsWith('.json'))return require(path.join(root,name.slice(2)));
@@ -52,6 +52,23 @@ test('registration schedules mail only after confirmed save; provider failure ca
  assert.equal(s.sent,true);assert.deepEqual(logs,['registration_email_processing_failed']);
  assert.equal(s.calls.length,1);assert.equal(s.calls[0].name,'submit_registration');assert.match(s.calls[0].args.p_source_hash,/^[a-f0-9]{64}$/);assert.ok(!('request_id' in s.calls[0].args.p_data));
  for(const [code,status] of [['P0429',429],['23505',409],['oops',503]]){s.dbError={code};s.sent=false;assert.equal((await route.POST(request())).status,status);assert.equal(s.sent,false);assert.equal(s.after.length,1);}
+});
+test('only validated Vercel source addresses reach the staff notification RPC header', async () => {
+ env();
+ try {
+  for (const [vercel,source,expected] of [
+   ['1','192.0.2.10','192.0.2.10'], ['1','2001:db8::15','2001:db8::15'],
+   ['0','192.0.2.10',undefined], ['1','invalid',undefined], ['1','fe80::1%eth0',undefined], ['1','',undefined],
+  ]) {
+   process.env.VERCEL=vercel;
+   const state={mockMail:true}, route=load('app/api/consultations/route.ts',state);
+   const response=await route.POST(request(input(),{'x-vercel-forwarded-for':source,'x-csat-sender-ip':'198.51.100.9','x-forwarded-for':'198.51.100.9'}));
+   assert.equal(response.status,201);
+   assert.equal(state.rpcHeaders?.['x-csat-sender-ip'],expected);
+   assert.match(state.calls[0].args.p_source_hash,/^[a-f0-9]{64}$/);
+   if(expected) assert.ok(!JSON.stringify(state.calls[0].args).includes(expected));
+  }
+ } finally { delete process.env.VERCEL; }
 });
 test('disabled intake cannot write and admin mutations require authentication',async()=>{env();delete process.env.CONSULTATIONS_ENABLED;const s={mockMail:true};assert.equal((await load('app/api/consultations/route.ts',s).POST(request())).status,503);assert.equal(s.calls,undefined);for(const denied of [401,403]){const r=load('app/api/admin/consultations/route.ts',{denied});assert.equal((await r.POST(request())).status,denied);assert.equal((await r.GET(request())).status,denied);}});
 test('mail is disabled locally and on preview even with keys; unconfigured production cannot claim',async()=>{

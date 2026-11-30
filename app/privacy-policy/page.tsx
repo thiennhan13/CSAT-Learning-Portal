@@ -27,7 +27,7 @@ export default function PrivacyPolicyPage() {
           <h2>Trong chính sách này</h2>
           <ol>{privacyPolicy.sections.map(section => <li key={section.id}>
             <a href={`#${section.id}`}>{section.title}</a>
-          </li>)}<li><a href="#portal-cookies">Cookie trên website và Portal</a></li></ol>
+          </li>)}<li><a href="#registration">Đơn đăng ký trên website</a></li><li><a href="#portal-cookies">Cookie trên website và Portal</a></li></ol>
           <a className={styles.contactLink} href="#contact">Liên hệ về dữ liệu</a>
         </nav>
         <article className={styles.article} aria-label="Nội dung chính sách quyền riêng tư">
@@ -36,6 +36,10 @@ export default function PrivacyPolicyPage() {
             {section.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
             {section.id === 'recipients' && <p><a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener noreferrer">Đọc chính sách quyền riêng tư của Meta (mở tab mới)</a></p>}
           </section>)}
+          <section id="registration" className={styles.section} aria-labelledby="registration-heading">
+            <h2 id="registration-heading">Đơn đăng ký trên website</h2>
+            <p>Để xử lý đơn rác, CSAT dùng mã tạo từ IP để giới hạn lượt gửi. Thư thông báo đơn mới cho nhân sự phụ trách tư vấn có kèm địa chỉ IP do hệ thống tiếp nhận ghi nhận.</p>
+          </section>
           <section id="portal-cookies" className={styles.section} aria-labelledby="portal-cookies-heading">
             <h2 id="portal-cookies-heading">Cookie trên website và Portal</h2>
             <p>Website sử dụng cookie và bộ nhớ trình duyệt để giữ phiên đăng nhập Supabase, xác minh bảo mật và các cài đặt phục vụ vận hành. Từ chối cookie tùy chọn không đăng xuất tài khoản hoặc tắt bảo vệ đăng nhập.</p>

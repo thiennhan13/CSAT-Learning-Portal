@@ -53,6 +53,7 @@ SELECT version FROM csat_internal.schema_migrations ORDER BY version;
 | 41 | Chặn đổi lớp còn nguồn A/B/C sang E, giữ nguyên nội dung khi đổi phân loại; cần40 |
 | 42 | Gia sư tạo học sinh mới trong lớp, gia hạn kèm lịch và đổi loại; không mở danh sách tổng/quyền tài chính khác; cần41 |
 | 43 | Hồ sơ và lịch sử học sinh, chỉ đọc cho gia sư có phân công hiện hành. Cần 42 |
+| 44 | Ghi IP nguồn vào nội dung thư nhân sự khi tiếp nhận đơn mới qua Portal. Cần 43 |
 
 ## Khởi tạo database thử mới
 
@@ -62,7 +63,7 @@ Mỗi thành viên tự quản lý database local của mình. Từ thư mục r
 npm run db:bundle:testing
 ```
 
-Tệp `scratch/testing-schema.sql` nằm ngoài Git. Gói gồm [baseline đến 10](CSAT_master_schema.sql), các migration 11–27 và 29–43 theo thứ tự. Migration 28 thuộc bộ kết nối OJ cũ. Gói giữ transaction của từng migration và các cấu hình, giáo trình khởi tạo sẵn.
+Tệp `scratch/testing-schema.sql` nằm ngoài Git. Gói gồm [baseline đến 10](CSAT_master_schema.sql), các migration 11–27 và 29–44 theo thứ tự. Migration 28 thuộc bộ kết nối OJ cũ. Gói giữ transaction của từng migration và các cấu hình, giáo trình khởi tạo sẵn.
 
 1. Chuẩn bị một Supabase local **mới và riêng**, có Auth và các role chuẩn, chưa có bảng ứng dụng hoặc người dùng. Với Supabase CLI và Docker, chạy `supabase init` rồi `supabase start` trong một thư mục trống ngoài repo. Ghi nhận cổng database local. [Hướng dẫn Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
 2. Từ thư mục repo, chạy lệnh dưới bằng `psql`. Thay cổng nếu CLI cấp cổng khác và dùng mật khẩu local khi được hỏi.
@@ -71,7 +72,7 @@ Tệp `scratch/testing-schema.sql` nằm ngoài Git. Gói gồm [baseline đến
    psql -X -h 127.0.0.1 -p 54322 -U postgres -d postgres -f scratch/testing-schema.sql
    ```
 
-3. Kết quả cuối có **38 phiên bản**, dòng cuối `20261114_43`. Nếu một migration lỗi, psql dừng tại đó. Các transaction trước đó có thể đã commit. Sửa nguyên nhân và dùng một database thử trống khác để dựng lại.
+3. Kết quả cuối có **39 phiên bản**, dòng cuối `20261129_44`. Nếu một migration lỗi, psql dừng tại đó. Các transaction trước đó có thể đã commit. Sửa nguyên nhân và dùng một database thử trống khác để dựng lại.
 4. Khi chạy Portal, điền URL và key **local** vào `.env.development.local` theo [mẫu](../.env.example). Giữ gửi thư tắt, dùng tài khoản và hồ sơ giả. Để thử avatar, cấu hình riêng [bucket và policy](verification/20260923_tutor_avatar_storage_setup.sql) trên cùng môi trường local.
 
 Bộ test tự động dùng fixture. Sau khi cài dependency theo README gốc, chạy `npm run test:db` để kiểm tra database và API.

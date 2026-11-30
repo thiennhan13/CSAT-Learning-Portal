@@ -1,5 +1,7 @@
 # Thông báo đơn đăng ký qua email và triển khai Vercel
 
+Từ migration 44, API chuyển IP hợp lệ do Vercel ghi nhận khi lưu đơn. Thư thông báo nội bộ giữ IP của lần tiếp nhận đầu tiên trong cả bản chữ và HTML, kể cả khi cron gửi lại. Đơn thiếu IP và thư đã xếp hàng trước đó giữ nguyên nội dung. Thư cảm ơn chỉ dùng mẫu cho người đăng ký.
+
 Runbook hiện hành, đối chiếu ngày 12/11/2026. Migration **36–37 đã áp Supabase production**; người dùng xác nhận thông báo ba Gmail gửi thành công, đã lưu biến receipt/reply-to và hai Cron Jobs Enabled. Cờ tháng đã bật trong database. Thực nhận receipt/mẫu tháng vẫn cần đối soát theo [PROJECT_STATUS](PROJECT_STATUS.md); không chạy lại migration đã áp. Hướng dẫn bật dưới đây dành cho môi trường mới hoặc lần thay cấu hình được duyệt, không yêu cầu tắt/bật lại production đang hoạt động.
 
 ## Sửa và duyệt mẫu email

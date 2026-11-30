@@ -136,7 +136,6 @@ export function PublicConsultation({ kind = 'consultation', captcha, context = '
           <label className="field full">{kind === 'materials' ? 'Bạn muốn tìm tài liệu về nội dung nào?' : 'Bạn muốn trao đổi điều gì?'}<textarea name="message" maxLength={2000} rows={3} placeholder="Chia sẻ điều đang học, phần còn vướng hoặc lịch học mong muốn…" /></label>
           {kind !== 'materials' && <><label className="full intake-consent"><input name="consent" type="checkbox" required /><span>Tôi đồng ý để CSAT lưu thông tin và liên hệ về nhu cầu học tập.</span></label><div hidden aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off" /></div></>}
         </fieldset>
-        {kind === 'consultation' && <p className="intake-note">Để hạn chế đơn rác, CSAT lưu mã tạo từ địa chỉ IP của người gửi.{needsCaptcha && ' Cloudflare Turnstile xác minh lượt gửi đơn.'}</p>}
         {needsCaptcha && interacted && !saved && <TurnstileWidget key={challenge} siteKey={captcha.siteKey} action="consultation_submit" onToken={setToken} />}
         <p id={`${id}-error`} className="form-feedback" role={error ? 'alert' : undefined}>{error}</p>
         <button ref={reviewButton} type="submit" className="btn intake-submit" disabled={sending}>{kind === 'materials' ? 'Kiểm tra thông tin' : sending ? 'Đang gửi…' : 'Đăng kí ngay'} <ArrowRight size={18} aria-hidden="true" /></button>
