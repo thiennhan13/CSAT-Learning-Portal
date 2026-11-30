@@ -1,13 +1,13 @@
 # Database: phiên bản, kiểm chứng và bảo trì
 
-Nguồn schema/dependency là SQL trong `migrations/`; [PROJECT_STATUS](../docs/PROJECT_STATUS.md) sở hữu trạng thái theo môi trường. Mốc production đã đối soát ngày **14/11/2026**: registry 38 phiên bản, mới nhất **20261114_43**. Không suy trạng thái database từ số file lớn nhất hoặc deployment ứng dụng.
+Nguồn schema/dependency là SQL trong `migrations/`. Lần kiểm production ngày **30/11/2026** ghi nhận 39 phiên bản, mới nhất **20261130_45**. [Hiện trạng theo môi trường](../docs/PROJECT_STATUS.md).
 
 | Nhóm | Nguồn hiện hành |
 |---|---|
 | Học phí, snapshot và ledger | [Học phí](../docs/BILLING_LOGIC.md), [nền kế toán](ACCOUNTING_UPGRADE.md) |
 | Google, một phụ huynh/một con, lưu trữ/xóa | [Danh tính/database](../docs/PARENT_IDENTITY_DATABASE_DESIGN.md), migrations 30/33/35 |
 | OJ accounts/grants | [Bàn giao OJ](../docs/CSATOJ_INTEGRATION.md), migration 32; không dùng bindings 28 để dựng mới |
-| Đơn và email | [Runbook email](../docs/EMAIL_VERCEL_SETUP_20260914.md), migrations 24/34/36/37 |
+| Đơn và email | [Runbook email](../docs/EMAIL_VERCEL_SETUP_20260914.md), migrations 24/34/36/37/45 |
 | Chương trình và quyền lớp | [Backend](../docs/BACKEND_COMPLETION.md), migrations 38–42; V2/phối A/B/C, E riêng, K chọn nguồn/nội dung riêng |
 | Đọc hồ sơ học sinh cho gia sư | Migration [43](migrations/20261114_43_student_detail.sql), sau 42; `student_detail(uuid)` kiểm phân công hiện hành, không đổi RLS/quyền ghi hoặc dữ liệu nghiệp vụ |
 
@@ -79,7 +79,7 @@ Bộ test tự động dùng fixture. Sau khi cài dependency theo README gốc,
 
 ## Kiểm chứng và maintenance
 
-Luồng lưu đơn dùng 18/24/34 và hàng đợi email dùng 36–37. Chương trình dùng 23/25, Google và phân quyền dùng 30/33, hồ sơ gia sư/thu tiền/OJ dùng 31/32 cùng các dependency. Phần nghiệm thu đã thực hiện theo từng môi trường nằm trong [PROJECT_STATUS](../docs/PROJECT_STATUS.md).
+Luồng lưu đơn dùng 18/24/34/45 và hàng đợi email dùng 36–37. Chương trình dùng 23/25, Google và phân quyền dùng 30/33, hồ sơ gia sư/thu tiền/OJ dùng 31/32 cùng các dependency. Phần nghiệm thu đã thực hiện theo từng môi trường nằm trong [PROJECT_STATUS](../docs/PROJECT_STATUS.md).
 
 [Preflight](verification/20261012_backend_preflight.sql) và [postflight](verification/20261012_backend_postflight.sql) đều READ ONLY, trả aggregate/grants/digest, không PII. Lưu kết quả nội bộ; chạy lại preflight sau thay đổi schema để đối chiếu digest lịch sử/nháp/công bố/tài chính. Digest classes bỏ cột program mới, parent_accounts bỏ auth_uid; các phần còn lại phải giữ nguyên khi không có ghi nghiệp vụ. Postflight mô tả hợp đồng tại migration 26. [Kiểm tra lookup](verification/20261014_parent_phone_access.sql) dành cho chuỗi lịch sử ở 27. Với Google từ 30 và quyền ba cổng từ 33, xem [runbook Google](../docs/PORTAL_GOOGLE_GRANTS_ROLLOUT.md) và [ma trận quyền](../docs/PORTAL_ACCESS_AND_ROUTES.md).
 

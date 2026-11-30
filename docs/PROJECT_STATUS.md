@@ -8,6 +8,7 @@ Các mốc dưới đây là bằng chứng tại lần kiểm, không phải s�
 |---|---|
 | Mã và triển khai đã kiểm | Bản đăng nhập `5b2aa53` đã nghiệm thu trên máy gia sư. Commit ghi nhận `779f78f` đạt [CI Node 24 và PostgreSQL 17](https://github.com/thiennhan13/CSAT-Learning-Portal/actions/runs/44896331610) và [Vercel Production](https://vercel.com/thiennhan13s-projects/csat-learning-portal/D34W68G7onEb17km9jTFtpXiDMBc). |
 | Supabase 14/11 | Đã áp **43**, registry 38 phiên bản, mới nhất `20261114_43`. Thêm RPC đọc hồ sơ học sinh theo phân công; đối chiếu dữ liệu 92 bảng và ACL/RLS cũ không đổi. Kết nối mới kiểm registry, quyền và đọc/từ chối đúng phạm vi đạt. Không chạy lại migration/reset |
+| Đơn tư vấn 30/11 | Production đã phục vụ bản `4a430b1` bỏ IP gốc. Supabase đã nâng từ 43 lên **45**, registry 39 phiên bản, bỏ qua 44. Kết nối TLS mới đã xác nhận quyền RPC, điều kiện chặn và trigger email. Trước/sau có 9 đơn, 9 thư nhân sự, 8 thư cảm ơn trong database. API quản lý nguồn trả 401 cho khách. |
 | Email | Thông báo ba Gmail đã gửi thành công theo xác nhận người dùng. 36–37 đã áp; mẫu csat-mark/receipt/nhắc tháng đã triển khai. Người dùng xác nhận lưu hai biến receipt/reply-to và hai Cron Jobs Enabled. Cờ tháng DB đã bật, người nhận tổng hợp giữ qua làm mới 09/11. Thực nhận receipt/mẫu tháng và cron có xác thực còn cần đối soát |
 | Staging | Chưa có bằng chứng Supabase/OJ thử riêng. Fixture/PGlite/PostgreSQL/CI không thay nghiệm thu hosted |
 | GitHub/Release | Định hướng public, giấy phép nội bộ CSAT; lần kiểm 06/11 repo còn private, protection/ruleset trả 403. Package giữ nền 2.1.0; tag lịch sử `4963d06` không đại diện main hiện tại. Không tự đổi visibility/tag hoặc tạo Release |
@@ -57,7 +58,7 @@ Người dùng xác nhận thu hồi hai grant OJ và đăng nhập admin lại 
 | OJ-01 | Nghiệm thu CSATOJ | Cùng tài khoản ở admin/parent, activity là lượt nộp, hạng đúng phạm vi, timeout/receipt/revision/429/cursor và roster có quyền |
 | PROFILE-01 | Hồ sơ/avatar | Upload/thay/gỡ/lỗi DB–Storage, revision/quyền khi tạo gia sư mới; hồ sơ chờ khớp cũ đã xóa trong đợt 09/11 |
 | BILLING-01 | Pilot lớp/thu tiền | Roster và giá theo ngày, kỳ chốt, idempotency/concurrency, đổi gia sư và cùng ledger |
-| INTAKE-01 | Nhận đơn | Local 29/11: 51 test API/DB liên quan đạt; Edge đạt 218 điều kiện cho đăng nhập và gửi đơn, gồm hết hạn và mất phản hồi. Production cần đối chiếu một đơn hợp lệ từ form đến admin, kể cả khi gửi lại cùng ID. Xác nhận đúng nguồn, khóa học và revision khi cập nhật trạng thái. Thực nhận email theo MAIL-03 |
+| INTAKE-01 | Nhận đơn | Ngày 30/11, 363 kiểm thử database/API đạt trên Node 24, gồm chặn nguồn khi ghi đồng thời trên PostgreSQL. Edge đạt 56 điều kiện kiểm giao diện admin ở 375/768/1440 px. Production `/enroll` đã bật Turnstile và có site key. Còn đối chiếu một đơn thật từ form đến admin và hai thư theo MAIL-03. Các đơn cũ thiếu dấu xác thực nguồn không có nút chặn. |
 | UI-01 | Lỗi theo trường của form đăng ký | Dùng fields từ API 422, invalid/focus, giữ bản nhập/request ID; cần kiểm lại caller khi nhận việc |
 | SEC-01 | Mật khẩu khởi tạo gia sư | Chốt và kiểm luồng mời/đổi mật khẩu cùng xử lý tài khoản cũ; không reset hàng loạt |
 | SEC-02 | Không xác minh sở hữu số | Giới hạn được chấp nhận của luồng tự nhận số; không đổi sang OTP/admin duyệt khi chưa có quyết định mới |
