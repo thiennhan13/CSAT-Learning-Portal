@@ -27,14 +27,23 @@ export async function POST(request:Request){
  const verification = await verifyTurnstile(request.headers.get('X-CSAT-Turnstile') ?? undefined, 'consultation_submit');
  if (!verification.ok) return reply({error:verification.error}, verification.status);
  // Vercel overwrites x-vercel-forwarded-for. Ignore client-supplied forwarding headers elsewhere.
- const ip=process.env.VERCEL==='1'?request.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim()||'unknown':'local';
- const sourceHash=createHmac('sha256',process.env.CONSULTATIONS_HASH_KEY).update(ip).digest('hex');
+ const ip=process.env.VERCEL==='1'?request.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim():'';
+ const verifiedSource=!!ip && isIP(ip)!==0 && !ip.includes('%');
+ const source=verifiedSource?ip:process.env.VERCEL==='1'?'unknown':'local';
+ const sourceHash=createHmac('sha256',process.env.CONSULTATIONS_HASH_KEY).update(source).digest('hex');
  const {request_id,website,...data}=input;void website;
  try{
   const db=createAdminClient();
   const submission=db.rpc('submit_registration',{p_id:request_id,p_data:data,p_source_hash:sourceHash});
-  if (isIP(ip) && !ip.includes('%')) submission.setHeader('x-csat-sender-ip',ip);
+  if (verifiedSource) submission.setHeader('x-csat-verified-source','1');
   const result=await submission.abortSignal(AbortSignal.timeout(7000));
+  if(result.error?.code==='P0450'){
+   const seconds=Number(result.error.details);
+   if(!Number.isSafeInteger(seconds)||seconds<1||seconds>604800)return reply({error:'Tạm thời chưa thể gửi đơn. Vui lòng thử lại sau.'},429);
+   const minutes=Math.ceil(seconds/60);
+   return NextResponse.json({error:`Tạm thời chưa thể gửi đơn. Bạn có thể thử lại sau ${minutes<60?minutes+' phút':Math.ceil(minutes/60)+' giờ'}.`},
+    {status:429,headers:{'Cache-Control':'no-store','Retry-After':String(seconds)}});
+  }
   if(result.error){if(result.error.code==='P0429')return reply({error:'Bạn đã gửi nhiều yêu cầu gần đây. Vui lòng thử lại sau một giờ.'},429);if(result.error.code==='23505')return reply({error:'Mã yêu cầu đã được dùng cho nội dung khác. Vui lòng tải lại trang.'},409);return reply({error:'Chưa lưu được yêu cầu. Thông tin vẫn được giữ để bạn thử lại.'},503);}
   if(result.data!==request_id)return reply({error:'Chưa xác nhận được việc lưu đơn. Vui lòng thử lại với thông tin hiện tại.'},503);
   // The durable outbox was committed with the registration. Email failure must

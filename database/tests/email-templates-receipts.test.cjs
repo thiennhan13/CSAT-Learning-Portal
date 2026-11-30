@@ -15,32 +15,48 @@ async function monthly(db,date='2026-11-28 08:00'){
  await db.exec("update parent_portal_settings set email_enabled=true,admin_emails=ARRAY['admin@example.test'];update tutors set email='tutor@example.test';insert into class_tutor_history(class_id,effective_from,tutor_id,source,reason) select class_id,'2026-01-01',tutor_id,'change','Synthetic assignment' from classes;update classes set end_date='2027-12-31'");
  await service(db);
 }
-
-test('44 captures the first trusted IP in staff mail and isolates receipts and historical mail',async()=>{
+test('45 blocks new applications by verified source, preserves retries and keeps both mail payloads private',async()=>{
  const db=await portalDB('20261109_38',undefined,{skipLegacyOJ:true});
- const headers=address=>value(db,"select set_config('request.headers',$1,false)",[JSON.stringify({'x-csat-sender-ip':address})]);
+ const source='a'.repeat(64), other='b'.repeat(64);
+ const register=(n,hash=source)=>value(db,'select submit_registration($1,$2,$3)',[id(n),JSON.stringify(data(n)),hash]);
+ const control=(n,action,hours=null,until=null)=>value(db,'select admin_registration_source($1,$2,$3,$4)',[id(n),action,hours,until]);
  try {
   await db.exec('reset role;truncate learning_history,csat_internal.curriculum_migration_snapshots,learning_records');
   const dir=path.join(__dirname,'../migrations');
-  for(const file of fs.readdirSync(dir).filter(name=>name>='20261109_39' && name<'20261129_44').sort()) {
+  for(const file of fs.readdirSync(dir).filter(name=>name>='20261109_39' && name<'20261130_45').sort())
    await db.exec(fs.readFileSync(path.join(dir,file),'utf8'));
+  await service(db);await register(970);
+  await db.exec('reset role');await db.exec(fs.readFileSync(path.join(dir,'20261130_45_registration_source_blocks.sql'),'utf8'));
+  await service(db);await register(971,other);
+  await value(db,"select set_config('request.headers',$1,false)",[JSON.stringify({'x-csat-verified-source':'1','x-csat-sender-ip':'2001:db8::12'})]);
+  await register(972);await register(973);
+  for(const kind of ['staff','receipt']) assert.doesNotMatch(JSON.stringify((await claim(db,972,kind)).payload),/2001:db8|IP người gửi/);
+  for(const role of ['anon','service_role']){
+   await db.exec('reset role;set role '+role);await assert.rejects(control(972,'block',24),{code:'42501'});
   }
-  await service(db);await submit(db,970);await db.exec('reset role');
-  await db.exec(fs.readFileSync(path.join(__dirname,'../migrations/20261129_44_registration_sender_ip.sql'),'utf8'));
-  await service(db);await headers('2001:db8::12');await submit(db,971,data(1));
-  await headers('192.0.2.48');await submit(db,971,data(1));
-  await submit(db,972,data(2));
-  await headers('invalid');await submit(db,973,data(3));
-  await headers('');
-  const staff=await claim(db,971,'staff');
-  for (const body of [staff.payload.text,staff.payload.html]) {
-   assert.match(body,/IP người gửi: 2001:db8::12/);assert.doesNotMatch(body,/192\.0\.2\.48/);
+  for(const role of ['tutor','parent']){
+   await as(db,role);for(const action of ['status','block','unblock'])await assert.rejects(control(972,action,24),{code:'42501'});
   }
-  assert.match((await claim(db,972,'staff')).payload.text,/IP người gửi: 192\.0\.2\.48/);
-  for (const n of [970,973]) assert.doesNotMatch((await claim(db,n,'staff')).payload.text,/IP người gửi/);
-  assert.doesNotMatch(JSON.stringify((await claim(db,971,'receipt')).payload),/2001:db8|IP người gửi/);
+  await as(db);
+  for(const n of [970,971]){assert.deepEqual(await control(n,'status'),{available:false});await assert.rejects(control(n,'block',24),{code:'22023'});}
+  await assert.rejects(control(972,'block',2),{code:'22023'});
+  const blocked=await control(972,'block',24);
+  assert.ok(Math.abs(Date.parse(blocked.until)-Date.now()-86400000)<5000);
+  assert.deepEqual(await control(973,'status'),blocked);
+  await assert.rejects(control(973,'block',168),{code:'40001'});
+  await service(db);assert.equal(await register(972),id(972));
+  await assert.rejects(register(974),e=>e.code==='P0450' && Number(e.detail)>86390);
+  await register(975,other);
   await db.exec('reset role');
-  assert.ok(!(await value(db,'select data::text from consultation_requests where request_id=$1',[id(971)])).includes('2001:db8'));
+  for(const table of ['consultation_requests','consultation_email_outbox','registration_receipt_outbox'])
+   assert.equal(await value(db,'select count(*)::int from '+table+' where request_id=$1',[id(974)]),0);
+  await as(db);assert.equal((await control(973,'unblock',null,blocked.until)).until,null);
+  await service(db);await register(974);await as(db);
+  const week=await control(972,'block',168);assert.ok(Math.abs(Date.parse(week.until)-Date.now()-604800000)<5000);
+  await assert.rejects(control(973,'unblock',null,blocked.until),{code:'40001'});
+  await db.exec("reset role;update csat_internal.registration_source_blocks set blocked_until=now()-interval '1 second'");
+  await as(db);assert.equal((await control(973,'status')).until,null);
+  await service(db);await register(976);
  } finally {await db.close();}
 });
 

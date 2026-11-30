@@ -311,10 +311,23 @@ module.exports = async function backendUi({ context, origin, run, check, output 
     const c = await context('valid', { viewport: { width, height: 900 } }, 'admin'), p = await c.newPage();
     try {
       const requests = [], row = { request_id: '30000000-0000-4000-8000-000000000001', data: { name: 'Liên hệ dữ liệu giả', phone: '0912345678', role: 'parent', course: 'K', level: 'thcs', message: 'Nhu cầu kiểm thử.', source_path: '/enroll' }, status: 'new', revision: 1, created_at: '2026-10-13T01:00:00Z', consultation_status_history: [] };
-      let writes = 0;
+      let writes = 0, blockedUntil = null;
       await p.route(origin + '/api/admin/consultations**', async route => {
         const request = route.request();
+        if (new URL(request.url()).searchParams.has('source_status')) return json(route, 200, { available: true, until: blockedUntil });
         if (request.method() === 'GET') { requests.push(new URL(request.url()).searchParams); return json(route, 200, { data: [row], total: 1, newCount: 1, contactedCount: 0, completedCount: 0 }); }
+        const change = request.postDataJSON();
+        if (['block','unblock'].includes(change.action)) {
+          check(change.request_id === row.request_id, 'Source control references the selected application');
+          if (change.action === 'block') {
+            check(change.hours === 168, 'Seven-day duration is submitted');
+            blockedUntil = new Date(Date.now() + 604800000).toISOString();
+          } else {
+            check(change.until === blockedUntil, 'Unblock references the active block');
+            blockedUntil = null;
+          }
+          return json(route, 200, {available:true,until:blockedUntil});
+        }
         const body = request.postDataJSON(); writes++; check(body.revision === 1 && body.status === 'contacted', 'Status mutation carries known revision');
         await pause(); if (writes === 1) return json(route, 409, { error: 'Đơn đã thay đổi. Hãy tải lại.' });
         row.status = 'contacted'; row.revision = 2; return json(route, 200, { ok: true });
@@ -333,6 +346,13 @@ module.exports = async function backendUi({ context, origin, run, check, output 
       await layout(p, 'backend-admin-intake', width);
       await p.getByRole('button', { name: 'Xem đơn của Liên hệ dữ liệu giả' }).click();
       const status = p.getByLabel('Trạng thái của Liên hệ dữ liệu giả');
+      await p.getByRole('button', {name:'Chặn nguồn gửi'}).click();
+      await p.getByText('Người dùng chung mạng cũng sẽ tạm thời không gửi được đơn mới.').waitFor();
+      await p.getByLabel('Thời hạn').selectOption('168');
+      await p.getByRole('button', {name:'Xác nhận chặn'}).click();
+      await p.getByText(/Đã chặn đến/).waitFor();
+      await p.getByRole('button', {name:'Gỡ chặn'}).click();
+      await p.getByRole('button', {name:'Chặn nguồn gửi'}).waitFor();
       await status.selectOption('contacted'); await p.getByRole('button', { name: 'Lưu trạng thái' }).click(); check(await status.isDisabled(), 'Status write blocks duplicate changes');
       await p.getByRole('alert').filter({ hasText: 'Đơn đã thay đổi.' }).waitFor(); check(await p.getByRole('button', { name: 'Lưu trạng thái' }).count() === 0, 'Conflict requires refresh before another write');
       await p.getByRole('button', { name: 'Tải lại thông tin đơn' }).click(); await status.waitFor();

@@ -7,6 +7,8 @@ export const maxDuration=60;
 const schema=z.discriminatedUnion('action',[
  z.object({action:z.literal('status'),request_id:z.uuid(),status:z.enum(['new','contacted','completed']),revision:z.number().int().positive()}).strict(),
  z.object({action:z.literal('retry'),request_id:z.uuid()}).strict(),
+ z.object({action:z.literal('block'),request_id:z.uuid(),hours:z.union([z.literal(24),z.literal(168)])}).strict(),
+ z.object({action:z.literal('unblock'),request_id:z.uuid(),until:z.iso.datetime({offset:true})}).strict(),
 ]);
 const day=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v);
 const filters=z.object({
@@ -19,7 +21,16 @@ const filters=z.object({
 }).strict().refine(v=>!v.from||!v.to||v.from<=v.to,{message:'Khoảng thời gian không hợp lệ.'});
 export async function GET(request:Request){
  const session=await businessSession();if(session.response)return session.response;
- const parsed=filters.safeParse(Object.fromEntries(new URL(request.url).searchParams));
+ const params=new URL(request.url).searchParams;
+ if(params.has('source_status')){
+  const id=z.uuid().safeParse(params.get('source_status'));
+  if(!id.success)return NextResponse.json({error:'Mã đơn không hợp lệ.'},{status:422});
+  const result=await session.supabase.rpc('admin_registration_source',{p_id:id.data,p_action:'status'});
+  // Deploying the privacy fix before migration 45 must leave the existing inbox usable.
+  if(result.error && result.error.code!=='PGRST202')return businessError(result.error);
+  return NextResponse.json(result.data??{available:false},{headers:{'Cache-Control':'private, no-store'}});
+ }
+ const parsed=filters.safeParse(Object.fromEntries(params));
  if(!parsed.success)return NextResponse.json({error:'Bộ lọc không hợp lệ. Kiểm tra từ khóa và khoảng ngày.'},{status:422,headers:{'Cache-Control':'private, no-store'}});
  const {status,course,source,q,from,to,offset}=parsed.data;
  let query=session.supabase.from('consultation_requests').select('request_id,data,created_at,status,revision,updated_at,consultation_status_history(old_status,new_status,revision,created_at)',{count:'exact'}).order('created_at',{ascending:false}).order('request_id').range(offset,offset+49);
@@ -45,6 +56,13 @@ export async function POST(request:Request){
  const session=await businessSession('admin',request);if(session.response)return session.response;
  const parsed=schema.safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:'Yêu cầu không hợp lệ.'},{status:422});
  const data=parsed.data;
+ if(data.action==='block'||data.action==='unblock'){
+  const result=await session.supabase.rpc('admin_registration_source',{
+   p_id:data.request_id,p_action:data.action,
+   ...(data.action==='block'?{p_hours:data.hours}:{p_expected_until:data.until}),
+  });
+  return result.error?businessError(result.error):NextResponse.json(result.data,{headers:{'Cache-Control':'private, no-store'}});
+ }
  if(data.action==='status'){
   const result=await session.supabase.rpc('update_consultation_status',{p_id:data.request_id,p_status:data.status,p_revision:data.revision});
   return result.error?businessError(result.error):NextResponse.json({ok:true});

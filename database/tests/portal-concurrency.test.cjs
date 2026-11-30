@@ -66,6 +66,15 @@ test('PostgreSQL: Google claims, tutor receipts, grant completion race and reset
   // Upgrade a synthetic populated database; verify new tutor operations under real contention.
   await restored.exec('reset role;truncate learning_history,csat_internal.curriculum_migration_snapshots,learning_records');
   for(const name of fs.readdirSync(path.join(__dirname,'../migrations')).filter(n=>n.endsWith('.sql')&&n>='20261109_38').sort())await restored.exec(fs.readFileSync(path.join(__dirname,'../migrations',name),'utf8'));
+  // A new submission waits on the same source lock as an admin block and observes its commit.
+  await restored.exec('set role service_role');
+  await restored.query("select set_config('request.headers',$1,false)",[JSON.stringify({'x-csat-verified-source':'1'})]);
+  const verifiedId=randomUUID(),source='f'.repeat(64);
+  await value(restored,'select submit_registration($1,$2,$3)',[verifiedId,JSON.stringify({...payload,phone:'0912345690'}),source]);
+  await as(restored);await restored.exec('begin');
+  await value(restored,"select admin_registration_source($1,'block',24)",[verifiedId]);
+  const queued=value(worker,'select submit_registration($1,$2,$3)',[randomUUID(),JSON.stringify({...payload,phone:'0912345691'}),source]).then(()=>null,e=>e.code);
+  await restored.exec('commit');assert.equal(await queued,'P0450');
   await as(restored,'tutor');await as(worker,'tutor');
   const studentArgs=[id(30),{name:'Concurrent new fixture',parent_name:'Parent concurrent',parent_number:'0912345600'},100000,id(800)];
   const added=await Promise.all([restored,worker].map(db=>value(db,'select tutor_create_class_student($1,$2,$3,$4)',studentArgs)));

@@ -38,7 +38,7 @@ export default function PrivacyPolicyPage() {
           </section>)}
           <section id="registration" className={styles.section} aria-labelledby="registration-heading">
             <h2 id="registration-heading">Đơn đăng ký trên website</h2>
-            <p>Để xử lý đơn rác, CSAT dùng mã tạo từ IP để giới hạn lượt gửi. Thư thông báo đơn mới cho nhân sự phụ trách tư vấn có kèm địa chỉ IP do hệ thống tiếp nhận ghi nhận.</p>
+            <p>CSAT dùng mã tạo từ địa chỉ IP để giới hạn lượt gửi và cho phép quản trị viên chặn tạm thời các đơn đến từ cùng một mạng. Portal không lưu địa chỉ IP gốc vào đơn hoặc gửi địa chỉ này qua email.</p>
           </section>
           <section id="portal-cookies" className={styles.section} aria-labelledby="portal-cookies-heading">
             <h2 id="portal-cookies-heading">Cookie trên website và Portal</h2>

@@ -53,7 +53,7 @@ test('registration schedules mail only after confirmed save; provider failure ca
  assert.equal(s.calls.length,1);assert.equal(s.calls[0].name,'submit_registration');assert.match(s.calls[0].args.p_source_hash,/^[a-f0-9]{64}$/);assert.ok(!('request_id' in s.calls[0].args.p_data));
  for(const [code,status] of [['P0429',429],['23505',409],['oops',503]]){s.dbError={code};s.sent=false;assert.equal((await route.POST(request())).status,status);assert.equal(s.sent,false);assert.equal(s.after.length,1);}
 });
-test('only validated Vercel source addresses reach the staff notification RPC header', async () => {
+test('RPC receives a keyed hash and only a boolean marker for valid Vercel sources', async () => {
  env();
  try {
   for (const [vercel,source,expected] of [
@@ -64,11 +64,29 @@ test('only validated Vercel source addresses reach the staff notification RPC he
    const state={mockMail:true}, route=load('app/api/consultations/route.ts',state);
    const response=await route.POST(request(input(),{'x-vercel-forwarded-for':source,'x-csat-sender-ip':'198.51.100.9','x-forwarded-for':'198.51.100.9'}));
    assert.equal(response.status,201);
-   assert.equal(state.rpcHeaders?.['x-csat-sender-ip'],expected);
+   assert.deepEqual(state.rpcHeaders,expected?{'x-csat-verified-source':'1'}:undefined);
    assert.match(state.calls[0].args.p_source_hash,/^[a-f0-9]{64}$/);
    if(expected) assert.ok(!JSON.stringify(state.calls[0].args).includes(expected));
+   const key=expected||(vercel==='1'?'unknown':'local');
+   assert.equal(state.calls[0].args.p_source_hash,require('node:crypto').createHmac('sha256',process.env.CONSULTATIONS_HASH_KEY).update(key).digest('hex'));
   }
  } finally { delete process.env.VERCEL; }
+});
+test('blocked submission returns retry timing without scheduling mail',async()=>{
+ env();const s={mockMail:true,dbError:{code:'P0450',details:'86400'}};
+ const r=await load('app/api/consultations/route.ts',s).POST(request());
+ assert.equal(r.status,429);assert.equal(r.headers.get('retry-after'),'86400');
+ assert.match((await r.json()).error,/24 giờ/);assert.equal(s.after,undefined);
+});
+test('admin source operations only accept a request ID and the approved block periods',async()=>{
+ const calls=[],rpc=async(name,args)=>{calls.push({name,args});return {data:{available:true,until:null}};};
+ const api=load('app/api/admin/consultations/route.ts',{adminDb:{rpc}}),request_id=input().request_id;
+ await api.GET(listRequest({source_status:request_id}));
+ for(const hours of [24,168])assert.equal((await api.POST(request({action:'block',request_id,hours}))).status,200);
+ for(const invalid of [{hours:1},{hours:24,source_hash:'a'.repeat(64)}])assert.equal((await api.POST(request({action:'block',request_id,...invalid}))).status,422);
+ const until='2026-12-01T09:10:30.123456+00:00';
+ assert.equal((await api.POST(request({action:'unblock',request_id,until}))).status,200);
+ assert.deepEqual(calls.map(v=>v.args),[{p_id:request_id,p_action:'status'},{p_id:request_id,p_action:'block',p_hours:24},{p_id:request_id,p_action:'block',p_hours:168},{p_id:request_id,p_action:'unblock',p_expected_until:until}]);
 });
 test('disabled intake cannot write and admin mutations require authentication',async()=>{env();delete process.env.CONSULTATIONS_ENABLED;const s={mockMail:true};assert.equal((await load('app/api/consultations/route.ts',s).POST(request())).status,503);assert.equal(s.calls,undefined);for(const denied of [401,403]){const r=load('app/api/admin/consultations/route.ts',{denied});assert.equal((await r.POST(request())).status,denied);assert.equal((await r.GET(request())).status,denied);}});
 test('mail is disabled locally and on preview even with keys; unconfigured production cannot claim',async()=>{

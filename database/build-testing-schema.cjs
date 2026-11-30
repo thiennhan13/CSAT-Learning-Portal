@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 // Only the fresh-install chain belongs here. Migration 28 is the retired OJ adapter.
-const latest = 44;
+const latest = 45;
 function buildTestingSchema() {
   const dir = path.join(__dirname, 'migrations');
   const migrations = new Map();
@@ -15,7 +15,7 @@ function buildTestingSchema() {
   }
   const files = ['CSAT_master_schema.sql'];
   for (let number = 11; number <= latest; number++) {
-    if (number === 28) continue;
+    if (number === 28 || number === 44) continue;
     const name = migrations.get(number);
     if (!name) throw new Error(`Missing migration ${number}`);
     files.push(`migrations/${name}`);
