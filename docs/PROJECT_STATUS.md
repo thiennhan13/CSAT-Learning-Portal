@@ -33,6 +33,7 @@ Môi trường chưa áp 43 dùng reader cũ cho admin. Trang hồ sơ của gia
 
 ## Bằng chứng kiểm chứng
 
+- **30/11, hồ sơ admin và mã nguồn đơn.** Fixture trình duyệt Node 24/Edge đạt 32 kiểm tra, gồm tên lớp trong dòng điểm danh legacy và số dư sau điều chỉnh trong đúng dòng học phí. Đọc tổng hợp trên production schema 45 ghi nhận 9/9 đơn có mã nguồn, 0 đơn có cờ nguồn đã xác thực và 0 dòng chặn. [Vòng đời mã và chi phí khi gửi đơn](FREE_TIER_OPERATIONS.md#mã-nguồn-gửi-đơn-tư-vấn).
 - **Đăng nhập 21/11, production `5b2aa53`.** GET/HEAD từ dấu trang cũ trả 308 đến `portal.csatoj.vn/login`, giữ `?role=tutor`. API ở tên miền cũ trả 403 với `CSAT-ORIGIN` và request ID; trên tên miền chính, bootstrap trả 200 và nhận lại cookie. Gia sư đã mở dấu trang cũ và đăng nhập thành công trên máy từng báo CF110200 theo xác nhận của người dùng. [Runbook đăng nhập](LOGIN_CAPTCHA.md).
 
 - **Hồ sơ/cookie/đăng nhập, local 14/11, Node 24.22.1:** repo **59/59**, database/API **357/357**, không skip, gồm migration 43 trên PostgreSQL 17 native; typecheck/lint strict/build fixture đạt. Edge: login **202** kiểm, hồ sơ/cookie **31** kiểm, public smoke **36 nhóm / 32 bố cục / 335 assertions**, HTTP 17 trang đạt; pop-up/từ chối trên Next build thật đạt. Đã xem ảnh 320–1440px, sáng/tối; sửa tab hồ sơ mobile chồng nội dung và tương phản liên kết. Kiểm từ chối/đổi tab/SDK đã tải, giữ binding/proof, fallback admin trước 43. Build đạt sau giữ cache CSS lỗi trong scratch và cho phép tải font. Không gọi Auth/Cloudflare/đo lường thật, không gửi đơn/email, áp migration hoặc sửa dữ liệu production.

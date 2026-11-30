@@ -18,6 +18,14 @@ Không duy trì bản sao bảng giá/quota dễ lỗi thời trong repo. Khi c�
 
 Không thêm query/index/cron hoặc xóa lịch sử để tiết kiệm khi chưa có bằng chứng. RPC hiện dọn bộ đếm/phiên hết hạn khi có request tiếp theo; danh sách nghiệp vụ có phân trang.
 
+### Mã nguồn gửi đơn tư vấn
+
+Mỗi đơn lưu một mã HMAC-SHA256 trong `consultation_requests.source_hash`. Mã còn theo đơn kể cả sau khi xử lý xong. Cửa sổ 15 phút chỉ dùng để đếm tần suất. Với cùng khóa và cùng địa chỉ mạng, các đơn có thể liên kết qua mã này.
+
+Khi admin chặn, `registration_source_blocks` giữ một dòng cho mỗi nguồn. Sau 24 giờ hoặc 7 ngày, database cho gửi lại ngay khi hết hạn. Dòng đã hết hạn vẫn còn và được cập nhật nếu chặn lại cùng nguồn. Gỡ chặn sớm xóa dòng chặn đang hiệu lực. Cả hai bảng đều chưa có lịch tự dọn mã.
+
+Migration 45 thêm một lần tra theo khóa chính bên trong RPC tiếp nhận đơn mới, dùng lại khóa giao dịch theo nguồn. Mở chi tiết đơn ở admin gọi thêm một RPC đọc trạng thái. Mỗi lần gửi qua Turnstile vẫn chờ Siteverify trước khi gọi database. Người cùng địa chỉ mạng công cộng chịu chung hạn mức và lệnh chặn. Đổi khóa HMAC làm mất khả năng khớp mã cũ với lượt gửi mới.
+
 ## Backup và phục hồi
 
 Bản được kiểm chứng gần nhất và đường dẫn cụ thể ở PROJECT_STATUS; kho chủ trung tâm là `F:\csat_backup`. Bản đó gồm Auth/public/csat_internal và metadata Storage; manifest ghi 0 object tại lúc sao lưu. Archive/checksum đã kiểm, **chưa restore thật**.

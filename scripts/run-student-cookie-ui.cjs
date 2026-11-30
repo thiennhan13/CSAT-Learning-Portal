@@ -20,7 +20,10 @@ async function bundle(){
 }
 async function main(){
  await bundle();let browser;let assertions=0;const errors=[];const check=(value,message)=>{assertions++;assert.ok(value,message);};
- const css=fs.readdirSync(path.join(root,'.next/static/chunks')).filter(f=>f.endsWith('.css')).map(f=>fs.readFileSync(path.join(root,'.next/static/chunks',f),'utf8')).join('\n');
+ const staticDir = path.join(root, '.next/static');
+ const stylesheets = fs.readdirSync(staticDir, { recursive: true }).filter(file => file.endsWith('.css'));
+ assert.ok(stylesheets.length, 'Build the app before running the student/cookie browser fixture');
+ const css = stylesheets.map(file => fs.readFileSync(path.join(staticDir, file), 'utf8')).join('\n');
  const server=http.createServer((req,res)=>{
   if(req.url.startsWith('/api/tutor/students/')){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(detail));}
   if(req.url==='/bundle.js'){res.setHeader('Content-Type','application/javascript');return res.end(fs.readFileSync(path.join(out,'bundle.js')));}
@@ -65,7 +68,18 @@ async function main(){
   let denied=true;await second.route('**/api/tutor/students/*',route=>denied?route.fulfill({status:403,json:{error:'Bạn không còn phụ trách học sinh này.'}}):route.fulfill({json:detail}));
   await second.evaluate(()=>dispatchEvent(new Event('pageshow')));await second.getByRole('alert').filter({hasText:'không còn phụ trách'}).waitFor();check(await second.getByText('Ghi chú kiểm thử',{exact:true}).count()===0,'Revalidation removes stale private data');denied=false;await second.getByRole('button',{name:'Thử lại',exact:true}).click();await second.getByText('Ghi chú kiểm thử',{exact:true}).waitFor();
   await second.goto(origin+'/admin/students/'+id(10));await second.waitForTimeout(1000);fs.writeFileSync(path.join(out,'admin.html'),await second.content());await second.getByText('Ghi chú kiểm thử',{exact:true}).waitFor();await second.getByRole('tab',{name:'Học phí',exact:true}).click();await second.screenshot({path:path.join(out,'admin.png')});fs.writeFileSync(path.join(out,'admin.html'),await second.content());await second.getByRole('button',{name:'Ghi nhận đã thu',exact:true}).waitFor();check(await second.getByRole('button',{name:'Ghi nhận đã thu',exact:true}).count()===1,'Admin retains existing payment action');
-  await second.goto(origin+'/admin/students/'+id(10)+'?legacy=1');await second.getByText('Ghi chú kiểm thử',{exact:true}).waitFor();await second.getByRole('tab',{name:'Học phí',exact:true}).click();await second.getByRole('button',{name:'Ghi nhận đã thu',exact:true}).waitFor();check(await second.getByText('Lớp của gia sư khác',{exact:true}).count()===1,'Admin legacy fallback normalizes old relation arrays and preserves finance');
+  await second.goto(origin+'/admin/students/'+id(10)+'?legacy=1');
+  const attendancePanel = second.getByRole('tabpanel', { name: 'Điểm danh', exact: true });
+  const legacyClass = { name: 'Lớp của gia sư khác', exact: true };
+  const attendanceRow = attendancePanel.getByRole('row').filter({ hasText: 'Điểm danh lớp khác' });
+  await attendanceRow.getByRole('cell', legacyClass).waitFor();
+  check(await attendanceRow.count() === 1, 'Admin legacy attendance resolves the nested session and class');
+
+  await second.getByRole('tab', { name: 'Học phí', exact: true }).click();
+  const paymentRow = finance.getByRole('row').filter({ has: second.getByRole('cell', { name: '2026-06', exact: true }) });
+  await paymentRow.getByRole('cell', legacyClass).waitFor();
+  await paymentRow.getByRole('button', { name: 'Ghi nhận đã thu', exact: true }).waitFor();
+  check(await paymentRow.getByText(/^Còn phải thu:\s*120\.000\s*₫$/u).isVisible(), 'Admin legacy payment shows the adjusted balance in the correct row');
   await p.getByRole('button',{name:'Tùy chọn cookie',exact:true}).click();const optional=p.getByRole('switch',{name:'Cookie tùy chọn',exact:true});await optional.focus();await p.keyboard.press('Space');check(!await optional.isChecked(),'Keyboard toggles optional permission');await p.getByRole('button',{name:'Đồng ý',exact:true}).click();await p.reload();await p.getByRole('button',{name:'Tùy chọn cookie',exact:true}).waitFor();check(await p.locator('script[src*="speed-insights"]').count()===0,'Agree saves a disabled switch without re-enabling it');
   await p.evaluate(student=>{history.pushState({},'','/tutor/students/'+student);dispatchEvent(new Event('popstate'));},id(10));await p.getByText('Ghi chú kiểm thử',{exact:true}).waitFor();check(await p.evaluate(()=>window.fixtureHooks.va({type:'pageview',url:location.href})===null),'Already-loaded Analytics drops private SPA navigation');
   await c.close();
